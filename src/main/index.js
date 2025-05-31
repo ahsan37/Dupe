@@ -5,6 +5,7 @@ import icon from '../../resources/icon.png?asset'
 
 function createWindow() {
   // Create the browser window.
+  // yo yo
   const mainWindow = new BrowserWindow({
     width: 900,
     height: 670,
