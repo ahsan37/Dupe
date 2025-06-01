@@ -38,19 +38,19 @@ export default function Layout({ children }) {
   }
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen flex bg-gradient-to-b from-stone-800 to-stone-900">
       {/* Minimal Sidebar - Fixed position */}
       <div className="fixed left-0 top-0 h-full z-50 group">
-        <div className="h-full w-16 hover:w-64 bg-white border-r border-slate-100 shadow-sm transition-all duration-300 ease-out flex flex-col">
+        <div className="h-full w-16 hover:w-64 bg-gradient-to-b from-stone-800 to-stone-900 backdrop-blur-xl shadow-xl shadow-stone-900/25 transition-all duration-300 ease-out flex flex-col">
           {/* Logo section */}
-          <div className="p-4 border-b border-slate-100">
+          <div className="p-4 border-b border-stone-700/60">
             <div className="flex items-center space-x-3">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center flex-shrink-0">
+              <div className="h-8 w-8 rounded-lg bg-sky-400 flex items-center justify-center flex-shrink-0 shadow-lg">
                 <span className="text-white font-bold text-sm">D</span>
               </div>
               <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
-                <h1 className="font-medium text-lg text-slate-800 tracking-tight">Dupe</h1>
-                <p className="text-xs text-slate-500 font-light">Knowledge Search</p>
+                <h1 className="font-medium text-lg text-stone-100 tracking-tight">Dupe</h1>
+                <p className="text-xs text-stone-400 font-light">Knowledge Search</p>
               </div>
             </div>
           </div>
@@ -63,16 +63,16 @@ export default function Layout({ children }) {
                 <button
                   key={item.name}
                   onClick={() => navigate(item.href)}
-                  className={`w-full flex items-center space-x-3 px-3 py-3 rounded-lg text-left transition-all duration-200 group/item ${
+                  className={`w-full flex items-center space-x-3 px-3 py-3 rounded-xl text-left transition-all duration-200 group/item ${
                     item.current
-                      ? 'bg-gradient-to-r from-blue-500/10 to-cyan-400/10 text-blue-600'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      ? 'bg-sky-400/20 text-sky-100 shadow-sm'
+                      : 'text-stone-300 hover:bg-stone-700/60 hover:text-stone-100'
                   }`}
                   title={item.name}
                 >
                   <Icon
                     size={18}
-                    className={`flex-shrink-0 ${item.current ? 'text-blue-600' : 'text-slate-400'}`}
+                    className={`flex-shrink-0 ${item.current ? 'text-sky-100' : 'text-stone-400'}`}
                   />
                   <span className="font-light text-base opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
                     {item.name}
@@ -83,25 +83,25 @@ export default function Layout({ children }) {
           </nav>
 
           {/* User section */}
-          <div className="p-3 border-t border-slate-100">
+          <div className="p-3 border-t border-stone-700/60">
             <div className="flex items-center space-x-3 mb-3">
-              <div className="h-8 w-8 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 flex items-center justify-center flex-shrink-0">
+              <div className="h-8 w-8 rounded-full bg-sky-400 flex items-center justify-center flex-shrink-0 shadow-lg">
                 <span className="text-white text-xs font-medium">
                   {user?.email?.charAt(0).toUpperCase()}
                 </span>
               </div>
               <div className="flex-1 min-w-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden">
-                <p className="font-light text-slate-900 truncate text-sm">{user?.email}</p>
-                <p className="text-xs text-slate-500 font-light">Account</p>
+                <p className="font-light text-stone-100 truncate text-sm">{user?.email}</p>
+                <p className="text-xs text-stone-400 font-light">Account</p>
               </div>
             </div>
 
             <button
               onClick={handleSignOut}
-              className="w-full flex items-center space-x-3 px-3 py-3 rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all duration-200"
+              className="w-full flex items-center space-x-3 px-3 py-3 rounded-xl text-stone-300 hover:bg-stone-700/60 hover:text-stone-100 transition-all duration-200"
               title="Sign out"
             >
-              <FiLogOut size={18} className="text-slate-400 flex-shrink-0" />
+              <FiLogOut size={18} className="text-stone-400 flex-shrink-0" />
               <span className="font-light text-base opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
                 Sign out
               </span>
@@ -110,8 +110,13 @@ export default function Layout({ children }) {
         </div>
       </div>
 
-      {/* Main content */}
-      <div className="ml-16 flex-1 min-h-screen bg-white">{children}</div>
+      {/* Main content area with dark background */}
+      <div className="ml-16 flex-1 h-screen p-3">
+        {/* Content container with warm background and curved border */}
+        <div className="h-full bg-gradient-to-br from-amber-50/50 via-stone-50 to-yellow-50/40 rounded-2xl shadow-lg shadow-stone-900/20 overflow-hidden">
+          {children}
+        </div>
+      </div>
     </div>
   )
 }

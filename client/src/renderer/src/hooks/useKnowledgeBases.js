@@ -1,73 +1,74 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient';
-import { useDupe } from './useDupe';
+import { useState, useEffect } from 'react'
+import { supabase } from '../supabaseClient'
+import { useDupe } from './useDupe'
 
 export function useKnowledgeBases() {
-  const { dupe } = useDupe();
-  const [knowledgeBases, setKnowledgeBases] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { dupe } = useDupe()
+  const [knowledgeBases, setKnowledgeBases] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
   const fetchKnowledgeBases = async () => {
     if (!dupe) {
-      setKnowledgeBases([]);
-      setLoading(false);
-      return;
+      setKnowledgeBases([])
+      setLoading(false)
+      return
     }
 
     try {
-      setLoading(true);
-      setError(null);
+      setLoading(true)
+      setError(null)
 
       // Fetch KBs owned by the user with document counts
       const { data: ownedKBs, error: ownedError } = await supabase
         .from('knowledge_bases')
-        .select(`
+        .select(
+          `
           *,
           knowledge_items(count)
-        `)
+        `
+        )
         .eq('dupe_id', dupe.id)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
 
-      if (ownedError) throw ownedError;
+      if (ownedError) throw ownedError
 
       // TODO: Fetch shared KBs when access control is implemented
       // For now, just return owned KBs
-      setKnowledgeBases(ownedKBs || []);
+      setKnowledgeBases(ownedKBs || [])
     } catch (err) {
-      console.error('Error fetching knowledge bases:', err);
-      setError(err.message);
+      console.error('Error fetching knowledge bases:', err)
+      setError(err.message)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   useEffect(() => {
-    fetchKnowledgeBases();
-  }, [dupe]);
+    fetchKnowledgeBases()
+  }, [dupe])
 
   const createKnowledgeBase = async (kbData) => {
-    if (!dupe) throw new Error('No dupe found');
+    if (!dupe) throw new Error('No dupe found')
 
     try {
-      const { data, error } = await supabase
-        .rpc('create_knowledge_base', {
-          p_dupe_id: dupe.id,
-          p_name: kbData.name,
-          p_visibility: kbData.visibility || 'private'
-        });
+      const { data, error } = await supabase.rpc('create_knowledge_base', {
+        p_dupe_id: dupe.id,
+        p_name: kbData.name,
+        p_visibility: kbData.visibility || 'private'
+      })
 
-      if (error) throw error;
+      if (error) throw error
 
       // Refresh the list
-      await fetchKnowledgeBases();
-      return data;
+      await fetchKnowledgeBases()
+      return data
     } catch (err) {
-      console.error('Error creating knowledge base:', err);
-      setError(err.message);
-      throw err;
+      console.error('Error creating knowledge base:', err)
+      setError(err.message)
+      throw err
     }
-  };
+  }
 
   const updateKnowledgeBase = async (kbId, updates) => {
     try {
@@ -77,22 +78,20 @@ export function useKnowledgeBases() {
         .eq('id', kbId)
         .eq('dupe_id', dupe?.id) // Ensure ownership
         .select()
-        .single();
+        .single()
 
-      if (error) throw error;
+      if (error) throw error
 
       // Update the local state
-      setKnowledgeBases(prev => 
-        prev.map(kb => kb.id === kbId ? data : kb)
-      );
+      setKnowledgeBases((prev) => prev.map((kb) => (kb.id === kbId ? data : kb)))
 
-      return data;
+      return data
     } catch (err) {
-      console.error('Error updating knowledge base:', err);
-      setError(err.message);
-      throw err;
+      console.error('Error updating knowledge base:', err)
+      setError(err.message)
+      throw err
     }
-  };
+  }
 
   const deleteKnowledgeBase = async (kbId) => {
     try {
@@ -100,27 +99,25 @@ export function useKnowledgeBases() {
         .from('knowledge_bases')
         .delete()
         .eq('id', kbId)
-        .eq('dupe_id', dupe?.id); // Ensure ownership
+        .eq('dupe_id', dupe?.id) // Ensure ownership
 
-      if (error) throw error;
+      if (error) throw error
 
       // Remove from local state
-      setKnowledgeBases(prev => 
-        prev.filter(kb => kb.id !== kbId)
-      );
+      setKnowledgeBases((prev) => prev.filter((kb) => kb.id !== kbId))
 
-      return true;
+      return true
     } catch (err) {
-      console.error('Error deleting knowledge base:', err);
-      setError(err.message);
-      throw err;
+      console.error('Error deleting knowledge base:', err)
+      setError(err.message)
+      throw err
     }
-  };
+  }
 
   // Helper methods for filtering (similar to your mock data structure)
-  const getMyKBs = () => knowledgeBases;
-  const getSharedKBs = () => []; // TODO: Implement when access control is ready
-  const getPublicKBs = () => knowledgeBases.filter(kb => kb.visibility === 'public');
+  const getMyKBs = () => knowledgeBases
+  const getSharedKBs = () => [] // TODO: Implement when access control is ready
+  const getPublicKBs = () => knowledgeBases.filter((kb) => kb.visibility === 'public')
 
   return {
     knowledgeBases,
@@ -134,5 +131,5 @@ export function useKnowledgeBases() {
     myKBs: getMyKBs(),
     sharedKBs: getSharedKBs(),
     publicKBs: getPublicKBs()
-  };
-} 
+  }
+}

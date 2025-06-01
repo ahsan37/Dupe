@@ -40,11 +40,11 @@ export default function KBManager() {
       case 'private':
         return <FiLock className="w-4 h-4 text-red-500" />
       case 'org':
-        return <FiUsers className="w-4 h-4 text-blue-500" />
+        return <FiUsers className="w-4 h-4 text-sky-400" />
       case 'public':
         return <FiGlobe className="w-4 h-4 text-green-500" />
       default:
-        return <FiLock className="w-4 h-4 text-gray-500" />
+        return <FiLock className="w-4 h-4 text-stone-500" />
     }
   }
 
@@ -94,18 +94,18 @@ export default function KBManager() {
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50/60 via-stone-50 to-yellow-50/40">
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Knowledge Bases</h1>
-            <p className="text-gray-600 mt-2">Manage and organize your knowledge repositories</p>
+            <h1 className="text-3xl font-bold text-stone-900">Knowledge Bases</h1>
+            <p className="text-stone-600 mt-2">Manage and organize your knowledge repositories</p>
           </div>
           <div className="flex items-center space-x-4">
             <button
               onClick={() => navigate('/create-kb')}
-              className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+              className="flex items-center space-x-2 px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500"
             >
               <FiPlus className="w-4 h-4" />
               <span>Create Knowledge Base</span>
@@ -114,7 +114,7 @@ export default function KBManager() {
         </div>
 
         {/* Filter Tabs */}
-        <div className="border-b border-gray-200 mb-6">
+        <div className="border-b border-amber-100 mb-6">
           <nav className="-mb-px flex space-x-8">
             {[
               { id: 'my-kbs', label: 'My KBs', count: myKBs.length },
@@ -127,8 +127,8 @@ export default function KBManager() {
                 onClick={() => setFilter(tab.id)}
                 className={`py-2 px-1 border-b-2 font-medium text-sm ${
                   filter === tab.id
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    ? 'border-sky-400 text-sky-600'
+                    : 'border-transparent text-stone-500 hover:text-stone-700 hover:border-amber-200'
                 }`}
               >
                 {tab.label} ({tab.count})
@@ -153,13 +153,13 @@ export default function KBManager() {
         {/* Loading State */}
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-sky-400"></div>
           </div>
         ) : filteredKBs.length === 0 ? (
           /* Empty State */
           <div className="text-center py-12">
-            <FiFileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
+            <FiFileText className="w-12 h-12 text-stone-400 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-stone-900 mb-2">
               {filter === 'my-kbs'
                 ? 'No knowledge bases created yet'
                 : filter === 'shared'
@@ -170,7 +170,7 @@ export default function KBManager() {
                       ? 'No knowledge bases found'
                       : 'No knowledge bases found'}
             </h3>
-            <p className="text-gray-500 mb-6">
+            <p className="text-stone-500 mb-6">
               {filter === 'my-kbs'
                 ? 'Create your first knowledge base to get started organizing your information.'
                 : filter === 'shared'
@@ -182,7 +182,7 @@ export default function KBManager() {
             {filter === 'my-kbs' && (
               <button
                 onClick={() => navigate('/create-kb')}
-                className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                className="inline-flex items-center px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500"
               >
                 <FiPlus className="w-4 h-4 mr-2" />
                 Create Knowledge Base
@@ -195,7 +195,7 @@ export default function KBManager() {
             {filteredKBs.map((kb) => (
               <div
                 key={kb.id}
-                className="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-shadow cursor-pointer"
+                className="bg-stone-50/80 backdrop-blur-xl border border-amber-100/60 rounded-2xl p-6 hover:shadow-xl hover:shadow-amber-900/15 transition-all duration-300 cursor-pointer hover:scale-[1.02]"
                 onClick={() => navigate(`/kb/${kb.id}`)}
               >
                 {/* KB Header */}
@@ -203,12 +203,12 @@ export default function KBManager() {
                   <div className="flex items-center space-x-3">
                     <div className="text-2xl">{getSourceTypeIcon(kb.source_type)}</div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-lg font-semibold text-gray-900 truncate">{kb.name}</h3>
+                      <h3 className="text-lg font-semibold text-stone-900 truncate">{kb.name}</h3>
                       <div className="flex items-center space-x-2 mt-1">
                         {/* Since all KBs are currently owned by the user, show visibility */}
                         <div className="flex items-center space-x-2">
                           {getVisibilityIcon(kb.visibility)}
-                          <span className="text-sm text-gray-500">
+                          <span className="text-sm text-stone-500">
                             {getVisibilityText(kb.visibility)}
                           </span>
                         </div>
@@ -223,7 +223,7 @@ export default function KBManager() {
                         e.stopPropagation()
                         // TODO: Implement share functionality
                       }}
-                      className="p-1 text-gray-400 hover:text-blue-600"
+                      className="p-1 text-stone-400 hover:text-sky-500"
                       title="Share"
                     >
                       <FiShare2 className="w-4 h-4" />
@@ -233,7 +233,7 @@ export default function KBManager() {
                         e.stopPropagation()
                         // TODO: Implement edit functionality
                       }}
-                      className="p-1 text-gray-400 hover:text-yellow-600"
+                      className="p-1 text-stone-400 hover:text-yellow-600"
                       title="Edit"
                     >
                       <FiEdit className="w-4 h-4" />
@@ -243,7 +243,7 @@ export default function KBManager() {
                         e.stopPropagation()
                         handleDeleteKB(kb.id)
                       }}
-                      className="p-1 text-gray-400 hover:text-red-600"
+                      className="p-1 text-stone-400 hover:text-red-600"
                       title="Delete"
                     >
                       <FiTrash2 className="w-4 h-4" />
@@ -252,14 +252,14 @@ export default function KBManager() {
                 </div>
 
                 {/* KB Stats */}
-                <div className="flex items-center justify-between text-sm text-gray-500 mb-3">
+                <div className="flex items-center justify-between text-sm text-stone-500 mb-3">
                   <span>{kb.knowledge_items?.[0]?.count || 0} items</span>
                   <span>{new Date(kb.created_at).toLocaleDateString()}</span>
                 </div>
 
                 {/* KB Description (if exists) */}
                 {kb.description && (
-                  <p className="text-gray-600 text-sm line-clamp-2 mb-3">{kb.description}</p>
+                  <p className="text-stone-600 text-sm line-clamp-2 mb-3">{kb.description}</p>
                 )}
               </div>
             ))}

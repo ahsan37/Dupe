@@ -1,42 +1,42 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient';
+import { useState, useEffect } from 'react'
+import { supabase } from '../supabaseClient'
 
 export function useKnowledgeItems(kbId) {
-  const [knowledgeItems, setKnowledgeItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [knowledgeItems, setKnowledgeItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
   const fetchKnowledgeItems = async () => {
     if (!kbId) {
-      setKnowledgeItems([]);
-      setLoading(false);
-      return;
+      setKnowledgeItems([])
+      setLoading(false)
+      return
     }
 
     try {
-      setLoading(true);
-      setError(null);
+      setLoading(true)
+      setError(null)
 
       const { data, error } = await supabase
         .from('knowledge_items')
         .select('*')
         .eq('kb_id', kbId)
-        .order('ingested_at', { ascending: false });
+        .order('ingested_at', { ascending: false })
 
-      if (error) throw error;
+      if (error) throw error
 
-      setKnowledgeItems(data || []);
+      setKnowledgeItems(data || [])
     } catch (err) {
-      console.error('Error fetching knowledge items:', err);
-      setError(err.message);
+      console.error('Error fetching knowledge items:', err)
+      setError(err.message)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   useEffect(() => {
-    fetchKnowledgeItems();
-  }, [kbId]);
+    fetchKnowledgeItems()
+  }, [kbId])
 
   const addKnowledgeItem = async (itemData) => {
     try {
@@ -50,19 +50,19 @@ export function useKnowledgeItems(kbId) {
           metadata: itemData.metadata || {}
         })
         .select()
-        .single();
+        .single()
 
-      if (error) throw error;
+      if (error) throw error
 
       // Add to local state
-      setKnowledgeItems(prev => [data, ...prev]);
-      return data;
+      setKnowledgeItems((prev) => [data, ...prev])
+      return data
     } catch (err) {
-      console.error('Error adding knowledge item:', err);
-      setError(err.message);
-      throw err;
+      console.error('Error adding knowledge item:', err)
+      setError(err.message)
+      throw err
     }
-  };
+  }
 
   const updateKnowledgeItem = async (itemId, updates) => {
     try {
@@ -72,22 +72,20 @@ export function useKnowledgeItems(kbId) {
         .eq('id', itemId)
         .eq('kb_id', kbId) // Ensure item belongs to this KB
         .select()
-        .single();
+        .single()
 
-      if (error) throw error;
+      if (error) throw error
 
       // Update local state
-      setKnowledgeItems(prev => 
-        prev.map(item => item.id === itemId ? data : item)
-      );
+      setKnowledgeItems((prev) => prev.map((item) => (item.id === itemId ? data : item)))
 
-      return data;
+      return data
     } catch (err) {
-      console.error('Error updating knowledge item:', err);
-      setError(err.message);
-      throw err;
+      console.error('Error updating knowledge item:', err)
+      setError(err.message)
+      throw err
     }
-  };
+  }
 
   const deleteKnowledgeItem = async (itemId) => {
     try {
@@ -95,22 +93,20 @@ export function useKnowledgeItems(kbId) {
         .from('knowledge_items')
         .delete()
         .eq('id', itemId)
-        .eq('kb_id', kbId); // Ensure item belongs to this KB
+        .eq('kb_id', kbId) // Ensure item belongs to this KB
 
-      if (error) throw error;
+      if (error) throw error
 
       // Remove from local state
-      setKnowledgeItems(prev => 
-        prev.filter(item => item.id !== itemId)
-      );
+      setKnowledgeItems((prev) => prev.filter((item) => item.id !== itemId))
 
-      return true;
+      return true
     } catch (err) {
-      console.error('Error deleting knowledge item:', err);
-      setError(err.message);
-      throw err;
+      console.error('Error deleting knowledge item:', err)
+      setError(err.message)
+      throw err
     }
-  };
+  }
 
   return {
     knowledgeItems,
@@ -120,5 +116,5 @@ export function useKnowledgeItems(kbId) {
     updateKnowledgeItem,
     deleteKnowledgeItem,
     refetch: fetchKnowledgeItems
-  };
-} 
+  }
+}

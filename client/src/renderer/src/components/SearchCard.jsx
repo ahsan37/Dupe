@@ -13,20 +13,20 @@ export default function SearchCard({ query, onQueryChange, onSearch, placeholder
     <div className="w-full max-w-2xl mx-auto">
       <div className="relative group">
         {/* Subtle glow effect */}
-        <div className="absolute -inset-1 bg-gradient-to-r from-blue-500/20 via-cyan-400/20 to-blue-500/20 rounded-3xl blur-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all duration-500"></div>
+        <div className="absolute -inset-1 bg-gradient-to-r from-sky-400/20 via-sky-500/20 to-sky-400/20 rounded-3xl blur-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all duration-500"></div>
 
         {/* Main search container */}
-        <div className="relative bg-white/80 backdrop-blur-2xl rounded-3xl border border-white/40 shadow-xl shadow-slate-900/8 overflow-hidden transition-all duration-300 hover:shadow-2xl hover:shadow-slate-900/12 focus-within:shadow-2xl focus-within:shadow-slate-900/12 group">
+        <div className="relative bg-stone-50/90 backdrop-blur-2xl rounded-3xl border border-amber-100/50 shadow-xl shadow-amber-900/15 overflow-hidden transition-all duration-300 hover:shadow-2xl hover:shadow-amber-900/20 focus-within:shadow-2xl focus-within:shadow-amber-900/20 group">
           <div className="flex items-center px-5 py-4">
             <div className="flex-shrink-0 mr-4">
-              <div className="h-8 w-8 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-sm transition-all duration-300 group-focus-within:scale-105">
+              <div className="h-8 w-8 rounded-2xl bg-sky-400 flex items-center justify-center shadow-sm transition-all duration-300 group-focus-within:scale-105">
                 <FiSearch className="text-white" size={16} />
               </div>
             </div>
 
             <input
               type="text"
-              className="flex-1 text-lg placeholder-slate-400 text-slate-800 bg-transparent border-none outline-none font-normal"
+              className="flex-1 text-lg placeholder-stone-400 text-stone-800 bg-transparent border-none outline-none font-normal"
               placeholder={placeholder}
               value={query}
               onChange={(e) => onQueryChange(e.target.value)}
@@ -36,10 +36,10 @@ export default function SearchCard({ query, onQueryChange, onSearch, placeholder
             {query && (
               <button
                 onClick={onSearch}
-                className="flex-shrink-0 ml-3 h-8 w-8 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200 hover:from-blue-50 hover:to-cyan-50 border border-white/50 flex items-center justify-center transition-all duration-200 hover:scale-105 shadow-sm"
+                className="flex-shrink-0 ml-3 h-8 w-8 rounded-2xl bg-gradient-to-br from-stone-100 to-amber-100 hover:from-sky-50 hover:to-sky-100 border border-amber-100/60 flex items-center justify-center transition-all duration-200 hover:scale-105 shadow-sm"
               >
                 <FiArrowRight
-                  className="text-slate-600 hover:text-blue-600 transition-colors duration-200"
+                  className="text-stone-600 hover:text-sky-600 transition-colors duration-200"
                   size={14}
                 />
               </button>
@@ -54,7 +54,7 @@ export default function SearchCard({ query, onQueryChange, onSearch, placeholder
               <button
                 key={suggestion}
                 onClick={() => onQueryChange(suggestion)}
-                className="px-3 py-1.5 text-sm text-slate-500 bg-white/60 backdrop-blur-xl hover:bg-white/80 rounded-2xl border border-white/30 shadow-sm transition-all duration-200 hover:text-slate-700"
+                className="px-3 py-1.5 text-sm text-stone-500 bg-stone-100/70 backdrop-blur-xl hover:bg-stone-200/80 rounded-2xl border border-amber-100/40 shadow-sm transition-all duration-200 hover:text-stone-700"
               >
                 {suggestion}
               </button>

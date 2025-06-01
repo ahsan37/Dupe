@@ -109,17 +109,15 @@ export default function CreateKB() {
 
       // Add text content as knowledge item if provided
       if (kbData.content.trim()) {
-        const { error: contentError } = await supabase
-          .from('knowledge_items')
-          .insert({
-            kb_id: kb.id,
-            source_type: 'text',
-            raw_text: kbData.content.trim(),
-            metadata: { 
-              title: 'Manual Text Input',
-              created_via: 'create_kb_flow' 
-            }
-          })
+        const { error: contentError } = await supabase.from('knowledge_items').insert({
+          kb_id: kb.id,
+          source_type: 'text',
+          raw_text: kbData.content.trim(),
+          metadata: {
+            title: 'Manual Text Input',
+            created_via: 'create_kb_flow'
+          }
+        })
 
         if (contentError) {
           console.warn('Error adding text content:', contentError)
@@ -197,14 +195,16 @@ export default function CreateKB() {
                 return (
                   <button
                     key={source.id}
-                    onClick={() => !source.disabled && setKbData((prev) => ({ ...prev, sourceType: source.id }))}
+                    onClick={() =>
+                      !source.disabled && setKbData((prev) => ({ ...prev, sourceType: source.id }))
+                    }
                     disabled={source.disabled}
                     className={`p-6 border-2 rounded-xl text-left transition-all ${
                       kbData.sourceType === source.id
                         ? 'border-blue-500 bg-blue-50'
                         : source.disabled
-                        ? 'border-gray-200 bg-gray-50 opacity-50 cursor-not-allowed'
-                        : 'border-gray-200 hover:border-gray-300'
+                          ? 'border-gray-200 bg-gray-50 opacity-50 cursor-not-allowed'
+                          : 'border-gray-200 hover:border-gray-300'
                     }`}
                   >
                     <div className="flex items-start space-x-4">
@@ -237,9 +237,7 @@ export default function CreateKB() {
 
             {kbData.sourceType === 'text' && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Text Content
-                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Text Content</label>
                 <textarea
                   value={kbData.content}
                   onChange={(e) => setKbData((prev) => ({ ...prev, content: e.target.value }))}
@@ -253,20 +251,35 @@ export default function CreateKB() {
               </div>
             )}
 
-            {(kbData.sourceType === 'files' || kbData.sourceType === 'notes' || kbData.sourceType === 'email' || kbData.sourceType === 'slack') && (
+            {(kbData.sourceType === 'files' ||
+              kbData.sourceType === 'notes' ||
+              kbData.sourceType === 'email' ||
+              kbData.sourceType === 'slack') && (
               <div className="p-8 border-2 border-dashed border-gray-300 rounded-lg text-center bg-gray-50">
                 <div className="mb-4">
-                  {kbData.sourceType === 'email' && <FiMail className="w-12 h-12 text-gray-400 mx-auto" />}
-                  {kbData.sourceType === 'slack' && <FiMessageSquare className="w-12 h-12 text-gray-400 mx-auto" />}
-                  {kbData.sourceType === 'files' && <FiUpload className="w-12 h-12 text-gray-400 mx-auto" />}
-                  {kbData.sourceType === 'notes' && <FiFileText className="w-12 h-12 text-gray-400 mx-auto" />}
+                  {kbData.sourceType === 'email' && (
+                    <FiMail className="w-12 h-12 text-gray-400 mx-auto" />
+                  )}
+                  {kbData.sourceType === 'slack' && (
+                    <FiMessageSquare className="w-12 h-12 text-gray-400 mx-auto" />
+                  )}
+                  {kbData.sourceType === 'files' && (
+                    <FiUpload className="w-12 h-12 text-gray-400 mx-auto" />
+                  )}
+                  {kbData.sourceType === 'notes' && (
+                    <FiFileText className="w-12 h-12 text-gray-400 mx-auto" />
+                  )}
                 </div>
                 <h3 className="text-lg font-medium text-gray-700 mb-2">Coming Soon</h3>
                 <p className="text-gray-500">
-                  {kbData.sourceType === 'email' && 'Email integration will allow you to import conversations and extract knowledge from your email history.'}
-                  {kbData.sourceType === 'slack' && 'Slack integration will allow you to import channel conversations and direct messages.'}
-                  {kbData.sourceType === 'files' && 'File upload functionality will support PDFs, Word docs, text files, and more.'}
-                  {kbData.sourceType === 'notes' && 'Meeting notes upload will help you organize and search through your meeting minutes and notes.'}
+                  {kbData.sourceType === 'email' &&
+                    'Email integration will allow you to import conversations and extract knowledge from your email history.'}
+                  {kbData.sourceType === 'slack' &&
+                    'Slack integration will allow you to import channel conversations and direct messages.'}
+                  {kbData.sourceType === 'files' &&
+                    'File upload functionality will support PDFs, Word docs, text files, and more.'}
+                  {kbData.sourceType === 'notes' &&
+                    'Meeting notes upload will help you organize and search through your meeting minutes and notes.'}
                 </p>
                 <p className="text-sm text-gray-400 mt-3">
                   For now, you can create the knowledge base and add content later.
@@ -420,4 +433,3 @@ export default function CreateKB() {
     </div>
   )
 }
-
