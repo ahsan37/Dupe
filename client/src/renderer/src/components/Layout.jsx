@@ -1,12 +1,13 @@
-import { useAuth } from '../hooks/useAuth';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { FiSearch, FiDatabase, FiLogOut } from 'react-icons/fi';
-import PropTypes from 'prop-types';
+import { useAuth } from '../hooks/useAuth'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { FiSearch, FiDatabase, FiLogOut } from 'react-icons/fi'
+import PropTypes from 'prop-types'
+import { supabase } from '../supabaseClient'
 
 export default function Layout({ children }) {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
 
   const navigationItems = [
     {
@@ -21,19 +22,26 @@ export default function Layout({ children }) {
       icon: FiDatabase,
       current: location.pathname === '/kbmanager'
     }
-  ];
+  ]
 
-  const handleSignOut = () => {
-    navigate('/login');
-    // Supabase sign-out is handled inside AuthProvider or ProtectedRoute logic
-  };
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut()
+    if (error) {
+      // If session is missing, user is already signed out - no need to show error
+      if (error.message?.includes('Auth session missing')) {
+        console.log('Session already expired or missing - user is signed out')
+      } else {
+        console.error('Error signing out:', error)
+      }
+    }
+    // Navigation will happen automatically via AuthProvider state change
+  }
 
   return (
     <div className="min-h-screen flex">
       {/* Minimal Sidebar - Fixed position */}
       <div className="fixed left-0 top-0 h-full z-50 group">
         <div className="h-full w-16 hover:w-64 bg-white border-r border-slate-100 shadow-sm transition-all duration-300 ease-out flex flex-col">
-          
           {/* Logo section */}
           <div className="p-4 border-b border-slate-100">
             <div className="flex items-center space-x-3">
@@ -50,7 +58,7 @@ export default function Layout({ children }) {
           {/* Navigation */}
           <nav className="flex-1 p-3 space-y-2">
             {navigationItems.map((item) => {
-              const Icon = item.icon;
+              const Icon = item.icon
               return (
                 <button
                   key={item.name}
@@ -62,15 +70,15 @@ export default function Layout({ children }) {
                   }`}
                   title={item.name}
                 >
-                  <Icon 
-                    size={18} 
+                  <Icon
+                    size={18}
                     className={`flex-shrink-0 ${item.current ? 'text-blue-600' : 'text-slate-400'}`}
                   />
                   <span className="font-light text-base opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
                     {item.name}
                   </span>
                 </button>
-              );
+              )
             })}
           </nav>
 
@@ -87,7 +95,7 @@ export default function Layout({ children }) {
                 <p className="text-xs text-slate-500 font-light">Account</p>
               </div>
             </div>
-            
+
             <button
               onClick={handleSignOut}
               className="w-full flex items-center space-x-3 px-3 py-3 rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all duration-200"
@@ -103,13 +111,11 @@ export default function Layout({ children }) {
       </div>
 
       {/* Main content */}
-      <div className="ml-16 flex-1 min-h-screen bg-white">
-        {children}
-      </div>
+      <div className="ml-16 flex-1 min-h-screen bg-white">{children}</div>
     </div>
-  );
+  )
 }
 
 Layout.propTypes = {
-  children: PropTypes.node.isRequired,
-}; 
+  children: PropTypes.node.isRequired
+}

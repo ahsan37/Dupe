@@ -1,82 +1,75 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
-// import { supabase } from '../supabaseClient';
-import { mockSupabase as supabase, setCurrentUserId } from '../services/mockData';
-import SourceConnectors from '../components/SourceConnectors';
-import { 
-  FiUpload, 
-  FiMail, 
-  FiMessageSquare, 
-  FiFileText, 
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
+import { supabase } from '../supabaseClient'
+import {
+  FiUpload,
+  FiMail,
+  FiMessageSquare,
+  FiFileText,
   FiType,
   FiGlobe,
   FiLock,
   FiUsers,
   FiArrowLeft
-} from 'react-icons/fi';
+} from 'react-icons/fi'
 
 export default function CreateKB() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const [step, setStep] = useState(1);
+  const navigate = useNavigate()
+  const { createKnowledgeBase } = useKnowledgeBases()
+  const [step, setStep] = useState(1)
   const [kbData, setKbData] = useState({
     name: '',
     description: '',
-    visibility: 'private', // private, group, public
-    sourceType: '', // email, slack, notes, files, text
+    visibility: 'private',
+    sourceType: '',
     content: '',
-    files: [],
-    groupMembers: [],
-    tags: [],
-    integrationConnected: false
-  });
-  const [isCreating, setIsCreating] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (user?.id) {
-      setCurrentUserId(user.id);
-    }
-  }, [user]);
+    files: []
+  })
+  const [isCreating, setIsCreating] = useState(false)
+  const [error, setError] = useState('')
 
   const sourceTypes = [
-    {
-      id: 'email',
-      name: 'Email Import',
-      description: 'Import knowledge from your email conversations',
-      icon: FiMail,
-      color: 'from-blue-500 to-blue-600'
-    },
-    {
-      id: 'slack',
-      name: 'Slack Messages',
-      description: 'Import conversations and channels from Slack',
-      icon: FiMessageSquare,
-      color: 'from-purple-500 to-purple-600'
-    },
-    {
-      id: 'notes',
-      name: 'Meeting Notes',
-      description: 'Upload structured meeting notes and minutes',
-      icon: FiFileText,
-      color: 'from-green-500 to-green-600'
-    },
-    {
-      id: 'files',
-      name: 'Documents & Files',
-      description: 'Upload PDFs, docs, and other file formats',
-      icon: FiUpload,
-      color: 'from-orange-500 to-orange-600'
-    },
     {
       id: 'text',
       name: 'Text Input',
       description: 'Manually input or paste text content',
       icon: FiType,
       color: 'from-gray-500 to-gray-600'
+    },
+    {
+      id: 'email',
+      name: 'Email Import',
+      description: 'Import knowledge from your email conversations (Coming Soon)',
+      icon: FiMail,
+      color: 'from-blue-500 to-blue-600',
+      disabled: true
+    },
+    {
+      id: 'slack',
+      name: 'Slack Messages',
+      description: 'Import conversations and channels from Slack (Coming Soon)',
+      icon: FiMessageSquare,
+      color: 'from-purple-500 to-purple-600',
+      disabled: true
+    },
+    {
+      id: 'files',
+      name: 'Documents & Files',
+      description: 'Upload PDFs, docs, and other file formats (Coming Soon)',
+      icon: FiUpload,
+      color: 'from-orange-500 to-orange-600',
+      disabled: true
+    },
+    {
+      id: 'notes',
+      name: 'Meeting Notes',
+      description: 'Upload structured meeting notes and minutes (Coming Soon)',
+      icon: FiFileText,
+      color: 'from-green-500 to-green-600',
+      disabled: true
     }
-  ];
+  ]
 
   const visibilityOptions = [
     {
@@ -87,9 +80,9 @@ export default function CreateKB() {
       color: 'text-red-600'
     },
     {
-      id: 'group',
-      name: 'Group',
-      description: 'Share with specific people or teams',
+      id: 'org',
+      name: 'Organization',
+      description: 'Share with your organization',
       icon: FiUsers,
       color: 'text-blue-600'
     },
@@ -100,118 +93,49 @@ export default function CreateKB() {
       icon: FiGlobe,
       color: 'text-green-600'
     }
-  ];
-
-  const handleFileUpload = (files) => {
-    setKbData(prev => ({
-      ...prev,
-      files: [...prev.files, ...Array.from(files)]
-    }));
-  };
-
-  const removeFile = (index) => {
-    setKbData(prev => ({
-      ...prev,
-      files: prev.files.filter((_, i) => i !== index)
-    }));
-  };
-
-  const addGroupMember = (email) => {
-    if (email && !kbData.groupMembers.includes(email)) {
-      setKbData(prev => ({
-        ...prev,
-        groupMembers: [...prev.groupMembers, email]
-      }));
-    }
-  };
-
-  const removeGroupMember = (emailToRemove) => {
-    setKbData(prev => ({
-      ...prev,
-      groupMembers: prev.groupMembers.filter(email => email !== emailToRemove)
-    }));
-  };
-
-  const handleContentAdded = (contentData) => {
-    // Handle different types of content being added
-    if (contentData.type === 'email' || contentData.type === 'slack') {
-      // Integration connected successfully
-      setKbData(prev => ({ ...prev, integrationConnected: true }));
-    } else if (contentData.type === 'notes' && contentData.files) {
-      // Notes files uploaded
-      setKbData(prev => ({ 
-        ...prev, 
-        files: [...prev.files, ...contentData.files] 
-      }));
-    }
-  };
+  ]
 
   const handleCreateKB = async () => {
-    setIsCreating(true);
-    setError('');
+    setIsCreating(true)
+    setError('')
 
     try {
-      // Insert knowledge base
-      const { data: kb, error: kbError } = await supabase
-        .from('knowledge_bases')
-        .insert({
-          name: kbData.name,
-          description: kbData.description,
-          visibility: kbData.visibility,
-          source_type: kbData.sourceType,
-          owner_id: user.id,
-          tags: kbData.tags,
-          group_members: kbData.visibility === 'group' ? kbData.groupMembers : []
-        })
-        .select()
-        .single();
+      // Create the knowledge base
+      const kb = await createKnowledgeBase({
+        name: kbData.name.trim(),
+        visibility: kbData.visibility,
+        description: kbData.description.trim() || null
+      })
 
-      if (kbError) throw kbError;
+      // Add text content as knowledge item if provided
+      if (kbData.content.trim()) {
+        const { error: contentError } = await supabase
+          .from('knowledge_items')
+          .insert({
+            kb_id: kb.id,
+            source_type: 'text',
+            raw_text: kbData.content.trim(),
+            metadata: { 
+              title: 'Manual Text Input',
+              created_via: 'create_kb_flow' 
+            }
+          })
 
-      // Handle file uploads if any
-      if (kbData.files.length > 0) {
-        for (const file of kbData.files) {
-          const fileExt = file.name.split('.').pop();
-          const fileName = `${kb.id}/${Date.now()}.${fileExt}`;
-          
-          const { error: uploadError } = await supabase.storage
-            .from('kb-files')
-            .upload(fileName, file);
-
-          if (uploadError) throw uploadError;
-
-          // Store file reference
-          await supabase
-            .from('kb_documents')
-            .insert({
-              kb_id: kb.id,
-              file_name: file.name,
-              file_path: fileName,
-              file_size: file.size,
-              content_type: file.type
-            });
+        if (contentError) {
+          console.warn('Error adding text content:', contentError)
+          // Don't fail the entire creation for this
         }
       }
 
-      // Handle text content
-      if (kbData.content.trim()) {
-        await supabase
-          .from('kb_documents')
-          .insert({
-            kb_id: kb.id,
-            title: 'Text Content',
-            content: kbData.content,
-            content_type: 'text/plain'
-          });
-      }
-
-      navigate('/kbmanager');
+      console.log('Knowledge base created:', kb)
+      navigate('/kbmanager')
     } catch (err) {
-      setError(err.message);
+      console.error('Error creating KB:', err)
+      setError(err.message || 'Failed to create knowledge base')
     } finally {
-      setIsCreating(false);
+      setIsCreating(false)
     }
-  };
+  }
 
   const renderStepContent = () => {
     switch (step) {
@@ -235,7 +159,7 @@ export default function CreateKB() {
                 <input
                   type="text"
                   value={kbData.name}
-                  onChange={(e) => setKbData(prev => ({ ...prev, name: e.target.value }))}
+                  onChange={(e) => setKbData((prev) => ({ ...prev, name: e.target.value }))}
                   placeholder="e.g., Project Alpha Documentation"
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
@@ -247,7 +171,7 @@ export default function CreateKB() {
                 </label>
                 <textarea
                   value={kbData.description}
-                  onChange={(e) => setKbData(prev => ({ ...prev, description: e.target.value }))}
+                  onChange={(e) => setKbData((prev) => ({ ...prev, description: e.target.value }))}
                   placeholder="Describe what this knowledge base contains..."
                   rows={3}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -255,15 +179,13 @@ export default function CreateKB() {
               </div>
             </div>
           </div>
-        );
+        )
 
       case 2:
         return (
           <div className="space-y-6">
             <div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">
-                Choose Content Source
-              </h2>
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Choose Content Source</h2>
               <p className="text-gray-600">
                 How would you like to add content to your knowledge base?
               </p>
@@ -271,14 +193,17 @@ export default function CreateKB() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {sourceTypes.map((source) => {
-                const Icon = source.icon;
+                const Icon = source.icon
                 return (
                   <button
                     key={source.id}
-                    onClick={() => setKbData(prev => ({ ...prev, sourceType: source.id }))}
+                    onClick={() => !source.disabled && setKbData((prev) => ({ ...prev, sourceType: source.id }))}
+                    disabled={source.disabled}
                     className={`p-6 border-2 rounded-xl text-left transition-all ${
                       kbData.sourceType === source.id
                         ? 'border-blue-500 bg-blue-50'
+                        : source.disabled
+                        ? 'border-gray-200 bg-gray-50 opacity-50 cursor-not-allowed'
                         : 'border-gray-200 hover:border-gray-300'
                     }`}
                   >
@@ -287,122 +212,85 @@ export default function CreateKB() {
                         <Icon className="w-6 h-6 text-white" />
                       </div>
                       <div className="flex-1">
-                        <h3 className="font-medium text-gray-900 mb-1">
-                          {source.name}
-                        </h3>
-                        <p className="text-sm text-gray-600">
-                          {source.description}
-                        </p>
+                        <h3 className="font-medium text-gray-900 mb-1">{source.name}</h3>
+                        <p className="text-sm text-gray-600">{source.description}</p>
                       </div>
                     </div>
                   </button>
-                );
+                )
               })}
             </div>
           </div>
-        );
+        )
 
       case 3:
         return (
           <div className="space-y-6">
             <div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">
-                Add Content
-              </h2>
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Add Content</h2>
               <p className="text-gray-600">
-                {kbData.sourceType === 'files' ? 'Upload your documents and files' :
-                 kbData.sourceType === 'text' ? 'Enter or paste your text content' :
-                 `Configure your ${sourceTypes.find(s => s.id === kbData.sourceType)?.name} import`}
+                {kbData.sourceType === 'text'
+                  ? 'Enter or paste your text content'
+                  : `Add content using ${sourceTypes.find((s) => s.id === kbData.sourceType)?.name}`}
               </p>
             </div>
 
-            {kbData.sourceType === 'files' && (
-              <div className="space-y-4">
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-                  <FiUpload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <div className="space-y-2">
-                    <p className="text-lg font-medium text-gray-700">
-                      Drop files here or click to browse
-                    </p>
-                    <p className="text-sm text-gray-500">
-                      Support for PDF, DOC, TXT, and more
-                    </p>
-                  </div>
-                  <input
-                    type="file"
-                    multiple
-                    onChange={(e) => handleFileUpload(e.target.files)}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                  />
-                </div>
-
-                {kbData.files.length > 0 && (
-                  <div className="space-y-2">
-                    <h4 className="font-medium text-gray-700">Uploaded Files:</h4>
-                    {kbData.files.map((file, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                        <div className="flex items-center space-x-3">
-                          <FiFileText className="w-5 h-5 text-gray-400" />
-                          <div>
-                            <p className="font-medium text-gray-700">{file.name}</p>
-                            <p className="text-sm text-gray-500">
-                              {(file.size / 1024 / 1024).toFixed(2)} MB
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => removeFile(index)}
-                          className="text-red-500 hover:text-red-700"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
             {kbData.sourceType === 'text' && (
               <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Text Content
+                </label>
                 <textarea
                   value={kbData.content}
-                  onChange={(e) => setKbData(prev => ({ ...prev, content: e.target.value }))}
+                  onChange={(e) => setKbData((prev) => ({ ...prev, content: e.target.value }))}
                   placeholder="Enter your text content here..."
                   rows={12}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
+                <p className="text-sm text-gray-500 mt-2">
+                  You can add more content later from the knowledge base page.
+                </p>
               </div>
             )}
 
-            {(kbData.sourceType === 'email' || kbData.sourceType === 'slack' || kbData.sourceType === 'notes') && (
-              <SourceConnectors 
-                sourceType={kbData.sourceType}
-                onContentAdded={handleContentAdded}
-              />
+            {(kbData.sourceType === 'files' || kbData.sourceType === 'notes' || kbData.sourceType === 'email' || kbData.sourceType === 'slack') && (
+              <div className="p-8 border-2 border-dashed border-gray-300 rounded-lg text-center bg-gray-50">
+                <div className="mb-4">
+                  {kbData.sourceType === 'email' && <FiMail className="w-12 h-12 text-gray-400 mx-auto" />}
+                  {kbData.sourceType === 'slack' && <FiMessageSquare className="w-12 h-12 text-gray-400 mx-auto" />}
+                  {kbData.sourceType === 'files' && <FiUpload className="w-12 h-12 text-gray-400 mx-auto" />}
+                  {kbData.sourceType === 'notes' && <FiFileText className="w-12 h-12 text-gray-400 mx-auto" />}
+                </div>
+                <h3 className="text-lg font-medium text-gray-700 mb-2">Coming Soon</h3>
+                <p className="text-gray-500">
+                  {kbData.sourceType === 'email' && 'Email integration will allow you to import conversations and extract knowledge from your email history.'}
+                  {kbData.sourceType === 'slack' && 'Slack integration will allow you to import channel conversations and direct messages.'}
+                  {kbData.sourceType === 'files' && 'File upload functionality will support PDFs, Word docs, text files, and more.'}
+                  {kbData.sourceType === 'notes' && 'Meeting notes upload will help you organize and search through your meeting minutes and notes.'}
+                </p>
+                <p className="text-sm text-gray-400 mt-3">
+                  For now, you can create the knowledge base and add content later.
+                </p>
+              </div>
             )}
           </div>
-        );
+        )
 
       case 4:
         return (
           <div className="space-y-6">
             <div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">
-                Sharing & Privacy
-              </h2>
-              <p className="text-gray-600">
-                Choose who can access your knowledge base
-              </p>
+              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Sharing & Privacy</h2>
+              <p className="text-gray-600">Choose who can access your knowledge base</p>
             </div>
 
             <div className="space-y-4">
               {visibilityOptions.map((option) => {
-                const Icon = option.icon;
+                const Icon = option.icon
                 return (
                   <button
                     key={option.id}
-                    onClick={() => setKbData(prev => ({ ...prev, visibility: option.id }))}
+                    onClick={() => setKbData((prev) => ({ ...prev, visibility: option.id }))}
                     className={`w-full p-4 border-2 rounded-xl text-left transition-all ${
                       kbData.visibility === option.id
                         ? 'border-blue-500 bg-blue-50'
@@ -412,93 +300,41 @@ export default function CreateKB() {
                     <div className="flex items-center space-x-4">
                       <Icon className={`w-6 h-6 ${option.color}`} />
                       <div className="flex-1">
-                        <h3 className="font-medium text-gray-900 mb-1">
-                          {option.name}
-                        </h3>
-                        <p className="text-sm text-gray-600">
-                          {option.description}
-                        </p>
+                        <h3 className="font-medium text-gray-900 mb-1">{option.name}</h3>
+                        <p className="text-sm text-gray-600">{option.description}</p>
                       </div>
                     </div>
                   </button>
-                );
+                )
               })}
             </div>
-
-            {kbData.visibility === 'group' && (
-              <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
-                <h4 className="font-medium text-gray-700">Group Members</h4>
-                <div className="flex space-x-2">
-                  <input
-                    type="email"
-                    placeholder="Enter email address"
-                    onKeyPress={(e) => {
-                      if (e.key === 'Enter') {
-                        addGroupMember(e.target.value);
-                        e.target.value = '';
-                      }
-                    }}
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                  <button
-                    onClick={(e) => {
-                      const input = e.target.parentElement.querySelector('input');
-                      addGroupMember(input.value);
-                      input.value = '';
-                    }}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                  >
-                    Add
-                  </button>
-                </div>
-                {kbData.groupMembers.length > 0 && (
-                  <div className="space-y-2">
-                    {kbData.groupMembers.map((email, index) => (
-                      <div key={index} className="flex items-center justify-between p-2 bg-white rounded border">
-                        <span className="text-gray-700">{email}</span>
-                        <button
-                          onClick={() => removeGroupMember(email)}
-                          className="text-red-500 hover:text-red-700 text-sm"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
           </div>
-        );
+        )
 
       default:
-        return null;
+        return null
     }
-  };
+  }
 
   const canProceed = () => {
     switch (step) {
       case 1:
-        return kbData.name.trim().length > 0;
+        return kbData.name.trim().length > 0
       case 2:
-        return kbData.sourceType !== '';
+        return kbData.sourceType !== ''
       case 3:
+        // For text input, require content
         if (kbData.sourceType === 'text') {
-          return kbData.content.trim().length > 0;
-        } else if (kbData.sourceType === 'files') {
-          return kbData.files.length > 0;
-        } else if (kbData.sourceType === 'email' || kbData.sourceType === 'slack') {
-          return kbData.integrationConnected === true;
-        } else if (kbData.sourceType === 'notes') {
-          return kbData.files.length > 0;
+          return kbData.content.trim().length > 0
         }
-        return true;
+        // For files/notes (coming soon), allow proceeding without content
+        return true
       case 4:
-        return true;
+        return kbData.visibility !== ''
       default:
-        return false;
+        return false
     }
-  };
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -512,11 +348,9 @@ export default function CreateKB() {
             <FiArrowLeft className="w-5 h-5" />
             <span>Back to Knowledge Bases</span>
           </button>
-          
+
           <div className="flex items-center space-x-4">
-            <span className="text-sm text-gray-500">
-              Step {step} of 4
-            </span>
+            <span className="text-sm text-gray-500">Step {step} of 4</span>
           </div>
         </div>
 
@@ -527,9 +361,7 @@ export default function CreateKB() {
               <div
                 key={stepNum}
                 className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
-                  stepNum <= step
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-200 text-gray-600'
+                  stepNum <= step ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600'
                 }`}
               >
                 {stepNum}
@@ -545,9 +377,7 @@ export default function CreateKB() {
         </div>
 
         {/* Main Content */}
-        <div className="bg-white rounded-xl shadow-sm p-8 mb-8">
-          {renderStepContent()}
-        </div>
+        <div className="bg-white rounded-xl shadow-sm p-8 mb-8">{renderStepContent()}</div>
 
         {/* Error Message */}
         {error && (
@@ -588,5 +418,6 @@ export default function CreateKB() {
         </div>
       </div>
     </div>
-  );
-} 
+  )
+}
+

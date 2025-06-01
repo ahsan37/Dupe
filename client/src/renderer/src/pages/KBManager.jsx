@@ -1,141 +1,100 @@
 // renderer/src/pages/KBManager.jsx
-import { useState, useEffect } from 'react';
-import { useAuth } from '../hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
-// import { supabase } from '../supabaseClient';
-import { mockSupabase as supabase, getKBsWithDocCount, setCurrentUserId, refreshMockData } from '../services/mockData';
-import { 
-  FiPlus, 
-  FiEdit, 
-  FiTrash2, 
-  FiShare2, 
-  FiLock, 
-  FiUsers, 
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
+import {
+  FiPlus,
+  FiEdit,
+  FiTrash2,
+  FiShare2,
+  FiLock,
+  FiUsers,
   FiGlobe,
-  FiFileText,
-  FiSearch
-} from 'react-icons/fi';
+  FiFileText
+} from 'react-icons/fi'
 
 export default function KBManager() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const [knowledgeBases, setKnowledgeBases] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [filter, setFilter] = useState('my-kbs'); // my-kbs, shared, public, all
+  const navigate = useNavigate()
+  const { knowledgeBases, loading, error, deleteKnowledgeBase, myKBs, sharedKBs, publicKBs } =
+    useKnowledgeBases()
+  const [filter, setFilter] = useState('my-kbs') // my-kbs, shared, public, all
+  const [deleteError, setDeleteError] = useState('')
 
-  useEffect(() => {
-    if (user?.id) {
-      // Set the current user ID for mock data
-      setCurrentUserId(user.id);
-      refreshMockData();
-      fetchKnowledgeBases();
-    }
-  }, [user]);
-
-  const fetchKnowledgeBases = async () => {
-    try {
-      setLoading(true);
-      // Using mock data for demo - replace with real Supabase query when backend is ready
-      const data = getKBsWithDocCount();
-      setKnowledgeBases(data || []);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const deleteKB = async (kbId) => {
-    if (!confirm('Are you sure you want to delete this knowledge base? This action cannot be undone.')) {
-      return;
+  const handleDeleteKB = async (kbId) => {
+    if (
+      !confirm('Are you sure you want to delete this knowledge base? This action cannot be undone.')
+    ) {
+      return
     }
 
     try {
-      const { error } = await supabase
-        .from('knowledge_bases')
-        .delete()
-        .eq('id', kbId)
-        .eq('owner_id', user.id); // Only allow owner to delete
-
-      if (error) throw error;
-      
-      // Refresh the list
-      fetchKnowledgeBases();
+      setDeleteError('')
+      await deleteKnowledgeBase(kbId)
     } catch (err) {
-      setError(err.message);
+      setDeleteError(err.message)
     }
-  };
+  }
 
   const getVisibilityIcon = (visibility) => {
     switch (visibility) {
       case 'private':
-        return <FiLock className="w-4 h-4 text-red-500" />;
-      case 'group':
-        return <FiUsers className="w-4 h-4 text-blue-500" />;
+        return <FiLock className="w-4 h-4 text-red-500" />
+      case 'org':
+        return <FiUsers className="w-4 h-4 text-blue-500" />
       case 'public':
-        return <FiGlobe className="w-4 h-4 text-green-500" />;
+        return <FiGlobe className="w-4 h-4 text-green-500" />
       default:
-        return <FiLock className="w-4 h-4 text-gray-500" />;
+        return <FiLock className="w-4 h-4 text-gray-500" />
     }
-  };
+  }
 
   const getVisibilityText = (visibility) => {
     switch (visibility) {
       case 'private':
-        return 'Private';
-      case 'group':
-        return 'Group';
+        return 'Private'
+      case 'org':
+        return 'Organization'
       case 'public':
-        return 'Public';
+        return 'Public'
       default:
-        return 'Unknown';
+        return 'Private'
     }
-  };
-
-  // Separate KBs into categories based on the personal knowledge concept
-  const myKBs = knowledgeBases.filter(kb => kb.owner_id === user?.id);
-  const sharedKBs = knowledgeBases.filter(kb => 
-    kb.owner_id !== user?.id && 
-    kb.visibility === 'group' && 
-    (kb.group_members?.includes(user?.id) || kb.group_members?.includes(user?.email))
-  );
-  const publicKBs = knowledgeBases.filter(kb => kb.visibility === 'public');
+  }
 
   const filteredKBs = (() => {
     switch (filter) {
       case 'my-kbs':
-        return myKBs;
+        return myKBs
       case 'shared':
-        return sharedKBs;
+        return sharedKBs
       case 'public':
-        return publicKBs;
+        return publicKBs
       case 'all':
-        return knowledgeBases;
+        return knowledgeBases
       default:
-        return myKBs; // Default to user's own KBs
+        return myKBs // Default to user's own KBs
     }
-  })();
+  })()
 
   const getSourceTypeIcon = (sourceType) => {
     switch (sourceType) {
       case 'email':
-        return '📧';
+        return '📧'
       case 'slack':
-        return '💬';
+        return '💬'
       case 'notes':
-        return '📝';
+        return '📝'
       case 'files':
-        return '📁';
+        return '📁'
       case 'text':
-        return '📄';
+        return '📄'
       default:
-        return '📋';
+        return '📋'
     }
-  };
+  }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-white">
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
@@ -143,15 +102,7 @@ export default function KBManager() {
             <h1 className="text-3xl font-bold text-gray-900">Knowledge Bases</h1>
             <p className="text-gray-600 mt-2">Manage and organize your knowledge repositories</p>
           </div>
-          
           <div className="flex items-center space-x-4">
-            <button
-              onClick={() => navigate('/search')}
-              className="flex items-center space-x-2 px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
-            >
-              <FiSearch className="w-4 h-4" />
-              <span>Search</span>
-            </button>
             <button
               onClick={() => navigate('/create-kb')}
               className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
@@ -186,10 +137,16 @@ export default function KBManager() {
           </nav>
         </div>
 
-        {/* Error Message */}
+        {/* Error Messages */}
         {error && (
           <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
             <p className="text-red-700">{error}</p>
+          </div>
+        )}
+
+        {deleteError && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-700">Delete Error: {deleteError}</p>
           </div>
         )}
 
@@ -203,31 +160,32 @@ export default function KBManager() {
           <div className="text-center py-12">
             <FiFileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">
-              {filter === 'my-kbs' ? 'No knowledge bases created yet' :
-               filter === 'shared' ? 'No knowledge bases shared with you yet' :
-               filter === 'public' ? 'No public knowledge bases available' :
-               filter === 'all' ? 'No knowledge bases found' :
-               'No knowledge bases found'}
-            </h3>
-            <p className="text-gray-600 mb-6">
               {filter === 'my-kbs'
-                ? 'Get started by creating your first personal knowledge base'
-                : filter === 'shared' 
-                ? 'Knowledge bases that others share with you will appear here'
-                : filter === 'public'
-                ? 'Public knowledge bases from your organization will appear here'
-                : filter === 'all'
-                ? 'No knowledge bases available in your workspace yet'
-                : 'Try switching to a different tab'
-              }
+                ? 'No knowledge bases created yet'
+                : filter === 'shared'
+                  ? 'No knowledge bases shared with you yet'
+                  : filter === 'public'
+                    ? 'No public knowledge bases available'
+                    : filter === 'all'
+                      ? 'No knowledge bases found'
+                      : 'No knowledge bases found'}
+            </h3>
+            <p className="text-gray-500 mb-6">
+              {filter === 'my-kbs'
+                ? 'Create your first knowledge base to get started organizing your information.'
+                : filter === 'shared'
+                  ? 'When others share knowledge bases with you, they will appear here.'
+                  : filter === 'public'
+                    ? 'No public knowledge bases are available yet.'
+                    : 'Get started by creating your first knowledge base.'}
             </p>
-            {(filter === 'my-kbs' || filter === 'all') && (
+            {filter === 'my-kbs' && (
               <button
                 onClick={() => navigate('/create-kb')}
-                className="inline-flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
               >
-                <FiPlus className="w-4 h-4" />
-                <span>Create Knowledge Base</span>
+                <FiPlus className="w-4 h-4 mr-2" />
+                Create Knowledge Base
               </button>
             )}
           </div>
@@ -235,127 +193,73 @@ export default function KBManager() {
           /* Knowledge Bases Grid */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredKBs.map((kb) => (
-              <div 
-                key={kb.id} 
-                className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow cursor-pointer"
+              <div
+                key={kb.id}
+                className="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-shadow cursor-pointer"
                 onClick={() => navigate(`/kb/${kb.id}`)}
               >
-                {/* Header */}
+                {/* KB Header */}
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center space-x-3">
-                    <div className="text-2xl">
-                      {getSourceTypeIcon(kb.source_type)}
-                    </div>
+                    <div className="text-2xl">{getSourceTypeIcon(kb.source_type)}</div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-gray-900 truncate">
-                        {kb.name}
-                      </h3>
+                      <h3 className="text-lg font-semibold text-gray-900 truncate">{kb.name}</h3>
                       <div className="flex items-center space-x-2 mt-1">
-                        {/* Show owner name for shared/public KBs */}
-                        {kb.owner_id !== user?.id ? (
-                          <div className="flex items-center space-x-2">
-                            <span className="text-sm text-gray-600">
-                              by {kb.owner_name}
-                            </span>
-                            {kb.visibility === 'group' && (
-                              <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
-                                Shared
-                              </span>
-                            )}
-                            {kb.visibility === 'public' && (
-                              <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">
-                                Public
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="flex items-center space-x-2">
-                            {getVisibilityIcon(kb.visibility)}
-                            <span className="text-sm text-gray-500">
-                              {getVisibilityText(kb.visibility)}
-                            </span>
-                          </div>
-                        )}
+                        {/* Since all KBs are currently owned by the user, show visibility */}
+                        <div className="flex items-center space-x-2">
+                          {getVisibilityIcon(kb.visibility)}
+                          <span className="text-sm text-gray-500">
+                            {getVisibilityText(kb.visibility)}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </div>
-                  
-                  {/* Actions dropdown would go here */}
+
+                  {/* Actions - show for all KBs since they're owned by current user */}
                   <div className="flex items-center space-x-1">
-                    {kb.owner_id === user?.id && (
-                      <>
-                        <button 
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            // Handle edit action
-                          }}
-                          className="p-1 text-gray-400 hover:text-gray-600"
-                          title="Edit"
-                        >
-                          <FiEdit className="w-4 h-4" />
-                        </button>
-                        <button 
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            // Handle share action
-                          }}
-                          className="p-1 text-gray-400 hover:text-gray-600"
-                          title="Share"
-                        >
-                          <FiShare2 className="w-4 h-4" />
-                        </button>
-                        <button 
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            deleteKB(kb.id);
-                          }}
-                          className="p-1 text-gray-400 hover:text-red-600"
-                          title="Delete"
-                        >
-                          <FiTrash2 className="w-4 h-4" />
-                        </button>
-                      </>
-                    )}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        // TODO: Implement share functionality
+                      }}
+                      className="p-1 text-gray-400 hover:text-blue-600"
+                      title="Share"
+                    >
+                      <FiShare2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        // TODO: Implement edit functionality
+                      }}
+                      className="p-1 text-gray-400 hover:text-yellow-600"
+                      title="Edit"
+                    >
+                      <FiEdit className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleDeleteKB(kb.id)
+                      }}
+                      className="p-1 text-gray-400 hover:text-red-600"
+                      title="Delete"
+                    >
+                      <FiTrash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
 
-                {/* Description */}
-                {kb.description && (
-                  <p className="text-gray-600 text-sm mb-4 line-clamp-2">
-                    {kb.description}
-                  </p>
-                )}
-
-                {/* Stats */}
-                <div className="flex items-center justify-between text-sm text-gray-500">
-                  <span>{kb.kb_documents?.[0]?.count || 0} documents</span>
+                {/* KB Stats */}
+                <div className="flex items-center justify-between text-sm text-gray-500 mb-3">
+                  <span>{kb.knowledge_items?.[0]?.count || 0} items</span>
                   <span>{new Date(kb.created_at).toLocaleDateString()}</span>
                 </div>
 
-                {/* Tags */}
-                {kb.tags && kb.tags.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-1">
-                    {kb.tags.slice(0, 3).map((tag, index) => (
-                      <span
-                        key={index}
-                        className="inline-block px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                    {kb.tags.length > 3 && (
-                      <span className="inline-block px-2 py-1 text-xs bg-gray-50 text-gray-500 rounded">
-                        +{kb.tags.length - 3} more
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {/* Additional info for shared KBs */}
-                {kb.owner_id !== user?.id && kb.visibility === 'group' && (
-                  <div className="mt-3 text-xs text-gray-500">
-                    Shared with {kb.group_members?.length || 0} team members
-                  </div>
+                {/* KB Description (if exists) */}
+                {kb.description && (
+                  <p className="text-gray-600 text-sm line-clamp-2 mb-3">{kb.description}</p>
                 )}
               </div>
             ))}
@@ -363,5 +267,5 @@ export default function KBManager() {
         )}
       </div>
     </div>
-  );
+  )
 }
