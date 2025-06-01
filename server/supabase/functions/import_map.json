@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "graphlit-client": "https://esm.sh/graphlit-client",
+    "dotenv@16.5.0/package.json?module": "https://deno.land/std@0.217.0/dotenv/load.ts",
+    "std/": "https://deno.land/std@0.217.0/"
+  }
+} 
