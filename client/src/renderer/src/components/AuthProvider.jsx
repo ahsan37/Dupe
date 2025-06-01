@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import PropTypes from 'prop-types';
 import { supabase } from '../supabaseClient';
-
-const AuthContext = createContext({ session: null, user: null, loading: true });
+import { AuthContext } from '../context/AuthContext';
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
@@ -26,6 +26,6 @@ export function AuthProvider({ children }) {
   );
 }
 
-export function useAuth() {
-  return useContext(AuthContext);
-}
+AuthProvider.propTypes = {
+  children: PropTypes.node.isRequired,
+};

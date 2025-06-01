@@ -1,5 +1,5 @@
 import { supabase } from '../supabaseClient';
-import { useAuth } from '../components/AuthProvider';
+import { useAuth } from '../hooks/useAuth';
 
 export default function Dashboard() {
   const { user } = useAuth();
