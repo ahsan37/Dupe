@@ -1,3 +1,4 @@
+// @deno-types="https://esm.sh/@supabase/supabase-js@2/dist/module/index.d.ts"
 import { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { ensureCollection } from './graphlit.ts';
 
