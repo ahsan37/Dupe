@@ -94,18 +94,18 @@ export default function KBManager() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50/60 via-stone-50 to-yellow-50/40">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-3xl font-bold text-stone-900">Knowledge Bases</h1>
-            <p className="text-stone-600 mt-2">Manage and organize your knowledge repositories</p>
+            <h1 className="text-2xl font-medium text-stone-900">Knowledge Bases</h1>
+            <p className="text-stone-600 text-sm">Manage and organize your knowledge repositories</p>
           </div>
           <div className="flex items-center space-x-4">
             <button
               onClick={() => navigate('/create-kb')}
-              className="flex items-center space-x-2 px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500"
+              className="flex items-center space-x-2 px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500 text-sm font-medium"
             >
               <FiPlus className="w-4 h-4" />
               <span>Create Knowledge Base</span>
@@ -114,8 +114,8 @@ export default function KBManager() {
         </div>
 
         {/* Filter Tabs */}
-        <div className="border-b border-amber-100 mb-6">
-          <nav className="-mb-px flex space-x-8">
+        <div className="border-b border-stone-200/50 mb-5">
+          <nav className="-mb-px flex space-x-6">
             {[
               { id: 'my-kbs', label: 'My KBs', count: myKBs.length },
               { id: 'shared', label: 'Shared with Me', count: sharedKBs.length },
@@ -128,7 +128,7 @@ export default function KBManager() {
                 className={`py-2 px-1 border-b-2 font-medium text-sm ${
                   filter === tab.id
                     ? 'border-sky-400 text-sky-600'
-                    : 'border-transparent text-stone-500 hover:text-stone-700 hover:border-amber-200'
+                    : 'border-transparent text-stone-500 hover:text-stone-700 hover:border-stone-300'
                 }`}
               >
                 {tab.label} ({tab.count})
@@ -139,27 +139,29 @@ export default function KBManager() {
 
         {/* Error Messages */}
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-red-700">{error}</p>
+          <div className="mb-5 p-4 bg-red-50/80 backdrop-blur border border-red-200/60 rounded-xl">
+            <p className="text-red-700 text-sm">{error}</p>
           </div>
         )}
 
         {deleteError && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-red-700">Delete Error: {deleteError}</p>
+          <div className="mb-5 p-4 bg-red-50/80 backdrop-blur border border-red-200/60 rounded-xl">
+            <p className="text-red-700 text-sm">Delete Error: {deleteError}</p>
           </div>
         )}
 
         {/* Loading State */}
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-sky-400"></div>
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-sky-400"></div>
           </div>
         ) : filteredKBs.length === 0 ? (
           /* Empty State */
           <div className="text-center py-12">
-            <FiFileText className="w-12 h-12 text-stone-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-stone-900 mb-2">
+            <div className="w-12 h-12 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+              <FiFileText className="w-6 h-6 text-stone-400" />
+            </div>
+            <h3 className="text-base font-medium text-stone-900 mb-2">
               {filter === 'my-kbs'
                 ? 'No knowledge bases created yet'
                 : filter === 'shared'
@@ -170,7 +172,7 @@ export default function KBManager() {
                       ? 'No knowledge bases found'
                       : 'No knowledge bases found'}
             </h3>
-            <p className="text-stone-500 mb-6">
+            <p className="text-stone-500 text-sm mb-6">
               {filter === 'my-kbs'
                 ? 'Create your first knowledge base to get started organizing your information.'
                 : filter === 'shared'
@@ -182,7 +184,7 @@ export default function KBManager() {
             {filter === 'my-kbs' && (
               <button
                 onClick={() => navigate('/create-kb')}
-                className="inline-flex items-center px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500"
+                className="inline-flex items-center px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500 text-sm font-medium"
               >
                 <FiPlus className="w-4 h-4 mr-2" />
                 Create Knowledge Base
@@ -191,24 +193,24 @@ export default function KBManager() {
           </div>
         ) : (
           /* Knowledge Bases Grid */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredKBs.map((kb) => (
               <div
                 key={kb.id}
-                className="bg-stone-50/80 backdrop-blur-xl border border-amber-100/60 rounded-2xl p-6 hover:shadow-xl hover:shadow-amber-900/15 transition-all duration-300 cursor-pointer hover:scale-[1.02]"
+                className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-5 hover:shadow-lg hover:shadow-stone-900/5 transition-all duration-200 cursor-pointer group"
                 onClick={() => navigate(`/kb/${kb.id}`)}
               >
                 {/* KB Header */}
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center space-x-3">
-                    <div className="text-2xl">{getSourceTypeIcon(kb.source_type)}</div>
+                    <div className="text-xl">{getSourceTypeIcon(kb.source_type)}</div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-lg font-semibold text-stone-900 truncate">{kb.name}</h3>
+                      <h3 className="text-base font-medium text-stone-900 truncate">{kb.name}</h3>
                       <div className="flex items-center space-x-2 mt-1">
                         {/* Since all KBs are currently owned by the user, show visibility */}
                         <div className="flex items-center space-x-2">
                           {getVisibilityIcon(kb.visibility)}
-                          <span className="text-sm text-stone-500">
+                          <span className="text-xs text-stone-500">
                             {getVisibilityText(kb.visibility)}
                           </span>
                         </div>
@@ -217,49 +219,49 @@ export default function KBManager() {
                   </div>
 
                   {/* Actions - show for all KBs since they're owned by current user */}
-                  <div className="flex items-center space-x-1">
+                  <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
                       onClick={(e) => {
                         e.stopPropagation()
                         // TODO: Implement share functionality
                       }}
-                      className="p-1 text-stone-400 hover:text-sky-500"
+                      className="p-1.5 text-stone-400 hover:text-sky-500 hover:bg-sky-50 rounded-lg transition-colors"
                       title="Share"
                     >
-                      <FiShare2 className="w-4 h-4" />
+                      <FiShare2 className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={(e) => {
                         e.stopPropagation()
                         // TODO: Implement edit functionality
                       }}
-                      className="p-1 text-stone-400 hover:text-yellow-600"
+                      className="p-1.5 text-stone-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
                       title="Edit"
                     >
-                      <FiEdit className="w-4 h-4" />
+                      <FiEdit className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={(e) => {
                         e.stopPropagation()
                         handleDeleteKB(kb.id)
                       }}
-                      className="p-1 text-stone-400 hover:text-red-600"
+                      className="p-1.5 text-stone-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                       title="Delete"
                     >
-                      <FiTrash2 className="w-4 h-4" />
+                      <FiTrash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
 
                 {/* KB Stats */}
-                <div className="flex items-center justify-between text-sm text-stone-500 mb-3">
+                <div className="flex items-center justify-between text-xs text-stone-500 mb-3">
                   <span>{kb.knowledge_items?.[0]?.count || 0} items</span>
                   <span>{new Date(kb.created_at).toLocaleDateString()}</span>
                 </div>
 
                 {/* KB Description (if exists) */}
                 {kb.description && (
-                  <p className="text-stone-600 text-sm line-clamp-2 mb-3">{kb.description}</p>
+                  <p className="text-stone-600 text-xs line-clamp-2 mb-3">{kb.description}</p>
                 )}
               </div>
             ))}

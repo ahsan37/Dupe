@@ -1,4 +1,5 @@
 import { useAuth } from '../hooks/useAuth'
+import { useDupe } from '../hooks/useDupe'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { FiSearch, FiDatabase, FiLogOut } from 'react-icons/fi'
 import PropTypes from 'prop-types'
@@ -6,6 +7,7 @@ import { supabase } from '../supabaseClient'
 
 export default function Layout({ children }) {
   const { user } = useAuth()
+  const { dupe } = useDupe()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -84,17 +86,28 @@ export default function Layout({ children }) {
 
           {/* User section */}
           <div className="p-3 border-t border-stone-700/60">
-            <div className="flex items-center space-x-3 mb-3">
-              <div className="h-8 w-8 rounded-full bg-sky-400 flex items-center justify-center flex-shrink-0 shadow-lg">
-                <span className="text-white text-xs font-medium">
-                  {user?.email?.charAt(0).toUpperCase()}
-                </span>
+            <button
+              onClick={() => navigate('/profile')}
+              className={`w-full flex items-center space-x-3 px-3 py-3 rounded-xl transition-all duration-200 ${
+                location.pathname === '/profile'
+                  ? 'bg-sky-400/20 text-sky-100 shadow-sm'
+                  : 'text-stone-300 hover:bg-stone-700/60 hover:text-stone-100'
+              }`}
+              title="View Profile"
+            >
+              <div className="h-6 w-6 rounded-full overflow-hidden bg-sky-400 flex items-center justify-center flex-shrink-0 shadow-lg">
+                {dupe?.avatar_url ? (
+                  <img src={dupe.avatar_url} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-white text-xs font-medium">
+                    {user?.email?.charAt(0).toUpperCase()}
+                  </span>
+                )}
               </div>
-              <div className="flex-1 min-w-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden">
-                <p className="font-light text-stone-100 truncate text-sm">{user?.email}</p>
-                <p className="text-xs text-stone-400 font-light">Account</p>
-              </div>
-            </div>
+              <span className="font-light text-base opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
+                {user?.user_metadata?.display_name || user?.email}
+              </span>
+            </button>
 
             <button
               onClick={handleSignOut}
@@ -113,7 +126,7 @@ export default function Layout({ children }) {
       {/* Main content area with dark background */}
       <div className="ml-16 flex-1 h-screen p-3">
         {/* Content container with warm background and curved border */}
-        <div className="h-full bg-gradient-to-br from-amber-50/50 via-stone-50 to-yellow-50/40 rounded-2xl shadow-lg shadow-stone-900/20 overflow-hidden">
+        <div className="h-full bg-gradient-to-br from-amber-50/50 via-stone-50 to-yellow-50/40 rounded-2xl shadow-lg shadow-stone-900/20 overflow-auto">
           {children}
         </div>
       </div>

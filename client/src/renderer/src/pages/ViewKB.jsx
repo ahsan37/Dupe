@@ -48,11 +48,11 @@ export default function ViewKB() {
       case 'private':
         return <FiLock className="w-4 h-4 text-red-500" />
       case 'org':
-        return <FiUsers className="w-4 h-4 text-blue-500" />
+        return <FiUsers className="w-4 h-4 text-sky-400" />
       case 'public':
         return <FiGlobe className="w-4 h-4 text-green-500" />
       default:
-        return <FiLock className="w-4 h-4 text-gray-500" />
+        return <FiLock className="w-4 h-4 text-stone-500" />
     }
   }
 
@@ -75,26 +75,26 @@ export default function ViewKB() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-sky-400"></div>
       </div>
     )
   }
 
   if (!kb) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
         <div className="max-w-4xl mx-auto px-6 py-8">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6">
-            <h2 className="text-lg font-semibold text-red-900 mb-2">
+          <div className="bg-red-50/80 backdrop-blur border border-red-200/60 rounded-xl p-6">
+            <h2 className="text-base font-medium text-red-900 mb-2">
               Knowledge base not found
             </h2>
-            <p className="text-red-700 mb-4">
+            <p className="text-red-700 text-sm mb-4">
               The knowledge base you are looking for does not exist or you do not have access to it.
             </p>
             <button
               onClick={() => navigate('/kbmanager')}
-              className="flex items-center space-x-2 text-red-700 hover:text-red-900"
+              className="flex items-center space-x-2 text-red-700 hover:text-red-900 text-sm font-medium"
             >
               <FiArrowLeft className="w-4 h-4" />
               <span>Back to Knowledge Bases</span>
@@ -106,30 +106,30 @@ export default function ViewKB() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
       <div className="max-w-6xl mx-auto px-6 py-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <button
             onClick={() => navigate('/kbmanager')}
-            className="flex items-center space-x-2 text-gray-600 hover:text-gray-900"
+            className="flex items-center space-x-2 text-stone-600 hover:text-stone-900 transition-colors"
           >
-            <FiArrowLeft className="w-5 h-5" />
-            <span>Back to Knowledge Bases</span>
+            <FiArrowLeft className="w-4 h-4" />
+            <span className="text-sm font-medium">Back to Knowledge Bases</span>
           </button>
 
           {/* Since all KBs in the list are owned by the current user, we can show controls */}
           {kb && (
             <div className="flex items-center space-x-3">
               <button
-                className="flex items-center space-x-2 px-3 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+                className="flex items-center space-x-2 px-3 py-2 text-stone-700 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
                 title="Edit"
               >
                 <FiEdit2 className="w-4 h-4" />
                 <span>Edit</span>
               </button>
               <button
-                className="flex items-center space-x-2 px-3 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+                className="flex items-center space-x-2 px-3 py-2 text-stone-700 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
                 title="Share"
               >
                 <FiShare2 className="w-4 h-4" />
@@ -137,7 +137,7 @@ export default function ViewKB() {
               </button>
               <button
                 onClick={handleDeleteKB}
-                className="flex items-center space-x-2 px-3 py-2 text-red-600 border border-red-300 rounded-lg hover:bg-red-50"
+                className="flex items-center space-x-2 px-3 py-2 text-red-600 border border-red-300 rounded-lg hover:bg-red-50 transition-colors text-sm font-medium"
                 title="Delete"
               >
                 <FiTrash2 className="w-4 h-4" />
@@ -148,31 +148,31 @@ export default function ViewKB() {
         </div>
 
         {/* Knowledge Base Info */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+        <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6 mb-6">
           <div className="flex items-start space-x-4">
-            <div className="text-3xl">{getSourceTypeIcon(kb.source_type)}</div>
+            <div className="text-2xl">{getSourceTypeIcon(kb.source_type)}</div>
             <div className="flex-1">
               <div className="flex items-center space-x-3 mb-2">
-                <h1 className="text-2xl font-bold text-gray-900">{kb.name}</h1>
+                <h1 className="text-xl font-medium text-stone-900">{kb.name}</h1>
                 <div className="flex items-center space-x-2">
                   {getVisibilityIcon(kb.visibility)}
-                  <span className="text-sm text-gray-500 capitalize">{kb.visibility}</span>
+                  <span className="text-xs text-stone-500 capitalize">{kb.visibility}</span>
                 </div>
               </div>
 
-              {kb.description && <p className="text-gray-600 mb-4">{kb.description}</p>}
+              {kb.description && <p className="text-stone-600 text-sm mb-4">{kb.description}</p>}
 
-              <div className="flex items-center space-x-6 text-sm text-gray-500">
+              <div className="flex items-center space-x-6 text-xs text-stone-500">
                 <div className="flex items-center space-x-2">
-                  <FiUser className="w-4 h-4" />
+                  <FiUser className="w-3 h-3" />
                   <span>Created by you</span>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <FiCalendar className="w-4 h-4" />
+                  <FiCalendar className="w-3 h-3" />
                   <span>{new Date(kb.created_at).toLocaleDateString()}</span>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <FiFileText className="w-4 h-4" />
+                  <FiFileText className="w-3 h-3" />
                   <span>{knowledgeItems.length} items</span>
                 </div>
               </div>
@@ -182,7 +182,7 @@ export default function ViewKB() {
                   {kb.tags.map((tag, index) => (
                     <span
                       key={index}
-                      className="inline-block px-3 py-1 text-sm bg-blue-50 text-blue-700 rounded-full"
+                      className="inline-block px-2 py-0.5 text-xs bg-sky-50 text-sky-700 rounded-md"
                     >
                       {tag}
                     </span>
@@ -194,8 +194,8 @@ export default function ViewKB() {
         </div>
 
         {/* Tabs */}
-        <div className="border-b border-gray-200 mb-6">
-          <nav className="-mb-px flex space-x-8">
+        <div className="border-b border-stone-200/50 mb-6">
+          <nav className="-mb-px flex space-x-6">
             {[
               { id: 'overview', label: 'Overview' },
               { id: 'documents', label: `Documents (${knowledgeItems.length})` },
@@ -206,8 +206,8 @@ export default function ViewKB() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`py-2 px-1 border-b-2 font-medium text-sm ${
                   activeTab === tab.id
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    ? 'border-sky-400 text-sky-600'
+                    : 'border-transparent text-stone-500 hover:text-stone-700 hover:border-stone-300'
                 }`}
               >
                 {tab.label}
@@ -218,27 +218,27 @@ export default function ViewKB() {
 
         {/* Tab Content */}
         {activeTab === 'overview' && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <h3 className="font-semibold text-gray-900 mb-4">Recent Activity</h3>
+          <div className="space-y-5">
+            <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
+              <h3 className="font-medium text-stone-900 mb-4 text-base">Recent Activity</h3>
               <div className="space-y-3">
                 {knowledgeItems.slice(0, 5).map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg"
+                    className="flex items-center space-x-3 p-3 bg-stone-50/60 rounded-lg"
                   >
-                    <FiFileText className="w-5 h-5 text-gray-400" />
+                    <FiFileText className="w-4 h-4 text-stone-400" />
                     <div className="flex-1">
-                      <p className="font-medium text-gray-900">
+                      <p className="font-medium text-stone-900 text-sm">
                         {item.metadata?.title || `${item.source_type} Content` || 'Untitled Document'}
                       </p>
-                      <p className="text-sm text-gray-500">
+                      <p className="text-xs text-stone-500">
                         Added {new Date(item.ingested_at).toLocaleDateString()}
                       </p>
                     </div>
-                    <div className="text-sm text-gray-500">
+                    <div className="text-xs text-stone-500">
                       {item.source_type && (
-                        <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs">
+                        <span className="px-2 py-0.5 bg-sky-100 text-sky-800 rounded text-xs">
                           {item.source_type}
                         </span>
                       )}
@@ -246,12 +246,12 @@ export default function ViewKB() {
                   </div>
                 ))}
                 {knowledgeItems.length === 0 && (
-                  <p className="text-gray-500 text-center py-4">
+                  <p className="text-stone-500 text-center py-4 text-sm">
                     No content in this knowledge base yet.
                     <br />
                     <button 
                       onClick={() => navigate(`/kb/${id}/add-content`)}
-                      className="text-blue-600 hover:text-blue-800 mt-2 inline-block"
+                      className="text-sky-400 hover:text-sky-600 mt-2 inline-block text-sm font-medium"
                     >
                       Add some content to get started
                     </button>
@@ -263,13 +263,13 @@ export default function ViewKB() {
         )}
 
         {activeTab === 'documents' && (
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-            <div className="p-6 border-b border-gray-200">
+          <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl">
+            <div className="p-6 border-b border-stone-200/50">
               <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-gray-900">Content</h3>
+                <h3 className="font-medium text-stone-900 text-base">Content</h3>
                 <button 
                   onClick={() => navigate(`/kb/${id}/add-content`)}
-                  className="flex items-center space-x-2 px-3 py-2 text-blue-600 border border-blue-300 rounded-lg hover:bg-blue-50"
+                  className="flex items-center space-x-2 px-3 py-2 text-sky-400 border border-sky-300 rounded-lg hover:bg-sky-50 transition-colors text-sm font-medium"
                 >
                   <FiDownload className="w-4 h-4" />
                   <span>Add Content</span>
@@ -282,31 +282,31 @@ export default function ViewKB() {
                   {knowledgeItems.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50"
+                      className="flex items-center justify-between p-4 border border-stone-200/60 rounded-lg hover:bg-stone-50/40 transition-colors"
                     >
                       <div className="flex items-center space-x-3">
-                        <FiFileText className="w-5 h-5 text-gray-400" />
+                        <FiFileText className="w-4 h-4 text-stone-400" />
                         <div>
-                          <p className="font-medium text-gray-900">
+                          <p className="font-medium text-stone-900 text-sm">
                             {item.metadata?.title || `${item.source_type} Content` || 'Untitled Content'}
                           </p>
-                          <p className="text-sm text-gray-500">
+                          <p className="text-xs text-stone-500">
                             {item.source_type} • Added{' '}
                             {new Date(item.ingested_at).toLocaleDateString()}
                             {item.metadata?.word_count && ` • ${item.metadata.word_count} words`}
                           </p>
                           {item.raw_text && (
-                            <p className="text-sm text-gray-400 mt-1 truncate max-w-md">
+                            <p className="text-xs text-stone-400 mt-1 truncate max-w-md">
                               {item.raw_text.substring(0, 100)}...
                             </p>
                           )}
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs">
+                        <span className="px-2 py-0.5 bg-sky-100 text-sky-800 rounded text-xs">
                           {item.source_type}
                         </span>
-                        <button className="p-2 text-gray-400 hover:text-gray-600">
+                        <button className="p-2 text-stone-400 hover:text-stone-600 transition-colors">
                           <FiDownload className="w-4 h-4" />
                         </button>
                       </div>
@@ -315,11 +315,13 @@ export default function ViewKB() {
                 </div>
               ) : (
                 <div className="text-center py-8">
-                  <FiFileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-500 mb-4">No content in this knowledge base yet.</p>
+                  <div className="w-12 h-12 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+                    <FiFileText className="w-6 h-6 text-stone-400" />
+                  </div>
+                  <p className="text-stone-500 mb-4 text-sm">No content in this knowledge base yet.</p>
                   <button 
                     onClick={() => navigate(`/kb/${id}/add-content`)}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                    className="px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500 text-sm font-medium transition-colors"
                   >
                     Add Content
                   </button>
@@ -330,26 +332,26 @@ export default function ViewKB() {
         )}
 
         {activeTab === 'settings' && (
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-            <h3 className="font-semibold text-gray-900 mb-4">Knowledge Base Settings</h3>
-            <div className="space-y-6">
+          <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
+            <h3 className="font-medium text-stone-900 mb-4 text-base">Knowledge Base Settings</h3>
+            <div className="space-y-5">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Visibility</label>
-                <p className="text-sm text-gray-600 mb-3">
+                <label className="block text-xs font-medium text-stone-700 mb-2">Visibility</label>
+                <p className="text-xs text-stone-600 mb-3">
                   Control who can access this knowledge base
                 </p>
                 <div className="flex items-center space-x-2">
                   {getVisibilityIcon(kb.visibility)}
-                  <span className="capitalize">{kb.visibility}</span>
+                  <span className="capitalize text-sm text-stone-700">{kb.visibility}</span>
                 </div>
               </div>
 
               {/* Future: Add more settings here */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-xs font-medium text-stone-700 mb-2">
                   Knowledge Base ID
                 </label>
-                <p className="text-sm text-gray-500 font-mono">{kb.id}</p>
+                <p className="text-xs text-stone-500 font-mono">{kb.id}</p>
               </div>
             </div>
           </div>

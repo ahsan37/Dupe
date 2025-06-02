@@ -35,14 +35,14 @@ export default function CreateKB() {
       name: 'Text Input',
       description: 'Manually input or paste text content',
       icon: FiType,
-      color: 'from-gray-500 to-gray-600'
+      color: 'bg-stone-600'
     },
     {
       id: 'email',
       name: 'Email Import',
       description: 'Import knowledge from your email conversations (Coming Soon)',
       icon: FiMail,
-      color: 'from-blue-500 to-blue-600',
+      color: 'bg-stone-500',
       disabled: true
     },
     {
@@ -50,7 +50,7 @@ export default function CreateKB() {
       name: 'Slack Messages',
       description: 'Import conversations and channels from Slack (Coming Soon)',
       icon: FiMessageSquare,
-      color: 'from-purple-500 to-purple-600',
+      color: 'bg-stone-500',
       disabled: true
     },
     {
@@ -58,7 +58,7 @@ export default function CreateKB() {
       name: 'Documents & Files',
       description: 'Upload PDFs, docs, and other file formats (Coming Soon)',
       icon: FiUpload,
-      color: 'from-orange-500 to-orange-600',
+      color: 'bg-stone-500',
       disabled: true
     },
     {
@@ -66,7 +66,7 @@ export default function CreateKB() {
       name: 'Meeting Notes',
       description: 'Upload structured meeting notes and minutes (Coming Soon)',
       icon: FiFileText,
-      color: 'from-green-500 to-green-600',
+      color: 'bg-stone-500',
       disabled: true
     }
   ]
@@ -139,19 +139,19 @@ export default function CreateKB() {
     switch (step) {
       case 1:
         return (
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">
+              <h2 className="text-lg font-medium text-stone-900 mb-2">
                 Create New Knowledge Base
               </h2>
-              <p className="text-gray-600">
+              <p className="text-stone-600 text-sm">
                 Start by giving your knowledge base a name and description
               </p>
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-xs font-medium text-stone-700 mb-2">
                   Knowledge Base Name
                 </label>
                 <input
@@ -159,12 +159,12 @@ export default function CreateKB() {
                   value={kbData.name}
                   onChange={(e) => setKbData((prev) => ({ ...prev, name: e.target.value }))}
                   placeholder="e.g., Project Alpha Documentation"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-stone-300 rounded-lg focus:ring-2 focus:ring-sky-400 focus:border-sky-400 text-sm transition-all"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-xs font-medium text-stone-700 mb-2">
                   Description (Optional)
                 </label>
                 <textarea
@@ -172,7 +172,7 @@ export default function CreateKB() {
                   onChange={(e) => setKbData((prev) => ({ ...prev, description: e.target.value }))}
                   placeholder="Describe what this knowledge base contains..."
                   rows={3}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-stone-300 rounded-lg focus:ring-2 focus:ring-sky-400 focus:border-sky-400 text-sm transition-all resize-none"
                 />
               </div>
             </div>
@@ -181,15 +181,15 @@ export default function CreateKB() {
 
       case 2:
         return (
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Choose Content Source</h2>
-              <p className="text-gray-600">
+              <h2 className="text-lg font-medium text-stone-900 mb-2">Choose Content Source</h2>
+              <p className="text-stone-600 text-sm">
                 How would you like to add content to your knowledge base?
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {sourceTypes.map((source) => {
                 const Icon = source.icon
                 return (
@@ -199,21 +199,21 @@ export default function CreateKB() {
                       !source.disabled && setKbData((prev) => ({ ...prev, sourceType: source.id }))
                     }
                     disabled={source.disabled}
-                    className={`p-6 border-2 rounded-xl text-left transition-all ${
+                    className={`p-4 border-2 rounded-lg text-left transition-all ${
                       kbData.sourceType === source.id
-                        ? 'border-blue-500 bg-blue-50'
+                        ? 'border-sky-400 bg-sky-50/60'
                         : source.disabled
-                          ? 'border-gray-200 bg-gray-50 opacity-50 cursor-not-allowed'
-                          : 'border-gray-200 hover:border-gray-300'
+                          ? 'border-stone-200 bg-stone-50/60 opacity-50 cursor-not-allowed'
+                          : 'border-stone-200 hover:border-stone-300 hover:bg-stone-50/40'
                     }`}
                   >
-                    <div className="flex items-start space-x-4">
-                      <div className={`p-3 rounded-lg bg-gradient-to-r ${source.color}`}>
-                        <Icon className="w-6 h-6 text-white" />
+                    <div className="flex items-start space-x-3">
+                      <div className={`p-2 rounded-lg ${source.color}`}>
+                        <Icon className="w-4 h-4 text-white" />
                       </div>
                       <div className="flex-1">
-                        <h3 className="font-medium text-gray-900 mb-1">{source.name}</h3>
-                        <p className="text-sm text-gray-600">{source.description}</p>
+                        <h3 className="font-medium text-stone-900 mb-1 text-sm">{source.name}</h3>
+                        <p className="text-xs text-stone-600">{source.description}</p>
                       </div>
                     </div>
                   </button>
@@ -225,10 +225,10 @@ export default function CreateKB() {
 
       case 3:
         return (
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Add Content</h2>
-              <p className="text-gray-600">
+              <h2 className="text-lg font-medium text-stone-900 mb-2">Add Content</h2>
+              <p className="text-stone-600 text-sm">
                 {kbData.sourceType === 'text'
                   ? 'Enter or paste your text content'
                   : `Add content using ${sourceTypes.find((s) => s.id === kbData.sourceType)?.name}`}
@@ -237,15 +237,15 @@ export default function CreateKB() {
 
             {kbData.sourceType === 'text' && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Text Content</label>
+                <label className="block text-xs font-medium text-stone-700 mb-2">Text Content</label>
                 <textarea
                   value={kbData.content}
                   onChange={(e) => setKbData((prev) => ({ ...prev, content: e.target.value }))}
                   placeholder="Enter your text content here..."
                   rows={12}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-stone-300 rounded-lg focus:ring-2 focus:ring-sky-400 focus:border-sky-400 text-sm transition-all resize-none"
                 />
-                <p className="text-sm text-gray-500 mt-2">
+                <p className="text-xs text-stone-500 mt-2">
                   You can add more content later from the knowledge base page.
                 </p>
               </div>
@@ -255,23 +255,31 @@ export default function CreateKB() {
               kbData.sourceType === 'notes' ||
               kbData.sourceType === 'email' ||
               kbData.sourceType === 'slack') && (
-              <div className="p-8 border-2 border-dashed border-gray-300 rounded-lg text-center bg-gray-50">
+              <div className="p-6 border-2 border-dashed border-stone-300 rounded-lg text-center bg-stone-50/60">
                 <div className="mb-4">
                   {kbData.sourceType === 'email' && (
-                    <FiMail className="w-12 h-12 text-gray-400 mx-auto" />
+                    <div className="w-10 h-10 bg-stone-100 rounded-lg flex items-center justify-center mx-auto">
+                      <FiMail className="w-5 h-5 text-stone-400" />
+                    </div>
                   )}
                   {kbData.sourceType === 'slack' && (
-                    <FiMessageSquare className="w-12 h-12 text-gray-400 mx-auto" />
+                    <div className="w-10 h-10 bg-stone-100 rounded-lg flex items-center justify-center mx-auto">
+                      <FiMessageSquare className="w-5 h-5 text-stone-400" />
+                    </div>
                   )}
                   {kbData.sourceType === 'files' && (
-                    <FiUpload className="w-12 h-12 text-gray-400 mx-auto" />
+                    <div className="w-10 h-10 bg-stone-100 rounded-lg flex items-center justify-center mx-auto">
+                      <FiUpload className="w-5 h-5 text-stone-400" />
+                    </div>
                   )}
                   {kbData.sourceType === 'notes' && (
-                    <FiFileText className="w-12 h-12 text-gray-400 mx-auto" />
+                    <div className="w-10 h-10 bg-stone-100 rounded-lg flex items-center justify-center mx-auto">
+                      <FiFileText className="w-5 h-5 text-stone-400" />
+                    </div>
                   )}
                 </div>
-                <h3 className="text-lg font-medium text-gray-700 mb-2">Coming Soon</h3>
-                <p className="text-gray-500">
+                <h3 className="text-base font-medium text-stone-700 mb-2">Coming Soon</h3>
+                <p className="text-stone-500 text-sm">
                   {kbData.sourceType === 'email' &&
                     'Email integration will allow you to import conversations and extract knowledge from your email history.'}
                   {kbData.sourceType === 'slack' &&
@@ -281,7 +289,7 @@ export default function CreateKB() {
                   {kbData.sourceType === 'notes' &&
                     'Meeting notes upload will help you organize and search through your meeting minutes and notes.'}
                 </p>
-                <p className="text-sm text-gray-400 mt-3">
+                <p className="text-xs text-stone-400 mt-3">
                   For now, you can create the knowledge base and add content later.
                 </p>
               </div>
@@ -291,30 +299,30 @@ export default function CreateKB() {
 
       case 4:
         return (
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div>
-              <h2 className="text-2xl font-semibold text-gray-900 mb-2">Sharing & Privacy</h2>
-              <p className="text-gray-600">Choose who can access your knowledge base</p>
+              <h2 className="text-lg font-medium text-stone-900 mb-2">Sharing & Privacy</h2>
+              <p className="text-stone-600 text-sm">Choose who can access your knowledge base</p>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               {visibilityOptions.map((option) => {
                 const Icon = option.icon
                 return (
                   <button
                     key={option.id}
                     onClick={() => setKbData((prev) => ({ ...prev, visibility: option.id }))}
-                    className={`w-full p-4 border-2 rounded-xl text-left transition-all ${
+                    className={`w-full p-4 border-2 rounded-lg text-left transition-all ${
                       kbData.visibility === option.id
-                        ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-200 hover:border-gray-300'
+                        ? 'border-sky-400 bg-sky-50/60'
+                        : 'border-stone-200 hover:border-stone-300 hover:bg-stone-50/40'
                     }`}
                   >
-                    <div className="flex items-center space-x-4">
-                      <Icon className={`w-6 h-6 ${option.color}`} />
+                    <div className="flex items-center space-x-3">
+                      <Icon className={`w-5 h-5 ${option.color}`} />
                       <div className="flex-1">
-                        <h3 className="font-medium text-gray-900 mb-1">{option.name}</h3>
-                        <p className="text-sm text-gray-600">{option.description}</p>
+                        <h3 className="font-medium text-stone-900 mb-1 text-sm">{option.name}</h3>
+                        <p className="text-xs text-stone-600">{option.description}</p>
                       </div>
                     </div>
                   </button>
@@ -350,52 +358,52 @@ export default function CreateKB() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
       <div className="max-w-4xl mx-auto px-6 py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center justify-between mb-6">
           <button
             onClick={() => navigate('/kbmanager')}
-            className="flex items-center space-x-2 text-gray-600 hover:text-gray-900"
+            className="flex items-center space-x-2 text-stone-600 hover:text-stone-900 transition-colors"
           >
-            <FiArrowLeft className="w-5 h-5" />
-            <span>Back to Knowledge Bases</span>
+            <FiArrowLeft className="w-4 h-4" />
+            <span className="text-sm font-medium">Back to Knowledge Bases</span>
           </button>
 
           <div className="flex items-center space-x-4">
-            <span className="text-sm text-gray-500">Step {step} of 4</span>
+            <span className="text-xs text-stone-500">Step {step} of 4</span>
           </div>
         </div>
 
         {/* Progress Bar */}
-        <div className="mb-8">
+        <div className="mb-6">
           <div className="flex items-center justify-between mb-2">
             {[1, 2, 3, 4].map((stepNum) => (
               <div
                 key={stepNum}
-                className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
-                  stepNum <= step ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600'
+                className={`flex items-center justify-center w-7 h-7 rounded-lg text-xs font-medium ${
+                  stepNum <= step ? 'bg-sky-400 text-white' : 'bg-stone-200 text-stone-600'
                 }`}
               >
                 {stepNum}
               </div>
             ))}
           </div>
-          <div className="w-full bg-gray-200 rounded-full h-2">
+          <div className="w-full bg-stone-200 rounded-full h-1.5">
             <div
-              className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+              className="bg-sky-400 h-1.5 rounded-full transition-all duration-300"
               style={{ width: `${(step / 4) * 100}%` }}
             />
           </div>
         </div>
 
         {/* Main Content */}
-        <div className="bg-white rounded-xl shadow-sm p-8 mb-8">{renderStepContent()}</div>
+        <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6 mb-6">{renderStepContent()}</div>
 
         {/* Error Message */}
         {error && (
-          <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-red-700">{error}</p>
+          <div className="mb-4 p-4 bg-red-50/80 backdrop-blur border border-red-200/60 rounded-xl">
+            <p className="text-red-700 text-sm">{error}</p>
           </div>
         )}
 
@@ -404,7 +412,7 @@ export default function CreateKB() {
           <button
             onClick={() => setStep(step - 1)}
             disabled={step === 1}
-            className="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 py-2 border border-stone-300 rounded-lg text-stone-700 hover:bg-stone-100 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
           >
             Previous
           </button>
@@ -414,7 +422,7 @@ export default function CreateKB() {
               <button
                 onClick={() => setStep(step + 1)}
                 disabled={!canProceed()}
-                className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
               >
                 Next
               </button>
@@ -422,7 +430,7 @@ export default function CreateKB() {
               <button
                 onClick={handleCreateKB}
                 disabled={!canProceed() || isCreating}
-                className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
               >
                 {isCreating ? 'Creating...' : 'Create Knowledge Base'}
               </button>

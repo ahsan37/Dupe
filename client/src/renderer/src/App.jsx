@@ -7,6 +7,8 @@ import Search from './pages/Search';
 import KBManager from './pages/KBManager';
 import CreateKB from './pages/CreateKB';
 import ViewKB from './pages/ViewKB';
+import UserProfile from './pages/UserProfile';
+import Integrations from './pages/Integrations';
 import ProtectedRoute from './components/ProtectedRoute';
 
 export default function App() {
@@ -27,6 +29,8 @@ export default function App() {
                     <Route path="/kbmanager" element={<KBManager />} />
                     <Route path="/create-kb" element={<CreateKB />} />
                     <Route path="/kb/:id" element={<ViewKB />} />
+                    <Route path="/profile" element={<UserProfile />} />
+                    <Route path="/integrations" element={<Integrations />} />
                     <Route path="*" element={<Navigate to="/search" replace />} />
                   </Routes>
                 </Layout>

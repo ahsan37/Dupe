@@ -1,64 +1,64 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient';
-import { FiMail, FiLock, FiUser, FiEye, FiEyeOff, FiCheck } from 'react-icons/fi';
+import { useState, useEffect } from 'react'
+import { supabase } from '../supabaseClient'
+import { FiMail, FiLock, FiUser, FiEye, FiEyeOff, FiCheck } from 'react-icons/fi'
 
 export default function CustomAuth() {
-  const [isSignUp, setIsSignUp] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [isSignUp, setIsSignUp] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const [formData, setFormData] = useState({
     email: '',
     password: '',
     displayName: ''
-  });
+  })
 
   // Auth state listener to handle dupe creation after email confirmation
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (event === 'SIGNED_IN' && session?.user) {
-          // Small delay to ensure auth context is fully established
-          setTimeout(async () => {
-            await ensureDupeExists(session.user, null, true); // Skip RLS check
-          }, 500);
-        }
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session?.user) {
+        // Small delay to ensure auth context is fully established
+        setTimeout(async () => {
+          await ensureDupeExists(session.user, null, true) // Skip RLS check
+        }, 500)
       }
-    );
+    })
 
-    return () => subscription.unsubscribe();
-  }, []);
+    return () => subscription.unsubscribe()
+  }, [])
 
   const handleInputChange = (e) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
-    });
+    })
     // Clear messages when user starts typing
-    if (error) setError('');
-    if (success) setSuccess('');
-  };
+    if (error) setError('')
+    if (success) setSuccess('')
+  }
 
   const validateForm = () => {
     if (!formData.email.trim()) {
-      setError('Email is required');
-      return false;
+      setError('Email is required')
+      return false
     }
     if (!formData.password.trim()) {
-      setError('Password is required');
-      return false;
+      setError('Password is required')
+      return false
     }
     if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters');
-      return false;
+      setError('Password must be at least 6 characters')
+      return false
     }
     if (isSignUp && !formData.displayName.trim()) {
-      setError('Full name is required');
-      return false;
+      setError('Full name is required')
+      return false
     }
-    return true;
-  };
+    return true
+  }
 
   const ensureDupeExists = async (user, displayName = null, skipRLSCheck = false) => {
     try {
@@ -68,64 +68,65 @@ export default function CustomAuth() {
           .from('dupes')
           .select('id')
           .eq('user_id', user.id)
-          .single();
+          .single()
 
         if (checkError) {
           if (checkError.code === 'PGRST116') {
             // No dupe found, create one
           } else if (checkError.status === 406) {
             // RLS error - auth context not ready, wait and retry with direct function call
-            console.log('Auth context not ready, creating dupe directly...');
+            console.log('Auth context not ready, creating dupe directly...')
           } else {
-            console.error('Error checking for existing dupe:', checkError);
-            return;
+            console.error('Error checking for existing dupe:', checkError)
+            return
           }
         } else if (existingDupe) {
-          console.log('✅ User already has a dupe:', existingDupe.id);
-          return;
+          console.log('✅ User already has a dupe:', existingDupe.id)
+          return
         }
       }
 
       // Create dupe using the function (it has its own duplicate check)
-      let dupeName = 'My Dupe'; // fallback
-      
+      let dupeName = 'My Dupe' // fallback
+
       if (displayName) {
         // Use provided display name (from signup)
-        const fullName = displayName.trim();
-        const firstName = fullName.split(' ')[0] || fullName || 'My';
-        dupeName = `${firstName} Dupe`;
+        const fullName = displayName.trim()
+        const firstName = fullName.split(' ')[0] || fullName || 'My'
+        dupeName = `${firstName} Dupe`
       } else if (user.user_metadata?.display_name) {
         // Use display name from user metadata
-        const fullName = user.user_metadata.display_name.trim();
-        const firstName = fullName.split(' ')[0] || fullName || 'My';
-        dupeName = `${firstName} Dupe`;
+        const fullName = user.user_metadata.display_name.trim()
+        const firstName = fullName.split(' ')[0] || fullName || 'My'
+        dupeName = `${firstName} Dupe`
       }
 
-      const { data: dupeData, error: dupeError } = await supabase
-        .rpc('create_dupe', { p_display_name: dupeName });
+      const { data: dupeData, error: dupeError } = await supabase.rpc('create_dupe', {
+        p_display_name: dupeName
+      })
 
       if (dupeError) {
         if (dupeError.message?.includes('dupe_already_exists')) {
-          console.log('✅ User already has a dupe (from function check)');
+          console.log('✅ User already has a dupe (from function check)')
         } else {
-          console.error('Error creating dupe:', dupeError);
+          console.error('Error creating dupe:', dupeError)
         }
       } else {
-        console.log('✅ Dupe created successfully:', dupeData);
+        console.log('✅ Dupe created successfully:', dupeData)
       }
     } catch (err) {
-      console.error('Error in ensureDupeExists:', err);
+      console.error('Error in ensureDupeExists:', err)
     }
-  };
+  }
 
   const handleAuth = async (e) => {
-    e.preventDefault();
-    
-    if (!validateForm()) return;
+    e.preventDefault()
 
-    setLoading(true);
-    setError('');
-    setSuccess('');
+    if (!validateForm()) return
+
+    setLoading(true)
+    setError('')
+    setSuccess('')
 
     try {
       if (isSignUp) {
@@ -135,46 +136,51 @@ export default function CustomAuth() {
           password: formData.password,
           options: {
             data: {
-              display_name: formData.displayName.trim()
+              display_name: formData.displayName.trim(),
+              avatar_url: '', // You can set this later via updateUser
+              preferences: {
+                theme: 'light',
+                notifications: true
+              }
             }
           }
-        });
+        })
 
-        if (error) throw error;
+        if (error) throw error
 
         if (data.user && !data.session) {
           // Email confirmation required
-          setSuccess('Success! Please check your email for a confirmation link.');
+          setSuccess('Success! Please check your email for a confirmation link.')
         } else if (data.session) {
           // User is automatically signed in
-          console.log('✅ User signed up and logged in:', data.user);
-          setSuccess('Account created successfully! Setting up your workspace...');
+          console.log('✅ User signed up and logged in:', data.user)
+          setSuccess('Account created successfully! Setting up your workspace...')
         }
       } else {
         // Sign in
         const { data, error } = await supabase.auth.signInWithPassword({
           email: formData.email.trim(),
           password: formData.password
-        });
+        })
 
-        if (error) throw error;
-        
-        console.log('✅ User signed in:', data.user);
+        if (error) throw error
+
+        console.log('✅ User signed in:', data.user)
       }
     } catch (err) {
-      console.error('Auth error:', err);
-      setError(err.message);
+      console.error('Auth error:', err)
+      setError(err.message)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   const toggleMode = () => {
-    setIsSignUp(!isSignUp);
-    setError('');
-    setSuccess('');
-    setFormData({ email: '', password: '', displayName: '' });
-  };
+    setIsSignUp(!isSignUp)
+    setError('')
+    setSuccess('')
+    setFormData({ email: '', password: '', displayName: '' })
+  }
 
   return (
     <div className="w-full max-w-md mx-auto">
@@ -188,10 +194,7 @@ export default function CustomAuth() {
             {isSignUp ? 'Create your account' : 'Welcome back'}
           </h1>
           <p className="text-gray-600">
-            {isSignUp 
-              ? 'Sign up to get started with Dupe' 
-              : 'Sign in to your Dupe account'
-            }
+            {isSignUp ? 'Sign up to get started with Dupe' : 'Sign in to your Dupe account'}
           </p>
         </div>
 
@@ -201,9 +204,7 @@ export default function CustomAuth() {
             type="button"
             onClick={() => setIsSignUp(false)}
             className={`flex-1 py-2 px-4 text-sm font-medium rounded-lg transition-all duration-200 ${
-              !isSignUp 
-                ? 'bg-white text-gray-900 shadow-sm' 
-                : 'text-gray-500 hover:text-gray-700'
+              !isSignUp ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
             }`}
           >
             Sign In
@@ -212,9 +213,7 @@ export default function CustomAuth() {
             type="button"
             onClick={() => setIsSignUp(true)}
             className={`flex-1 py-2 px-4 text-sm font-medium rounded-lg transition-all duration-200 ${
-              isSignUp 
-                ? 'bg-white text-gray-900 shadow-sm' 
-                : 'text-gray-500 hover:text-gray-700'
+              isSignUp ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
             }`}
           >
             Sign Up
@@ -229,7 +228,10 @@ export default function CustomAuth() {
                 Full Name
               </label>
               <div className="relative">
-                <FiUser className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+                <FiUser
+                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                  size={18}
+                />
                 <input
                   id="displayName"
                   name="displayName"
@@ -249,7 +251,10 @@ export default function CustomAuth() {
               Email Address
             </label>
             <div className="relative">
-              <FiMail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+              <FiMail
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                size={18}
+              />
               <input
                 id="email"
                 name="email"
@@ -268,7 +273,10 @@ export default function CustomAuth() {
               Password
             </label>
             <div className="relative">
-              <FiLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
+              <FiLock
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+                size={18}
+              />
               <input
                 id="password"
                 name="password"
@@ -287,9 +295,7 @@ export default function CustomAuth() {
               </button>
             </div>
             {isSignUp && (
-              <p className="text-xs text-gray-500 mt-1">
-                Password must be at least 6 characters
-              </p>
+              <p className="text-xs text-gray-500 mt-1">Password must be at least 6 characters</p>
             )}
           </div>
 
@@ -321,8 +327,10 @@ export default function CustomAuth() {
                 <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
                 {isSignUp ? 'Creating Account...' : 'Signing In...'}
               </div>
+            ) : isSignUp ? (
+              'Create Account'
             ) : (
-              isSignUp ? 'Create Account' : 'Sign In'
+              'Sign In'
             )}
           </button>
         </form>
@@ -341,5 +349,5 @@ export default function CustomAuth() {
         </div>
       </div>
     </div>
-  );
+  )
 }
