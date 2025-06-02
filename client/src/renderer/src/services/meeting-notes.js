@@ -47,13 +47,13 @@ class MeetingNotesService {
     if (this.mockMode) {
       await this.delay(500);
       return {
-        connected: false,
+        connected: true,
         auto_join_enabled: false,
-        platform: null,
-        user_email: null,
-        last_sync: null,
-        meetings_this_month: 0,
-        completed_meetings: 0
+        platform: 'google',
+        user_email: 'user@example.com',
+        last_sync: new Date(Date.now() - 30 * 60 * 1000).toISOString(), // 30 minutes ago
+        meetings_this_month: 12,
+        completed_meetings: 8
       };
     }
 

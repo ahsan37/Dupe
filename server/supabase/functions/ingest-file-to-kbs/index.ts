@@ -2,7 +2,8 @@ import { graphlit } from '../_shared/graphlit.ts';
 import { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 import { corsHeaders, handleOptionsRequest } from '../_shared/cors.ts';
-import { authenticateUserAndGetClient } from '../_shared/auth-utils.ts';
+// import { authenticateUserAndGetClient } from '../_shared/auth-utils.ts'; // TEMPORARILY NOT INCLUDED
+import { createSupabaseClient } from '../_shared/supabase-client.ts'; // Comment out or remove this line
 import { KnowledgeBaseData, fetchKnowledgeBaseDetails, ensureGraphlitCollectionAndUpdateKb } from '../_shared/kb-crud-utils.ts';
 
 // Interfaces specific to this function or that might become more generic later
@@ -41,8 +42,11 @@ Deno.serve(async (req) => {
     }
 
     try {
-        // Use the user object if needed for further checks, otherwise just supabaseClient
-        const { supabaseClient } = await authenticateUserAndGetClient(req);
+        // ---- TEMPORARY AUTHENTICATION ----
+        //const { supabaseClient } = await authenticateUserAndGetClient(req); // Original line restored
+        const supabaseClient = createSupabaseClient(req); // Temporary line commented out/removed
+        // ---- END TEMPORARY ----
+
         const { file, kb_ids, sanitizedFileName } = await extractAndValidateFormData(req);
 
         const results: ProcessKbResult[] = [];

@@ -219,45 +219,163 @@ export default function ViewKB() {
         {/* Tab Content */}
         {activeTab === 'overview' && (
           <div className="space-y-5">
+            {/* Stats Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-stone-500 uppercase tracking-wider">Total Items</p>
+                    <p className="text-2xl font-light text-stone-900 mt-1">{knowledgeItems.length}</p>
+                  </div>
+                  <FiFileText className="w-8 h-8 text-stone-400" />
+                </div>
+              </div>
+
+              <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-stone-500 uppercase tracking-wider">Total Words</p>
+                    <p className="text-2xl font-light text-stone-900 mt-1">
+                      {knowledgeItems.reduce((total, item) => {
+                        const wordCount = item.metadata?.word_count || (item.raw_text?.split(' ').length || 0)
+                        return total + wordCount
+                      }, 0).toLocaleString()}
+                    </p>
+                  </div>
+                  <FiEdit2 className="w-8 h-8 text-stone-400" />
+                </div>
+              </div>
+
+              <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-stone-500 uppercase tracking-wider">Source Types</p>
+                    <p className="text-2xl font-light text-stone-900 mt-1">
+                      {new Set(knowledgeItems.map(item => item.source_type)).size}
+                    </p>
+                  </div>
+                  <FiShare2 className="w-8 h-8 text-stone-400" />
+                </div>
+              </div>
+
+              <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-stone-500 uppercase tracking-wider">Last Updated</p>
+                    <p className="text-2xl font-light text-stone-900 mt-1">
+                      {knowledgeItems.length > 0 
+                        ? new Date(Math.max(...knowledgeItems.map(item => new Date(item.ingested_at)))).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                        : 'Never'
+                      }
+                    </p>
+                  </div>
+                  <FiCalendar className="w-8 h-8 text-stone-400" />
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
+              <h3 className="font-medium text-stone-900 mb-4 text-base">Quick Actions</h3>
+              <div className="flex justify-center">
+                <button 
+                  onClick={() => navigate(`/kb/${id}/add-content`)}
+                  className="flex items-center space-x-3 px-6 py-3 bg-sky-400 hover:bg-sky-500 text-white rounded-lg transition-colors"
+                >
+                  <FiDownload className="w-4 h-4" />
+                  <div className="text-left">
+                    <p className="text-sm font-medium">Add Content</p>
+                    <p className="text-xs opacity-90">Upload or paste new content</p>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* Content Breakdown */}
+            <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
+              <h3 className="font-medium text-stone-900 mb-4 text-base">Content Breakdown</h3>
+              {knowledgeItems.length > 0 ? (
+                <div className="space-y-3">
+                  {Object.entries(
+                    knowledgeItems.reduce((acc, item) => {
+                      const type = item.source_type || 'unknown'
+                      acc[type] = (acc[type] || 0) + 1
+                      return acc
+                    }, {})
+                  ).map(([sourceType, count]) => (
+                    <div key={sourceType} className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <span className="text-lg">{getSourceTypeIcon(sourceType)}</span>
+                        <div>
+                          <p className="text-sm font-medium text-stone-900 capitalize">{sourceType}</p>
+                          <p className="text-xs text-stone-500">{count} item{count !== 1 ? 's' : ''}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center">
+                        <div className="w-24 bg-stone-200 rounded-full h-2 mr-3">
+                          <div 
+                            className="bg-sky-400 h-2 rounded-full" 
+                            style={{ width: `${(count / knowledgeItems.length) * 100}%` }}
+                          ></div>
+                        </div>
+                        <span className="text-xs text-stone-500 w-8 text-right">
+                          {Math.round((count / knowledgeItems.length) * 100)}%
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-stone-500 text-center py-4 text-sm">
+                  No content to analyze yet.
+                </p>
+              )}
+            </div>
+
+            {/* Recent Activity */}
             <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
               <h3 className="font-medium text-stone-900 mb-4 text-base">Recent Activity</h3>
-              <div className="space-y-3">
-                {knowledgeItems.slice(0, 5).map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center space-x-3 p-3 bg-stone-50/60 rounded-lg"
-                  >
-                    <FiFileText className="w-4 h-4 text-stone-400" />
-                    <div className="flex-1">
-                      <p className="font-medium text-stone-900 text-sm">
-                        {item.metadata?.title || `${item.source_type} Content` || 'Untitled Document'}
-                      </p>
-                      <p className="text-xs text-stone-500">
-                        Added {new Date(item.ingested_at).toLocaleDateString()}
-                      </p>
+              {knowledgeItems.length > 0 ? (
+                <div className="space-y-3">
+                  {knowledgeItems
+                    .sort((a, b) => new Date(b.ingested_at) - new Date(a.ingested_at))
+                    .slice(0, 5)
+                    .map((item) => (
+                    <div key={item.id} className="flex items-center space-x-3 py-2">
+                      <div className="w-2 h-2 bg-sky-400 rounded-full"></div>
+                      <div className="flex-1">
+                        <p className="text-sm text-stone-900">
+                          Added <span className="font-medium">{item.metadata?.title || `${item.source_type} content`}</span>
+                        </p>
+                        <p className="text-xs text-stone-500">
+                          {new Date(item.ingested_at).toLocaleDateString('en-US', { 
+                            month: 'short', 
+                            day: 'numeric',
+                            hour: 'numeric',
+                            minute: '2-digit'
+                          })}
+                        </p>
+                      </div>
+                      <span className="px-2 py-0.5 bg-stone-100 text-stone-600 rounded text-xs">
+                        {item.source_type}
+                      </span>
                     </div>
-                    <div className="text-xs text-stone-500">
-                      {item.source_type && (
-                        <span className="px-2 py-0.5 bg-sky-100 text-sky-800 rounded text-xs">
-                          {item.source_type}
-                        </span>
-                      )}
-                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <div className="w-12 h-12 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+                    <FiFileText className="w-6 h-6 text-stone-400" />
                   </div>
-                ))}
-                {knowledgeItems.length === 0 && (
-                  <p className="text-stone-500 text-center py-4 text-sm">
-                    No content in this knowledge base yet.
-                    <br />
-                    <button 
-                      onClick={() => navigate(`/kb/${id}/add-content`)}
-                      className="text-sky-400 hover:text-sky-600 mt-2 inline-block text-sm font-medium"
-                    >
-                      Add some content to get started
-                    </button>
-                  </p>
-                )}
-              </div>
+                  <p className="text-stone-500 mb-4 text-sm">No content in this knowledge base yet.</p>
+                  <button 
+                    onClick={() => navigate(`/kb/${id}/add-content`)}
+                    className="px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500 text-sm font-medium transition-colors"
+                  >
+                    Add Your First Content
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
