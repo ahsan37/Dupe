@@ -24,7 +24,7 @@ function createWindow() {
       default-src 'self';
       script-src 'self' 'unsafe-inline';
       style-src  'self' 'unsafe-inline';
-      img-src    'self' data:;
+      img-src    'self' data: https://gupuvhguurujhgtfnyqd.supabase.co https://*.supabase.co;
       connect-src 'self' https://gupuvhguurujhgtfnyqd.supabase.co https://*.supabase.co ws:;
       frame-src   https://accounts.google.com https://*.supabase.co;
     `.replace(/\s{2,}/g, ' ').trim();

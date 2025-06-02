@@ -1,0 +1,139 @@
+import { useAuth } from '../hooks/useAuth'
+import { useDupe } from '../hooks/useDupe'
+import { useNavigate, useLocation } from 'react-router-dom'
+import { FiSearch, FiDatabase, FiLogOut } from 'react-icons/fi'
+import PropTypes from 'prop-types'
+import { supabase } from '../supabaseClient'
+
+export default function Layout({ children }) {
+  const { user } = useAuth()
+  const { dupe } = useDupe()
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const navigationItems = [
+    {
+      name: 'Search',
+      href: '/search',
+      icon: FiSearch,
+      current: location.pathname === '/search'
+    },
+    {
+      name: 'Manage KBs',
+      href: '/kbmanager',
+      icon: FiDatabase,
+      current: location.pathname === '/kbmanager'
+    }
+  ]
+
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut()
+    if (error) {
+      // If session is missing, user is already signed out - no need to show error
+      if (error.message?.includes('Auth session missing')) {
+        console.log('Session already expired or missing - user is signed out')
+      } else {
+        console.error('Error signing out:', error)
+      }
+    }
+    // Navigation will happen automatically via AuthProvider state change
+  }
+
+  return (
+    <div className="min-h-screen flex bg-gradient-to-b from-stone-800 to-stone-900">
+      {/* Minimal Sidebar - Fixed position */}
+      <div className="fixed left-0 top-0 h-full z-50 group">
+        <div className="h-full w-16 hover:w-64 bg-gradient-to-b from-stone-800 to-stone-900 backdrop-blur-xl shadow-xl shadow-stone-900/25 transition-all duration-300 ease-out flex flex-col">
+          {/* Logo section */}
+          <div className="p-4 border-b border-stone-700/60">
+            <div className="flex items-center space-x-3">
+              <div className="h-8 w-8 rounded-lg bg-sky-400 flex items-center justify-center flex-shrink-0 shadow-lg">
+                <span className="text-white font-bold text-sm">D</span>
+              </div>
+              <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
+                <h1 className="font-medium text-lg text-stone-100 tracking-tight">Dupe</h1>
+                <p className="text-xs text-stone-400 font-light">Knowledge Search</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Navigation */}
+          <nav className="flex-1 p-3 space-y-2">
+            {navigationItems.map((item) => {
+              const Icon = item.icon
+              return (
+                <button
+                  key={item.name}
+                  onClick={() => navigate(item.href)}
+                  className={`w-full flex items-center space-x-3 px-3 py-3 rounded-xl text-left transition-all duration-200 group/item ${
+                    item.current
+                      ? 'bg-sky-400/20 text-sky-100 shadow-sm'
+                      : 'text-stone-300 hover:bg-stone-700/60 hover:text-stone-100'
+                  }`}
+                  title={item.name}
+                >
+                  <Icon
+                    size={18}
+                    className={`flex-shrink-0 ${item.current ? 'text-sky-100' : 'text-stone-400'}`}
+                  />
+                  <span className="font-light text-base opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
+                    {item.name}
+                  </span>
+                </button>
+              )
+            })}
+          </nav>
+
+          {/* User section */}
+          <div className="p-3 border-t border-stone-700/60">
+            <button
+              onClick={() => navigate('/profile')}
+              className={`w-full flex items-center space-x-3 px-3 py-3 rounded-xl transition-all duration-200 ${
+                location.pathname === '/profile'
+                  ? 'bg-sky-400/20 text-sky-100 shadow-sm'
+                  : 'text-stone-300 hover:bg-stone-700/60 hover:text-stone-100'
+              }`}
+              title="View Profile"
+            >
+              <div className="h-6 w-6 rounded-full overflow-hidden bg-sky-400 flex items-center justify-center flex-shrink-0 shadow-lg">
+                {dupe?.avatar_url ? (
+                  <img src={dupe.avatar_url} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-white text-xs font-medium">
+                    {user?.email?.charAt(0).toUpperCase()}
+                  </span>
+                )}
+              </div>
+              <span className="font-light text-base opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
+                {user?.user_metadata?.display_name || user?.email}
+              </span>
+            </button>
+
+            <button
+              onClick={handleSignOut}
+              className="w-full flex items-center space-x-3 px-3 py-3 rounded-xl text-stone-300 hover:bg-stone-700/60 hover:text-stone-100 transition-all duration-200"
+              title="Sign out"
+            >
+              <FiLogOut size={18} className="text-stone-400 flex-shrink-0" />
+              <span className="font-light text-base opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
+                Sign out
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main content area with dark background */}
+      <div className="ml-16 flex-1 h-screen p-3">
+        {/* Content container with warm background and curved border */}
+        <div className="h-full bg-gradient-to-br from-amber-50/50 via-stone-50 to-yellow-50/40 rounded-2xl shadow-lg shadow-stone-900/20 overflow-auto">
+          {children}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+Layout.propTypes = {
+  children: PropTypes.node.isRequired
+}

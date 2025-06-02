@@ -1,23 +1,17 @@
-import { Auth as SupaAuth } from '@supabase/auth-ui-react';
-import { ThemeSupa } from '@supabase/auth-ui-shared';
-import { supabase } from '../supabaseClient';
-import { useAuth } from '../components/AuthProvider';
+import CustomAuth from '../components/CustomAuth';
+import { useAuth } from '../hooks/useAuth';
 import { Navigate } from 'react-router-dom';
 
 export default function Login() {
   const { session } = useAuth();
 
   if (session) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/search" replace />;
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <SupaAuth
-        supabaseClient={supabase}
-        appearance={{ theme: ThemeSupa }}
-        providers={[]}
-      />
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-cyan-50 flex items-center justify-center p-6">
+      <CustomAuth />
     </div>
   );
 }

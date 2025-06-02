@@ -1,7 +1,15 @@
+// src/App.jsx
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './components/AuthProvider';
+import Layout from './components/Layout';
 import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
+import Search from './pages/Search';
+import KBManager from './pages/KBManager';
+import CreateKB from './pages/CreateKB';
+import ViewKB from './pages/ViewKB';
+import AddContent from './pages/AddContent';
+import UserProfile from './pages/UserProfile';
+import Integrations from './pages/Integrations';
 import ProtectedRoute from './components/ProtectedRoute';
 
 export default function App() {
@@ -10,16 +18,27 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+
+          {/* Protected routes with Layout */}
           <Route
-            path="/dashboard"
+            path="/*"
             element={
               <ProtectedRoute>
-                <Dashboard />
+                <Layout>
+                  <Routes>
+                    <Route path="/search" element={<Search />} />
+                    <Route path="/kbmanager" element={<KBManager />} />
+                    <Route path="/create-kb" element={<CreateKB />} />
+                    <Route path="/kb/:id" element={<ViewKB />} />
+                    <Route path="/kb/:id/add-content" element={<AddContent />} />
+                    <Route path="/profile" element={<UserProfile />} />
+                    <Route path="/integrations" element={<Integrations />} />
+                    <Route path="*" element={<Navigate to="/search" replace />} />
+                  </Routes>
+                </Layout>
               </ProtectedRoute>
             }
           />
-          {/* default route */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

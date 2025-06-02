@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom';
-import { useAuth } from './AuthProvider';
+import PropTypes from 'prop-types';
+import { useAuth } from '../hooks/useAuth';
 
 /**
  * We wrap any element that should only be visible to authenticated users with this component:
@@ -19,3 +20,7 @@ export default function ProtectedRoute({ children }) {
 
   return children;
 }
+
+ProtectedRoute.propTypes = {
+  children: PropTypes.node.isRequired,
+};
