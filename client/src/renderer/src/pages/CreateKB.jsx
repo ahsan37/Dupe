@@ -109,14 +109,17 @@ export default function CreateKB() {
 
       // Add text content as knowledge item if provided
       if (kbData.content.trim()) {
-        const { error: contentError } = await supabase.from('knowledge_items').insert({
-          kb_id: kb.id,
-          source_type: 'text',
-          raw_text: kbData.content.trim(),
-          metadata: {
+        const { error: contentError } = await supabase.rpc('create_knowledge_item', {
+          p_kb_id: kb.id,
+          p_source_type: 'text',
+          p_source_ref: 'manual_text_input',
+          p_storage_path: null, // No storage path for manual text
+          p_metadata: {
             title: 'Manual Text Input',
-            created_via: 'create_kb_flow'
-          }
+            created_via: 'create_kb_flow',
+            content: kbData.content.trim() // Store the actual content in metadata instead
+          },
+          p_graphlit_content_id: null
         })
 
         if (contentError) {

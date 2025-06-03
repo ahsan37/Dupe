@@ -109,6 +109,7 @@ async function updateKbWithDirectQuery(
 
 /**
  * Create knowledge item in Supabase database
+ * Updated to work with new schema: no raw_text, includes storage_path
  */
 export async function createKnowledgeItem(
     kb_id: string,
@@ -128,20 +129,19 @@ export async function createKnowledgeItem(
             p_kb_id: kb_id,
             p_source_type: sourceType,
             p_source_ref: fileUriToIngest,
-            p_raw_text: `File: ${originalFileName}`, // Provide actual text since it cannot be null
+            p_storage_path: storageFilePath,
             p_metadata: {
                 original_filename: originalFileName,
                 sanitized_filename: sanitizedFileName,
                 mime_type: fileType,
                 size: fileSize,
-                storage_path: storageFilePath
             },
             p_graphlit_content_id: graphlitContentId
         });
 
         if (createItemError) {
             // If it's an ownership error and we have admin privileges, try direct insert
-            if (createItemError.message?.includes('not_kb_owner') && isAdminClient()) {
+            if (createItemError.message?.includes('no_write_permission') && isAdminClient()) {
                 console.log('RPC ownership check failed, using direct insert with admin privileges');
                 return await createKnowledgeItemDirectly(
                     kb_id, fileUriToIngest, originalFileName, sanitizedFileName, 
@@ -187,13 +187,12 @@ async function createKnowledgeItemDirectly(
             kb_id: kb_id,
             source_type: sourceType,
             source_ref: fileUriToIngest,
-            raw_text: `File: ${originalFileName}`, // Cannot be null, provide a description
+            storage_path: storageFilePath,
             metadata: {
                 original_filename: originalFileName,
                 sanitized_filename: sanitizedFileName,
                 mime_type: fileType,
                 size: fileSize,
-                storage_path: storageFilePath
             },
             graphlit_content_id: graphlitContentId
         });

@@ -130,11 +130,15 @@ export default function CustomAuth() {
 
     try {
       if (isSignUp) {
+        // Set flag to indicate this is a new signup
+        localStorage.setItem('dupe_new_signup', 'true')
+        
         // Sign up with display name in metadata
         const { data, error } = await supabase.auth.signUp({
           email: formData.email.trim(),
           password: formData.password,
           options: {
+            emailRedirectTo: undefined, // Disable email confirmation redirect
             data: {
               display_name: formData.displayName.trim(),
               avatar_url: '', // You can set this later via updateUser
@@ -148,15 +152,17 @@ export default function CustomAuth() {
 
         if (error) throw error
 
-        if (data.user && !data.session) {
-          // Email confirmation required
-          setSuccess('Success! Please check your email for a confirmation link.')
-        } else if (data.session) {
-          // User is automatically signed in
-          console.log('✅ User signed up and logged in:', data.user)
-          setSuccess('Account created successfully! Setting up your workspace...')
+        // With email confirmation disabled, user should be immediately signed in
+        if (data.user && data.session) {
+          console.log('✅ User signed up and logged in immediately:', data.user)
+          setSuccess('Account created successfully! Redirecting to your welcome page...')
+          // The auth state change will handle navigation
+        } else if (data.user && !data.session) {
+          // This should not happen with confirmation disabled, but handle gracefully
+          setSuccess('Account created! Please check your email for a confirmation link.')
         }
       } else {
+        // Regular login - don't set the signup flag
         // Sign in
         const { data, error } = await supabase.auth.signInWithPassword({
           email: formData.email.trim(),

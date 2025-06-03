@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './components/AuthProvider';
 import Layout from './components/Layout';
 import Login from './pages/Login';
+import Welcome from './pages/Welcome';
 import Search from './pages/Search';
 import KBManager from './pages/KBManager';
 import CreateKB from './pages/CreateKB';
@@ -18,6 +19,16 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          
+          {/* Welcome page - standalone without Layout */}
+          <Route 
+            path="/welcome" 
+            element={
+              <ProtectedRoute>
+                <Welcome />
+              </ProtectedRoute>
+            } 
+          />
 
           {/* Protected routes with Layout */}
           <Route
