@@ -28,7 +28,7 @@ export default function AddContent() {
   const [integrationStatus, setIntegrationStatus] = useState({
     meetings: { connected: false, loading: true },
     slack: { connected: false, loading: false }, // Not implemented yet
-    email: { connected: false, loading: false }  // Not implemented yet
+    email: { connected: false, loading: false } // Not implemented yet
   })
 
   // Content from integrations
@@ -48,7 +48,7 @@ export default function AddContent() {
   const dupeId = 'mock-dupe-id'
 
   // Find the current KB
-  const kb = knowledgeBases.find(kb => kb.id === id)
+  const kb = knowledgeBases.find((kb) => kb.id === id)
 
   useEffect(() => {
     loadIntegrationData()
@@ -58,7 +58,7 @@ export default function AddContent() {
     // Check meeting notes integration
     try {
       const meetingStatus = await meetingNotesService.getStatus(dupeId)
-      setIntegrationStatus(prev => ({
+      setIntegrationStatus((prev) => ({
         ...prev,
         meetings: { connected: meetingStatus.connected, loading: false }
       }))
@@ -66,15 +66,15 @@ export default function AddContent() {
       if (meetingStatus.connected) {
         const meetingsResult = await meetingNotesService.getMeetings(dupeId)
         if (meetingsResult.success) {
-          setAvailableContent(prev => ({
+          setAvailableContent((prev) => ({
             ...prev,
-            meetings: meetingsResult.meetings.filter(m => m.has_transcript)
+            meetings: meetingsResult.meetings.filter((m) => m.has_transcript)
           }))
         }
       }
     } catch (error) {
       console.error('Failed to load meeting data:', error)
-      setIntegrationStatus(prev => ({
+      setIntegrationStatus((prev) => ({
         ...prev,
         meetings: { connected: false, loading: false }
       }))
@@ -85,10 +85,10 @@ export default function AddContent() {
   }
 
   const handleItemToggle = (itemId, sourceType) => {
-    setSelectedItems(prev => {
+    setSelectedItems((prev) => {
       const key = `${sourceType}-${itemId}`
       if (prev.includes(key)) {
-        return prev.filter(item => item !== key)
+        return prev.filter((item) => item !== key)
       } else {
         return [...prev, key]
       }
@@ -100,10 +100,10 @@ export default function AddContent() {
     try {
       // TODO: Implement actual content addition to KB
       console.log('Adding content:', { selectedItems, manualContent })
-      
+
       // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000))
-      
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+
       // Navigate back to KB view
       navigate(`/kb/${id}`)
     } catch (error) {
@@ -115,12 +115,12 @@ export default function AddContent() {
 
   const handleManualSubmit = async () => {
     if (!manualContent.content.trim()) return
-    
+
     setLoading(true)
     try {
       // TODO: Implement manual content addition
       console.log('Adding manual content:', manualContent)
-      await new Promise(resolve => setTimeout(resolve, 1000))
+      await new Promise((resolve) => setTimeout(resolve, 1000))
       navigate(`/kb/${id}`)
     } catch (error) {
       console.error('Failed to add manual content:', error)
@@ -169,25 +169,21 @@ export default function AddContent() {
         return (
           <div className="space-y-5">
             <div>
-              <label className="block text-xs font-medium text-stone-700 mb-2">
-                Content Title
-              </label>
+              <label className="block text-xs font-medium text-stone-700 mb-2">Content Title</label>
               <input
                 type="text"
                 value={manualContent.title}
-                onChange={(e) => setManualContent(prev => ({ ...prev, title: e.target.value }))}
+                onChange={(e) => setManualContent((prev) => ({ ...prev, title: e.target.value }))}
                 placeholder="Enter a title for this content"
                 className="w-full px-3 py-2.5 border border-stone-300 rounded-lg focus:ring-2 focus:ring-sky-400 focus:border-sky-400 text-sm transition-all"
               />
             </div>
-            
+
             <div>
-              <label className="block text-xs font-medium text-stone-700 mb-2">
-                Content
-              </label>
+              <label className="block text-xs font-medium text-stone-700 mb-2">Content</label>
               <textarea
                 value={manualContent.content}
-                onChange={(e) => setManualContent(prev => ({ ...prev, content: e.target.value }))}
+                onChange={(e) => setManualContent((prev) => ({ ...prev, content: e.target.value }))}
                 placeholder="Paste or type your content here..."
                 rows={12}
                 className="w-full px-3 py-2.5 border border-stone-300 rounded-lg focus:ring-2 focus:ring-sky-400 focus:border-sky-400 text-sm transition-all resize-none"
@@ -218,7 +214,9 @@ export default function AddContent() {
               <div className="w-12 h-12 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-4">
                 <FiCalendar className="w-6 h-6 text-stone-400" />
               </div>
-              <h3 className="text-base font-medium text-stone-900 mb-2">Meeting Notes Not Connected</h3>
+              <h3 className="text-base font-medium text-stone-900 mb-2">
+                Meeting Notes Not Connected
+              </h3>
               <p className="text-stone-600 text-sm mb-4">
                 Connect your calendar to import meeting transcripts and notes.
               </p>
@@ -242,7 +240,7 @@ export default function AddContent() {
                     Select meetings to import transcripts and notes
                   </p>
                   <span className="text-xs text-stone-500">
-                    {selectedItems.filter(item => item.startsWith('meetings-')).length} selected
+                    {selectedItems.filter((item) => item.startsWith('meetings-')).length} selected
                   </span>
                 </div>
 
@@ -267,7 +265,7 @@ export default function AddContent() {
                               </span>
                             )}
                           </div>
-                          
+
                           <div className="flex items-center space-x-4 text-xs text-stone-500 mb-2">
                             <div className="flex items-center space-x-1">
                               <FiClock className="w-3 h-3" />
@@ -312,7 +310,7 @@ export default function AddContent() {
                   ))}
                 </div>
 
-                {selectedItems.filter(item => item.startsWith('meetings-')).length > 0 && (
+                {selectedItems.filter((item) => item.startsWith('meetings-')).length > 0 && (
                   <div className="flex justify-end pt-4 border-t border-stone-200">
                     <button
                       onClick={handleAddContent}
@@ -324,7 +322,11 @@ export default function AddContent() {
                       ) : (
                         <FiPlus className="w-4 h-4" />
                       )}
-                      <span>{loading ? 'Adding...' : `Add ${selectedItems.filter(item => item.startsWith('meetings-')).length} Meeting${selectedItems.filter(item => item.startsWith('meetings-')).length !== 1 ? 's' : ''}`}</span>
+                      <span>
+                        {loading
+                          ? 'Adding...'
+                          : `Add ${selectedItems.filter((item) => item.startsWith('meetings-')).length} Meeting${selectedItems.filter((item) => item.startsWith('meetings-')).length !== 1 ? 's' : ''}`}
+                      </span>
                     </button>
                   </div>
                 )}
@@ -353,10 +355,9 @@ export default function AddContent() {
             </div>
             <h3 className="text-base font-medium text-stone-900 mb-2">Coming Soon</h3>
             <p className="text-stone-600 text-sm mb-4">
-              {selectedTab === 'slack' 
+              {selectedTab === 'slack'
                 ? 'Slack integration will allow you to import conversations and channels.'
-                : 'Email integration will allow you to import email conversations.'
-              }
+                : 'Email integration will allow you to import email conversations.'}
             </p>
             <button
               onClick={() => navigate('/integrations')}
@@ -377,9 +378,7 @@ export default function AddContent() {
       <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
         <div className="max-w-4xl mx-auto px-6 py-8">
           <div className="bg-red-50/80 backdrop-blur border border-red-200/60 rounded-xl p-6">
-            <h2 className="text-base font-medium text-red-900 mb-2">
-              Knowledge base not found
-            </h2>
+            <h2 className="text-base font-medium text-red-900 mb-2">Knowledge base not found</h2>
             <p className="text-red-700 text-sm mb-4">
               The knowledge base you are trying to add content to does not exist.
             </p>
@@ -426,7 +425,7 @@ export default function AddContent() {
               {contentSources.map((source) => {
                 const Icon = source.icon
                 const isDisabled = !source.available && !source.comingSoon
-                
+
                 return (
                   <button
                     key={source.id}
@@ -457,11 +456,9 @@ export default function AddContent() {
           </div>
 
           {/* Tab Content */}
-          <div className="p-6">
-            {renderTabContent()}
-          </div>
+          <div className="p-6">{renderTabContent()}</div>
         </div>
       </div>
     </div>
   )
-} 
+}

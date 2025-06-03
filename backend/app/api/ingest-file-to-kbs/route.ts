@@ -81,12 +81,7 @@ export async function POST(req: NextRequest) {
 }
 
 // Main processing logic for a single knowledge base
-async function processSingleKnowledgeBase(
-    kb_id: string,
-    file: File,
-    sanitizedFileName: string,
-    supabaseClient: SupabaseClient
-): Promise<ProcessKbResult> {
+async function processSingleKnowledgeBase(kb_id: string, file: File, sanitizedFileName: string, supabaseClient: SupabaseClient): Promise<ProcessKbResult> {
     try {
         console.log(`Processing KB: ${kb_id}, File: ${file.name}`);
         

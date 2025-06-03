@@ -109,17 +109,14 @@ export default function CreateKB() {
 
       // Add text content as knowledge item if provided
       if (kbData.content.trim()) {
-        const { error: contentError } = await supabase.rpc('create_knowledge_item', {
-          p_kb_id: kb.id,
-          p_source_type: 'text',
-          p_source_ref: 'manual_text_input',
-          p_storage_path: null, // No storage path for manual text
-          p_metadata: {
+        const { error: contentError } = await supabase.from('knowledge_items').insert({
+          kb_id: kb.id,
+          source_type: 'text',
+          raw_text: kbData.content.trim(),
+          metadata: {
             title: 'Manual Text Input',
-            created_via: 'create_kb_flow',
-            content: kbData.content.trim() // Store the actual content in metadata instead
-          },
-          p_graphlit_content_id: null
+            created_via: 'create_kb_flow'
+          }
         })
 
         if (contentError) {
@@ -144,9 +141,7 @@ export default function CreateKB() {
         return (
           <div className="space-y-5">
             <div>
-              <h2 className="text-lg font-medium text-stone-900 mb-2">
-                Create New Knowledge Base
-              </h2>
+              <h2 className="text-lg font-medium text-stone-900 mb-2">Create New Knowledge Base</h2>
               <p className="text-stone-600 text-sm">
                 Start by giving your knowledge base a name and description
               </p>
@@ -240,7 +235,9 @@ export default function CreateKB() {
 
             {kbData.sourceType === 'text' && (
               <div>
-                <label className="block text-xs font-medium text-stone-700 mb-2">Text Content</label>
+                <label className="block text-xs font-medium text-stone-700 mb-2">
+                  Text Content
+                </label>
                 <textarea
                   value={kbData.content}
                   onChange={(e) => setKbData((prev) => ({ ...prev, content: e.target.value }))}
@@ -401,7 +398,9 @@ export default function CreateKB() {
         </div>
 
         {/* Main Content */}
-        <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6 mb-6">{renderStepContent()}</div>
+        <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6 mb-6">
+          {renderStepContent()}
+        </div>
 
         {/* Error Message */}
         {error && (
