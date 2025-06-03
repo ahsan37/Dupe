@@ -33,4 +33,48 @@ export async function extractAndValidateFormData(req: Request): Promise<Validate
     
     const sanitizedFileName = file.name.replace(/[^a-zA-Z0-9_.-]/g, '_');
     return { file, kb_ids, sanitizedFileName };
+}
+
+/**
+ * Extract and validate data for get-dupe-response API
+ */
+export async function extractAndValidateGetDupeResponseData(req: Request): Promise<{
+    kb_ids: string[];
+    question: string;
+}> {
+    const contentType = req.headers.get('content-type');
+    
+    if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Content-Type must be application/json');
+    }
+
+    let body;
+    try {
+        body = await req.json();
+    } catch (e) {
+        throw new Error('Invalid JSON in request body');
+    }
+
+    const { kb_ids, question } = body;
+
+    if (!Array.isArray(kb_ids) || kb_ids.length === 0) {
+        throw new Error('kb_ids must be a non-empty array');
+    }
+
+    if (kb_ids.some(id => typeof id !== 'string' || id.trim() === '')) {
+        throw new Error('All kb_ids must be non-empty strings');
+    }
+
+    if (typeof question !== 'string' || question.trim() === '') {
+        throw new Error('question must be a non-empty string');
+    }
+
+    if (question.length > 10000) {
+        throw new Error('question must be 10,000 characters or less');
+    }
+
+    return {
+        kb_ids: kb_ids.map(id => id.trim()),
+        question: question.trim()
+    };
 } 

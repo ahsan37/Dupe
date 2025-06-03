@@ -201,4 +201,147 @@ async function createKnowledgeItemDirectly(
         console.error(`Direct insert failed for knowledge item in KB ${kb_id}:`, directInsertError);
         throw new Error(`Failed to create knowledge item with direct insert. ${directInsertError.message}`);
     }
+}
+
+/**
+ * Check which knowledge bases the user has access to and return their details
+ * Returns both owned and shared knowledge bases
+ * When using service role (admin), returns all requested KBs
+ */
+export async function getAccessibleKnowledgeBases(
+    kb_ids: string[],
+    supabaseClient: SupabaseClient
+): Promise<{
+    accessible: KnowledgeBaseData[];
+    inaccessible: string[];
+}> {
+    if (kb_ids.length === 0) {
+        return { accessible: [], inaccessible: [] };
+    }
+
+    const user = (await supabaseClient.auth.getUser()).data.user;
+    
+    // Check if we're using admin privileges (service role key)
+    const isAdmin = !user && isAdminClient();
+    
+    if (isAdmin) {
+        console.log('Using admin privileges - accessing all requested knowledge bases');
+        // With admin privileges, get all requested KBs directly
+        const { data: allKbs, error: adminError } = await supabaseClient
+            .from('knowledge_bases')
+            .select('id, name, graphlit_collection_id, dupe_id')
+            .in('id', kb_ids);
+
+        if (adminError) {
+            console.error('Error fetching knowledge bases with admin privileges:', adminError);
+            throw new Error(`Failed to fetch knowledge bases: ${adminError.message}`);
+        }
+
+        const accessible = (allKbs || []) as KnowledgeBaseData[];
+        const accessibleIds = new Set(accessible.map(kb => kb.id));
+        const inaccessible = kb_ids.filter(id => !accessibleIds.has(id));
+
+        return { accessible, inaccessible };
+    }
+
+    // Regular user authentication required
+    if (!user?.id) {
+        throw new Error('User not authenticated');
+    }
+
+    // Get knowledge bases the user owns
+    const { data: ownedKbs, error: ownedError } = await supabaseClient
+        .from('knowledge_bases')
+        .select(`
+            id,
+            name,
+            graphlit_collection_id,
+            dupe_id,
+            dupes!inner(user_id)
+        `)
+        .in('id', kb_ids)
+        .eq('dupes.user_id', user.id);
+
+    if (ownedError) {
+        console.error('Error fetching owned knowledge bases:', ownedError);
+    }
+
+    // Get knowledge bases shared with the user
+    const { data: sharedKbs, error: sharedError } = await supabaseClient
+        .from('knowledge_base_access')
+        .select(`
+            kb_id,
+            knowledge_bases!inner(
+                id,
+                name,
+                graphlit_collection_id,
+                dupe_id
+            )
+        `)
+        .in('kb_id', kb_ids)
+        .or(`grantee_user_id.eq.${user.id},grantee_email.eq.${user.email}`);
+
+    if (sharedError) {
+        console.error('Error fetching shared knowledge bases:', sharedError);
+    }
+
+    // Combine owned and shared knowledge bases
+    const accessible: KnowledgeBaseData[] = [];
+    const accessibleIds = new Set<string>();
+
+    // Add owned KBs
+    if (ownedKbs) {
+        for (const kb of ownedKbs) {
+            accessible.push({
+                id: kb.id,
+                name: kb.name,
+                graphlit_collection_id: kb.graphlit_collection_id,
+                dupe_id: kb.dupe_id
+            } as KnowledgeBaseData);
+            accessibleIds.add(kb.id);
+        }
+    }
+
+    // Add shared KBs (avoid duplicates)
+    if (sharedKbs) {
+        for (const sharedAccess of sharedKbs) {
+            const kb = (sharedAccess as any).knowledge_bases;
+            if (kb && !accessibleIds.has(kb.id)) {
+                accessible.push(kb as KnowledgeBaseData);
+                accessibleIds.add(kb.id);
+            }
+        }
+    }
+
+    // Determine inaccessible KBs
+    const inaccessible = kb_ids.filter(id => !accessibleIds.has(id));
+
+    return { accessible, inaccessible };
+}
+
+/**
+ * Get graphlit collection IDs for knowledge bases that have them
+ * Filters out KBs without collection IDs
+ */
+export async function getGraphlitCollectionIds(
+    kb_ids: string[],
+    supabaseClient: SupabaseClient
+): Promise<{
+    collectionIds: string[];
+    kbsWithoutCollections: string[];
+}> {
+    const { accessible } = await getAccessibleKnowledgeBases(kb_ids, supabaseClient);
+    
+    const collectionIds: string[] = [];
+    const kbsWithoutCollections: string[] = [];
+
+    for (const kb of accessible) {
+        if (kb.graphlit_collection_id) {
+            collectionIds.push(kb.graphlit_collection_id);
+        } else {
+            kbsWithoutCollections.push(kb.id);
+        }
+    }
+
+    return { collectionIds, kbsWithoutCollections };
 } 
