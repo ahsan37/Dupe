@@ -1,120 +1,193 @@
-import { useState, useEffect } from 'react'
+import { useCallback } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../supabaseClient'
 
+// Cache keys for React Query
+const QUERY_KEYS = {
+  knowledgeItems: (kbId) => ['knowledge-items', kbId],
+  knowledgeItem: (itemId) => ['knowledge-item', itemId]
+}
+
+// Cache configuration
+const CACHE_CONFIG = {
+  staleTime: 1 * 60 * 1000, // 1 minute - items change more frequently
+  gcTime: 5 * 60 * 1000, // 5 minutes - keep in cache when unmounted
+  refetchOnWindowFocus: false,
+  refetchOnMount: false,
+  retry: 2,
+  retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000)
+}
+
 export function useKnowledgeItems(kbId) {
-  const [knowledgeItems, setKnowledgeItems] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const queryClient = useQueryClient()
 
-  const fetchKnowledgeItems = async () => {
-    if (!kbId) {
-      setKnowledgeItems([])
-      setLoading(false)
-      return
-    }
+  // Fetch knowledge items for a specific KB
+  const fetchKnowledgeItems = useCallback(async () => {
+    if (!kbId) return []
 
-    try {
-      setLoading(true)
-      setError(null)
+    const { data, error } = await supabase
+      .from('knowledge_items')
+      .select('*')
+      .eq('kb_id', kbId)
+      .order('ingested_at', { ascending: false })
 
-      const { data, error } = await supabase
-        .from('knowledge_items')
-        .select('*')
-        .eq('kb_id', kbId)
-        .order('ingested_at', { ascending: false })
+    if (error) throw error
 
-      if (error) throw error
-
-      setKnowledgeItems(data || [])
-    } catch (err) {
-      console.error('Error fetching knowledge items:', err)
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchKnowledgeItems()
+    return data || []
   }, [kbId])
 
-  const addKnowledgeItem = async (itemData) => {
-    try {
+  // Main query for knowledge items
+  const {
+    data: knowledgeItems = [],
+    isLoading: loading,
+    error: queryError
+  } = useQuery({
+    queryKey: QUERY_KEYS.knowledgeItems(kbId),
+    queryFn: fetchKnowledgeItems,
+    enabled: !!kbId,
+    ...CACHE_CONFIG,
+    // Refresh every 2 minutes in background
+    refetchInterval: 2 * 60 * 1000,
+    refetchIntervalInBackground: false
+  })
+
+  // Create mutation for adding item
+  const addKnowledgeItemMutation = useMutation({
+    mutationFn: async (itemData) => {
       const { data, error } = await supabase
         .from('knowledge_items')
         .insert({
           kb_id: kbId,
           source_type: itemData.source_type,
           source_ref: itemData.source_ref,
-          raw_text: itemData.raw_text,
-          metadata: itemData.metadata || {}
+          storage_path: itemData.storage_path,
+          metadata: itemData.metadata || {},
+          graphlit_content_id: itemData.graphlit_content_id
         })
         .select()
         .single()
 
       if (error) throw error
-
-      // Add to local state
-      setKnowledgeItems((prev) => [data, ...prev])
       return data
-    } catch (err) {
+    },
+    onSuccess: (newItem) => {
+      // Optimistically update the cache
+      queryClient.setQueryData(
+        QUERY_KEYS.knowledgeItems(kbId),
+        (oldData) => [newItem, ...(oldData || [])]
+      )
+      // Invalidate document counts to update KB list
+      queryClient.invalidateQueries({
+        queryKey: ['document-counts']
+      })
+    },
+    onError: (err) => {
       console.error('Error adding knowledge item:', err)
-      setError(err.message)
-      throw err
     }
-  }
+  })
 
-  const updateKnowledgeItem = async (itemId, updates) => {
-    try {
+  // Create mutation for updating item
+  const updateKnowledgeItemMutation = useMutation({
+    mutationFn: async ({ itemId, updates }) => {
       const { data, error } = await supabase
         .from('knowledge_items')
         .update(updates)
         .eq('id', itemId)
-        .eq('kb_id', kbId) // Ensure item belongs to this KB
+        .eq('kb_id', kbId)
         .select()
         .single()
 
       if (error) throw error
-
-      // Update local state
-      setKnowledgeItems((prev) => prev.map((item) => (item.id === itemId ? data : item)))
-
       return data
-    } catch (err) {
+    },
+    onSuccess: (updatedItem) => {
+      // Optimistically update the cache
+      queryClient.setQueryData(
+        QUERY_KEYS.knowledgeItems(kbId),
+        (oldData) => oldData?.map((item) => 
+          item.id === updatedItem.id ? updatedItem : item
+        )
+      )
+    },
+    onError: (err) => {
       console.error('Error updating knowledge item:', err)
-      setError(err.message)
-      throw err
     }
-  }
+  })
 
-  const deleteKnowledgeItem = async (itemId) => {
-    try {
+  // Create mutation for deleting item
+  const deleteKnowledgeItemMutation = useMutation({
+    mutationFn: async (itemId) => {
       const { error } = await supabase
         .from('knowledge_items')
         .delete()
         .eq('id', itemId)
-        .eq('kb_id', kbId) // Ensure item belongs to this KB
+        .eq('kb_id', kbId)
 
       if (error) throw error
-
-      // Remove from local state
-      setKnowledgeItems((prev) => prev.filter((item) => item.id !== itemId))
-
-      return true
-    } catch (err) {
+      return itemId
+    },
+    onSuccess: (deletedItemId) => {
+      // Optimistically update the cache
+      queryClient.setQueryData(
+        QUERY_KEYS.knowledgeItems(kbId),
+        (oldData) => oldData?.filter((item) => item.id !== deletedItemId)
+      )
+      // Invalidate document counts to update KB list
+      queryClient.invalidateQueries({
+        queryKey: ['document-counts']
+      })
+    },
+    onError: (err) => {
       console.error('Error deleting knowledge item:', err)
-      setError(err.message)
-      throw err
     }
-  }
+  })
+
+  // Manual refetch function
+  const refetch = useCallback(() => {
+    queryClient.invalidateQueries({
+      queryKey: QUERY_KEYS.knowledgeItems(kbId)
+    })
+  }, [queryClient, kbId])
+
+  // Prefetch single item (useful for modals/detail views)
+  const prefetchItem = useCallback((itemId) => {
+    queryClient.prefetchQuery({
+      queryKey: QUERY_KEYS.knowledgeItem(itemId),
+      queryFn: async () => {
+        const { data, error } = await supabase
+          .from('knowledge_items')
+          .select('*')
+          .eq('id', itemId)
+          .single()
+
+        if (error) throw error
+        return data
+      },
+      staleTime: 2 * 60 * 1000
+    })
+  }, [queryClient])
 
   return {
     knowledgeItems,
     loading,
-    error,
-    addKnowledgeItem,
-    updateKnowledgeItem,
-    deleteKnowledgeItem,
-    refetch: fetchKnowledgeItems
+    error: queryError?.message,
+    
+    // Mutation methods
+    addKnowledgeItem: addKnowledgeItemMutation.mutateAsync,
+    updateKnowledgeItem: (itemId, updates) => 
+      updateKnowledgeItemMutation.mutateAsync({ itemId, updates }),
+    deleteKnowledgeItem: deleteKnowledgeItemMutation.mutateAsync,
+    
+    // Loading states for mutations
+    isAdding: addKnowledgeItemMutation.isPending,
+    isUpdating: updateKnowledgeItemMutation.isPending,
+    isDeleting: deleteKnowledgeItemMutation.isPending,
+    
+    // Cache utilities
+    refetch,
+    prefetchItem
   }
 }
+
+// Export query keys for use in other components
+export { QUERY_KEYS as KNOWLEDGE_ITEMS_QUERY_KEYS }

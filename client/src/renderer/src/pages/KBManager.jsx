@@ -40,7 +40,7 @@ export default function KBManager() {
       case 'private':
         return <FiLock className="w-4 h-4 text-red-500" />
       case 'org':
-        return <FiUsers className="w-4 h-4 text-sky-400" />
+        return <FiUsers className="w-4 h-4" style={{ color: '#62add1' }} />
       case 'public':
         return <FiGlobe className="w-4 h-4 text-green-500" />
       default:
@@ -105,7 +105,10 @@ export default function KBManager() {
           <div className="flex items-center space-x-4">
             <button
               onClick={() => navigate('/create-kb')}
-              className="flex items-center space-x-2 px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500 text-sm font-medium"
+              className="flex items-center space-x-2 px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors"
+              style={{ backgroundColor: '#62add1' }}
+              onMouseEnter={(e) => e.target.style.backgroundColor = '#4a8fb8'}
+              onMouseLeave={(e) => e.target.style.backgroundColor = '#62add1'}
             >
               <FiPlus className="w-4 h-4" />
               <span>Create Knowledge Base</span>
@@ -125,11 +128,15 @@ export default function KBManager() {
               <button
                 key={tab.id}
                 onClick={() => setFilter(tab.id)}
-                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                className={`px-3 py-2 text-sm font-medium border-b-2 transition-all duration-200 ${
                   filter === tab.id
-                    ? 'border-sky-400 text-sky-600'
-                    : 'border-transparent text-stone-500 hover:text-stone-700 hover:border-stone-300'
+                    ? 'text-white'
+                    : 'text-stone-600 border-transparent hover:text-stone-900'
                 }`}
+                style={filter === tab.id ? { 
+                  borderColor: '#62add1', 
+                  color: '#62add1' 
+                } : {}}
               >
                 {tab.label} ({tab.count})
               </button>
@@ -153,7 +160,7 @@ export default function KBManager() {
         {/* Loading State */}
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-sky-400"></div>
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2" style={{ borderBottomColor: '#62add1' }}></div>
           </div>
         ) : filteredKBs.length === 0 ? (
           /* Empty State */
@@ -184,7 +191,10 @@ export default function KBManager() {
             {filter === 'my-kbs' && (
               <button
                 onClick={() => navigate('/create-kb')}
-                className="inline-flex items-center px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500 text-sm font-medium"
+                className="inline-flex items-center px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors"
+                style={{ backgroundColor: '#62add1' }}
+                onMouseEnter={(e) => e.target.style.backgroundColor = '#4a8fb8'}
+                onMouseLeave={(e) => e.target.style.backgroundColor = '#62add1'}
               >
                 <FiPlus className="w-4 h-4 mr-2" />
                 Create Knowledge Base
@@ -225,7 +235,16 @@ export default function KBManager() {
                         e.stopPropagation()
                         // TODO: Implement share functionality
                       }}
-                      className="p-1.5 text-stone-400 hover:text-sky-500 hover:bg-sky-50 rounded-lg transition-colors"
+                      className="p-1.5 text-stone-400 rounded-lg transition-colors"
+                      style={{ ':hover': { color: '#62add1', backgroundColor: 'rgba(98, 173, 209, 0.1)' } }}
+                      onMouseEnter={(e) => {
+                        e.target.style.color = '#62add1'
+                        e.target.style.backgroundColor = 'rgba(98, 173, 209, 0.1)'
+                      }}
+                      onMouseLeave={(e) => {
+                        e.target.style.color = '#a8a29e'
+                        e.target.style.backgroundColor = 'transparent'
+                      }}
                       title="Share"
                     >
                       <FiShare2 className="w-3.5 h-3.5" />
@@ -235,7 +254,16 @@ export default function KBManager() {
                         e.stopPropagation()
                         // TODO: Implement edit functionality
                       }}
-                      className="p-1.5 text-stone-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                      className="p-1.5 text-stone-400 rounded-lg transition-colors"
+                      style={{ ':hover': { color: '#62add1', backgroundColor: 'rgba(98, 173, 209, 0.1)' } }}
+                      onMouseEnter={(e) => {
+                        e.target.style.color = '#62add1'
+                        e.target.style.backgroundColor = 'rgba(98, 173, 209, 0.1)'
+                      }}
+                      onMouseLeave={(e) => {
+                        e.target.style.color = '#a8a29e'
+                        e.target.style.backgroundColor = 'transparent'
+                      }}
                       title="Edit"
                     >
                       <FiEdit className="w-3.5 h-3.5" />
@@ -245,7 +273,16 @@ export default function KBManager() {
                         e.stopPropagation()
                         handleDeleteKB(kb.id)
                       }}
-                      className="p-1.5 text-stone-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                      className="p-1.5 text-stone-400 rounded-lg transition-colors"
+                      style={{ ':hover': { color: '#62add1', backgroundColor: 'rgba(98, 173, 209, 0.1)' } }}
+                      onMouseEnter={(e) => {
+                        e.target.style.color = '#62add1'
+                        e.target.style.backgroundColor = 'rgba(98, 173, 209, 0.1)'
+                      }}
+                      onMouseLeave={(e) => {
+                        e.target.style.color = '#a8a29e'
+                        e.target.style.backgroundColor = 'transparent'
+                      }}
                       title="Delete"
                     >
                       <FiTrash2 className="w-3.5 h-3.5" />

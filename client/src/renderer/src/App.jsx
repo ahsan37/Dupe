@@ -1,10 +1,13 @@
 // src/App.jsx
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
 import { AuthProvider } from './components/AuthProvider';
+import QueryProvider from './components/QueryProvider';
+import { initializeCache } from './lib/cacheUtils';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Welcome from './pages/Welcome';
-import Search from './pages/Search';
+import Ask from './pages/Ask';
 import KBManager from './pages/KBManager';
 import CreateKB from './pages/CreateKB';
 import ViewKB from './pages/ViewKB';
@@ -14,44 +17,51 @@ import Integrations from './pages/Integrations';
 import ProtectedRoute from './components/ProtectedRoute';
 
 export default function App() {
-  return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          
-          {/* Welcome page - standalone without Layout */}
-          <Route 
-            path="/welcome" 
-            element={
-              <ProtectedRoute>
-                <Welcome />
-              </ProtectedRoute>
-            } 
-          />
+  // Initialize cache on app startup
+  useEffect(() => {
+    initializeCache()
+  }, [])
 
-          {/* Protected routes with Layout */}
-          <Route
-            path="/*"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <Routes>
-                    <Route path="/search" element={<Search />} />
-                    <Route path="/kbmanager" element={<KBManager />} />
-                    <Route path="/create-kb" element={<CreateKB />} />
-                    <Route path="/kb/:id" element={<ViewKB />} />
-                    <Route path="/kb/:id/add-content" element={<AddContent />} />
-                    <Route path="/profile" element={<UserProfile />} />
-                    <Route path="/integrations" element={<Integrations />} />
-                    <Route path="*" element={<Navigate to="/search" replace />} />
-                  </Routes>
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+  return (
+    <QueryProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            
+            {/* Welcome page - standalone without Layout */}
+            <Route 
+              path="/welcome" 
+              element={
+                <ProtectedRoute>
+                  <Welcome />
+                </ProtectedRoute>
+              } 
+            />
+
+            {/* Protected routes with Layout */}
+            <Route
+              path="/*"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <Routes>
+                      <Route path="/ask" element={<Ask />} />
+                      <Route path="/kbmanager" element={<KBManager />} />
+                      <Route path="/create-kb" element={<CreateKB />} />
+                      <Route path="/kb/:id" element={<ViewKB />} />
+                      <Route path="/kb/:id/add-content" element={<AddContent />} />
+                      <Route path="/profile" element={<UserProfile />} />
+                      <Route path="/integrations" element={<Integrations />} />
+                      <Route path="*" element={<Navigate to="/ask" replace />} />
+                    </Routes>
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </QueryProvider>
   );
 }

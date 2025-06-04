@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import meetingNotesService from '../services/meeting-notes'
+import FileUploader from '../components/FileUploader'
 import {
   FiArrowLeft,
   FiFileText,
@@ -13,7 +14,8 @@ import {
   FiClock,
   FiUsers,
   FiExternalLink,
-  FiPlus
+  FiPlus,
+  FiUpload
 } from 'react-icons/fi'
 
 export default function AddContent() {
@@ -53,6 +55,17 @@ export default function AddContent() {
   useEffect(() => {
     loadIntegrationData()
   }, [])
+
+  const handleFileUploadComplete = (results) => {
+    console.log('Files uploaded via FileUploader:', results);
+    setLoading(true); // Show a brief loading/transition state
+    // Optionally, check results for errors and display messages
+    // For now, assume success and navigate
+    setTimeout(() => {
+      setLoading(false);
+      navigate(`/kb/${id}`);
+    }, 1500); // Delay to allow user to see confirmation from uploader if any
+  }
 
   const loadIntegrationData = async () => {
     // Check meeting notes integration
@@ -138,6 +151,13 @@ export default function AddContent() {
       available: true
     },
     {
+      id: 'files',
+      name: 'Upload Files',
+      description: 'Upload PDF, DOCX, TXT, etc.',
+      icon: FiUpload,
+      available: true
+    },
+    {
       id: 'meetings',
       name: 'Meeting Notes',
       description: 'Import from recorded meetings',
@@ -204,6 +224,27 @@ export default function AddContent() {
                 <span>{loading ? 'Adding...' : 'Add Content'}</span>
               </button>
             </div>
+          </div>
+        )
+
+      case 'files':
+        return (
+          <div className="space-y-5">
+            <p className="text-sm text-stone-600">
+              Upload documents like PDF, DOCX, TXT, and more. These will be processed and added to your knowledge base.
+            </p>
+            <FileUploader 
+              kbIds={[id]} 
+              onFilesUploaded={handleFileUploadComplete} 
+              maxFiles={10} 
+              maxSizePerFile={50 * 1024 * 1024} // 50MB, example size
+            />
+            {loading && (
+              <div className="flex justify-center items-center pt-4">
+                <div className="w-4 h-4 border-2 border-sky-400 border-t-transparent rounded-full animate-spin mr-2"></div>
+                <span className="text-sm text-stone-600">Processing and navigating...</span>
+              </div>
+            )}
           </div>
         )
 

@@ -25,7 +25,7 @@ function createWindow() {
       script-src 'self' 'unsafe-inline';
       style-src  'self' 'unsafe-inline';
       img-src    'self' data: https://gupuvhguurujhgtfnyqd.supabase.co https://*.supabase.co;
-      connect-src 'self' https://gupuvhguurujhgtfnyqd.supabase.co https://*.supabase.co ws:;
+      connect-src 'self' https://gupuvhguurujhgtfnyqd.supabase.co https://*.supabase.co ws: http://localhost:3000;
       frame-src   https://accounts.google.com https://*.supabase.co;
     `.replace(/\s{2,}/g, ' ').trim();
     cb({ responseHeaders: { ...details.responseHeaders, 'Content-Security-Policy': [csp] } });

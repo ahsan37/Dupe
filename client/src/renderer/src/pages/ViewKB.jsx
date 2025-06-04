@@ -13,7 +13,9 @@ import {
   FiGlobe,
   FiLock,
   FiCalendar,
-  FiUser
+  FiUser,
+  FiX,
+  FiMaximize2
 } from 'react-icons/fi'
 
 export default function ViewKB() {
@@ -22,6 +24,8 @@ export default function ViewKB() {
   const { knowledgeBases, deleteKnowledgeBase, loading: kbLoading } = useKnowledgeBases()
   const { knowledgeItems, loading: itemsLoading } = useKnowledgeItems(id)
   const [activeTab, setActiveTab] = useState('overview')
+  const [selectedItem, setSelectedItem] = useState(null)
+  const [showContentModal, setShowContentModal] = useState(false)
 
   // Find the current KB from the list
   const kb = knowledgeBases.find(kb => kb.id === id)
@@ -43,12 +47,22 @@ export default function ViewKB() {
     }
   }
 
+  const handleViewContent = (item) => {
+    setSelectedItem(item)
+    setShowContentModal(true)
+  }
+
+  const closeContentModal = () => {
+    setShowContentModal(false)
+    setSelectedItem(null)
+  }
+
   const getVisibilityIcon = (visibility) => {
     switch (visibility) {
       case 'private':
         return <FiLock className="w-4 h-4 text-red-500" />
       case 'org':
-        return <FiUsers className="w-4 h-4 text-sky-400" />
+        return <FiUsers className="w-4 h-4" style={{ color: '#62add1' }} />
       case 'public':
         return <FiGlobe className="w-4 h-4 text-green-500" />
       default:
@@ -76,7 +90,7 @@ export default function ViewKB() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-sky-400"></div>
+        <div className="animate-spin rounded-full h-6 w-6 border-b-2" style={{ borderBottomColor: '#62add1' }}></div>
       </div>
     )
   }
@@ -182,7 +196,8 @@ export default function ViewKB() {
                   {kb.tags.map((tag, index) => (
                     <span
                       key={index}
-                      className="inline-block px-2 py-0.5 text-xs bg-sky-50 text-sky-700 rounded-md"
+                      className="inline-block px-2 py-0.5 text-xs rounded-md"
+                      style={{ backgroundColor: 'rgba(98, 173, 209, 0.1)', color: '#62add1' }}
                     >
                       {tag}
                     </span>
@@ -204,11 +219,15 @@ export default function ViewKB() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                className={`px-4 py-2 text-sm font-medium border-b-2 transition-all duration-200 ${
                   activeTab === tab.id
-                    ? 'border-sky-400 text-sky-600'
-                    : 'border-transparent text-stone-500 hover:text-stone-700 hover:border-stone-300'
+                    ? 'text-white'
+                    : 'text-stone-600 border-transparent hover:text-stone-900'
                 }`}
+                style={activeTab === tab.id ? { 
+                  borderColor: '#62add1', 
+                  color: '#62add1' 
+                } : {}}
               >
                 {tab.label}
               </button>
@@ -280,7 +299,10 @@ export default function ViewKB() {
               <div className="flex justify-center">
                 <button 
                   onClick={() => navigate(`/kb/${id}/add-content`)}
-                  className="flex items-center space-x-3 px-6 py-3 bg-sky-400 hover:bg-sky-500 text-white rounded-lg transition-colors"
+                  className="flex items-center space-x-3 px-6 py-3 text-white rounded-lg transition-colors"
+                  style={{ backgroundColor: '#62add1' }}
+                  onMouseEnter={(e) => e.target.style.backgroundColor = '#4a8fb8'}
+                  onMouseLeave={(e) => e.target.style.backgroundColor = '#62add1'}
                 >
                   <FiDownload className="w-4 h-4" />
                   <div className="text-left">
@@ -314,8 +336,8 @@ export default function ViewKB() {
                       <div className="flex items-center">
                         <div className="w-24 bg-stone-200 rounded-full h-2 mr-3">
                           <div 
-                            className="bg-sky-400 h-2 rounded-full" 
-                            style={{ width: `${(count / knowledgeItems.length) * 100}%` }}
+                            className="h-2 rounded-full" 
+                            style={{ backgroundColor: '#62add1', width: `${(count / knowledgeItems.length) * 100}%` }}
                           ></div>
                         </div>
                         <span className="text-xs text-stone-500 w-8 text-right">
@@ -342,7 +364,7 @@ export default function ViewKB() {
                     .slice(0, 5)
                     .map((item) => (
                     <div key={item.id} className="flex items-center space-x-3 py-2">
-                      <div className="w-2 h-2 bg-sky-400 rounded-full"></div>
+                      <div className="w-2 h-2 rounded-full" style={{ backgroundColor: '#62add1' }}></div>
                       <div className="flex-1">
                         <p className="text-sm text-stone-900">
                           Added <span className="font-medium">{item.metadata?.title || `${item.source_type} content`}</span>
@@ -370,7 +392,10 @@ export default function ViewKB() {
                   <p className="text-stone-500 mb-4 text-sm">No content in this knowledge base yet.</p>
                   <button 
                     onClick={() => navigate(`/kb/${id}/add-content`)}
-                    className="px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500 text-sm font-medium transition-colors"
+                    className="px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors"
+                    style={{ backgroundColor: '#62add1' }}
+                    onMouseEnter={(e) => e.target.style.backgroundColor = '#4a8fb8'}
+                    onMouseLeave={(e) => e.target.style.backgroundColor = '#62add1'}
                   >
                     Add Your First Content
                   </button>
@@ -387,7 +412,13 @@ export default function ViewKB() {
                 <h3 className="font-medium text-stone-900 text-base">Content</h3>
                 <button 
                   onClick={() => navigate(`/kb/${id}/add-content`)}
-                  className="flex items-center space-x-2 px-3 py-2 text-sky-400 border border-sky-300 rounded-lg hover:bg-sky-50 transition-colors text-sm font-medium"
+                  className="flex items-center space-x-2 px-3 py-2 border rounded-lg transition-colors text-sm font-medium"
+                  style={{ 
+                    color: '#62add1', 
+                    borderColor: 'rgba(98, 173, 209, 0.4)' 
+                  }}
+                  onMouseEnter={(e) => e.target.style.backgroundColor = 'rgba(98, 173, 209, 0.1)'}
+                  onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
                 >
                   <FiDownload className="w-4 h-4" />
                   <span>Add Content</span>
@@ -400,7 +431,8 @@ export default function ViewKB() {
                   {knowledgeItems.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between p-4 border border-stone-200/60 rounded-lg hover:bg-stone-50/40 transition-colors"
+                      className="flex items-center justify-between p-4 border border-stone-200/60 rounded-lg hover:bg-stone-50/40 transition-colors cursor-pointer"
+                      onClick={() => handleViewContent(item)}
                     >
                       <div className="flex items-center space-x-3">
                         <FiFileText className="w-4 h-4 text-stone-400" />
@@ -421,11 +453,23 @@ export default function ViewKB() {
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <span className="px-2 py-0.5 bg-sky-100 text-sky-800 rounded text-xs">
+                        <span 
+                          className="px-2 py-0.5 rounded text-xs"
+                          style={{ 
+                            backgroundColor: 'rgba(98, 173, 209, 0.15)', 
+                            color: '#4a8fb8' 
+                          }}
+                        >
                           {item.source_type}
                         </span>
-                        <button className="p-2 text-stone-400 hover:text-stone-600 transition-colors">
-                          <FiDownload className="w-4 h-4" />
+                        <button 
+                          className="p-2 text-stone-400 hover:text-stone-600 transition-colors"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleViewContent(item)
+                          }}
+                        >
+                          <FiMaximize2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
@@ -439,7 +483,10 @@ export default function ViewKB() {
                   <p className="text-stone-500 mb-4 text-sm">No content in this knowledge base yet.</p>
                   <button 
                     onClick={() => navigate(`/kb/${id}/add-content`)}
-                    className="px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500 text-sm font-medium transition-colors"
+                    className="px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors"
+                    style={{ backgroundColor: '#62add1' }}
+                    onMouseEnter={(e) => e.target.style.backgroundColor = '#4a8fb8'}
+                    onMouseLeave={(e) => e.target.style.backgroundColor = '#62add1'}
                   >
                     Add Content
                   </button>
@@ -475,6 +522,105 @@ export default function ViewKB() {
           </div>
         )}
       </div>
+
+      {/* Content Modal */}
+      {showContentModal && selectedItem && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-stone-200">
+              <div className="flex items-center space-x-3">
+                <span className="text-xl">{getSourceTypeIcon(selectedItem.source_type)}</span>
+                <div>
+                  <h2 className="text-lg font-medium text-stone-900">
+                    {selectedItem.metadata?.title || `${selectedItem.source_type} Content` || 'Untitled Content'}
+                  </h2>
+                  <p className="text-sm text-stone-500">
+                    {selectedItem.source_type} • Added {new Date(selectedItem.ingested_at).toLocaleDateString()}
+                    {selectedItem.metadata?.word_count && ` • ${selectedItem.metadata.word_count} words`}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={closeContentModal}
+                className="p-2 text-stone-400 hover:text-stone-600 transition-colors"
+              >
+                <FiX className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="flex-1 overflow-y-auto p-6">
+              {/* Metadata */}
+              {selectedItem.metadata && Object.keys(selectedItem.metadata).length > 0 && (
+                <div className="mb-6">
+                  <h3 className="text-sm font-medium text-stone-700 mb-3">Metadata</h3>
+                  <div className="bg-stone-50 rounded-lg p-4 space-y-2">
+                    {Object.entries(selectedItem.metadata).map(([key, value]) => (
+                      <div key={key} className="flex justify-between items-start">
+                        <span className="text-xs font-medium text-stone-600 capitalize">
+                          {key.replace(/_/g, ' ')}:
+                        </span>
+                        <span className="text-xs text-stone-800 max-w-md text-right">
+                          {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Source Reference */}
+              {selectedItem.source_ref && (
+                <div className="mb-6">
+                  <h3 className="text-sm font-medium text-stone-700 mb-3">Source Reference</h3>
+                  <div className="bg-stone-50 rounded-lg p-4">
+                    <p className="text-xs text-stone-800 font-mono break-all">
+                      {selectedItem.source_ref}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Raw Text Content */}
+              <div>
+                <h3 className="text-sm font-medium text-stone-700 mb-3">Content</h3>
+                <div className="bg-stone-50 rounded-lg p-4 max-h-96 overflow-y-auto">
+                  {selectedItem.raw_text ? (
+                    <pre className="text-sm text-stone-800 whitespace-pre-wrap font-sans leading-relaxed">
+                      {selectedItem.raw_text}
+                    </pre>
+                  ) : (
+                    <p className="text-sm text-stone-500 italic">No content available</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex items-center justify-end space-x-3 p-6 border-t border-stone-200">
+              <button
+                onClick={closeContentModal}
+                className="px-4 py-2 text-stone-600 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
+              >
+                Close
+              </button>
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(selectedItem.raw_text || '')
+                  // Could add a toast notification here
+                }}
+                className="px-4 py-2 text-white rounded-lg transition-colors text-sm font-medium"
+                style={{ backgroundColor: '#62add1' }}
+                onMouseEnter={(e) => e.target.style.backgroundColor = '#4a8fb8'}
+                onMouseLeave={(e) => e.target.style.backgroundColor = '#62add1'}
+              >
+                Copy Content
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
