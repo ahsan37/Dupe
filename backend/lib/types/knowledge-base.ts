@@ -6,6 +6,12 @@ export interface ValidatedFormData {
     sanitizedFileName: string;
 }
 
+export interface ValidatedTextData {
+    text: string;
+    kb_ids: string[];
+    title?: string;
+}
+
 export interface ProcessKbResult {
     kb_id: string;
     success: boolean;

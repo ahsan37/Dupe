@@ -47,4 +47,48 @@ export async function ingestFileToGraphlit(
     handleGraphlitError(error, 'file ingestion');
     throw error;
   }
+}
+
+/**
+ * Ingest text directly to Graphlit
+ * 
+ * @param text - The text content to ingest
+ * @param title - Title for the text content (optional)
+ * @param graphlitCollectionId - Graphlit collection ID
+ * @returns Graphlit content ID
+ */
+export async function ingestTextToGraphlit(
+  text: string,
+  title: string | undefined,
+  graphlitCollectionId: string
+): Promise<string> {
+  const displayTitle = title || 'Untitled Text';
+  console.log(`Ingesting text to Graphlit: ${displayTitle}`);
+  
+  try {
+    // Call graphlit-client ingestText mutation
+    const clientResponse = await graphlit.ingestText(
+      text,                              // text parameter (required)
+      displayTitle,                      // name parameter (optional)
+      undefined,                         // textType (optional)
+      undefined,                         // uri (optional)
+      undefined,                         // id (optional)
+      false,                             // isSynchronous (optional)
+      undefined,                         // workflow (optional)
+      [{ id: graphlitCollectionId }],   // collections (optional)
+      undefined,                         // observations (optional)
+      undefined                          // correlationId (optional)
+    );
+    
+    if (!clientResponse?.ingestText?.id) {
+      throw new Error('Graphlit text ingestion failed - no content ID returned');
+    }
+    
+    console.log(`Graphlit text ingestion successful: ${clientResponse.ingestText.id}`);
+    return clientResponse.ingestText.id;
+    
+  } catch (error: unknown) {
+    handleGraphlitError(error, 'text ingestion');
+    throw error;
+  }
 } 

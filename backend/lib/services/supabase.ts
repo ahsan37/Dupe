@@ -32,6 +32,17 @@ function isAdminClient(): boolean {
     return process.env.SUPABASE_SERVICE_ROLE_KEY !== undefined;
 }
 
+// Type for shared knowledge base access query result
+interface SharedKnowledgeBaseAccess {
+    kb_id: string;
+    knowledge_bases: {
+        id: string;
+        name: string;
+        graphlit_collection_id: string | null;
+        dupe_id: string;
+    }[];
+}
+
 /**
  * Fetch knowledge base details
  */
@@ -204,6 +215,89 @@ async function createKnowledgeItemDirectly(
 }
 
 /**
+ * Create knowledge item in Supabase database for text content
+ * Uses the updated schema with title and raw_text columns
+ */
+export async function createTextKnowledgeItem(
+    kb_id: string,
+    text: string,
+    title: string | undefined,
+    graphlitContentId: string,
+    supabaseClient: SupabaseClient,
+    sourceType = 'text_note'
+): Promise<void> {
+    // Try RPC first, fallback to direct insert if ownership issues with admin privileges
+    try {
+        const { error: createItemError } = await supabaseClient.rpc('create_knowledge_item', {
+            p_kb_id: kb_id,
+            p_source_type: sourceType,
+            p_source_ref: `graphlit:${graphlitContentId}`,
+            p_storage_path: null, // No storage path for text
+            p_metadata: {
+                text_length: text.length,
+                created_via: 'api'
+            },
+            p_graphlit_content_id: graphlitContentId,
+            p_title: title,
+            p_raw_text: text
+        });
+
+        if (createItemError) {
+            // If it's an ownership error and we have admin privileges, try direct insert
+            if (createItemError.message?.includes('no_write_permission') && isAdminClient()) {
+                console.log('RPC ownership check failed, using direct insert with admin privileges');
+                return await createTextKnowledgeItemDirectly(
+                    kb_id, text, title, graphlitContentId, supabaseClient, sourceType
+                );
+            }
+            
+            console.error(`Error creating text knowledge item for KB ${kb_id}:`, createItemError);
+            throw new Error(`Failed to create text knowledge item. ${createItemError.message}`);
+        }
+    } catch (error) {
+        // If RPC fails and we have admin privileges, try direct insert
+        if (isAdminClient()) {
+            console.log('RPC failed, using direct insert with admin privileges');
+            return await createTextKnowledgeItemDirectly(
+                kb_id, text, title, graphlitContentId, supabaseClient, sourceType
+            );
+        }
+        throw error;
+    }
+}
+
+// Direct table insert for admin privileges for text content
+async function createTextKnowledgeItemDirectly(
+    kb_id: string,
+    text: string,
+    title: string | undefined,
+    graphlitContentId: string,
+    supabaseClient: SupabaseClient,
+    sourceType: string
+): Promise<void> {
+    const { error: directInsertError } = await supabaseClient
+        .from('knowledge_items')
+        .insert({
+            kb_id: kb_id,
+            source_type: sourceType,
+            source_ref: `graphlit:${graphlitContentId}`,
+            storage_path: null,
+            metadata: {
+                text_length: text.length,
+                created_via: 'api'
+            },
+            graphlit_content_id: graphlitContentId,
+            title: title,
+            raw_text: text
+        });
+
+    if (directInsertError) {
+        console.error(`Direct insert failed for text knowledge item in KB ${kb_id}:`, directInsertError);
+        throw new Error(`Failed to create text knowledge item with direct insert. ${directInsertError.message}`);
+    }
+}
+
+/**
  * Check which knowledge bases the user has access to and return their details
  * Returns both owned and shared knowledge bases
  * When using service role (admin), returns all requested KBs
@@ -305,7 +399,8 @@ export async function getAccessibleKnowledgeBases(
     // Add shared KBs (avoid duplicates)
     if (sharedKbs) {
         for (const sharedAccess of sharedKbs) {
-            const kb = (sharedAccess as any).knowledge_bases;
+            const kbArray = (sharedAccess as SharedKnowledgeBaseAccess).knowledge_bases;
+            const kb = kbArray?.[0]; // Get first element since it's a nested query result
             if (kb && !accessibleIds.has(kb.id)) {
                 accessible.push(kb as KnowledgeBaseData);
                 accessibleIds.add(kb.id);

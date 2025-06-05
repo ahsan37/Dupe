@@ -7,4 +7,7 @@ export * from './knowledge-base';
 export * from './responses';
 
 // AI Model types
-export * from './ai-models'; 
+export * from './ai-models';
+
+// Graphlit types
+export * from './graphlit'; 

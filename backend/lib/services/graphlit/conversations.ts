@@ -1,5 +1,6 @@
 import { graphlit } from './client';
 import { handleGraphlitError } from './utils';
+import { GraphlitCitation, GraphlitConversationInput } from '@/lib/types/graphlit';
 
 /**
  * Create a conversation with collections filter and optional specification, then prompt it with a question
@@ -13,7 +14,7 @@ export async function createConversationAndPrompt(
 ): Promise<{
   conversationId: string;
   response: string;
-  citations: any[];
+  citations: GraphlitCitation[];
   tokens: number;
   completionTime: string;
 }> {
@@ -21,7 +22,7 @@ export async function createConversationAndPrompt(
     console.log(`Creating conversation with ${collectionIds.length} collections${specificationId ? ` and specification ${specificationId}` : ''}`);
     
     // Create conversation with collections filter and optional specification
-    const conversationInput: any = {
+    const conversationInput: GraphlitConversationInput = {
       name: conversationName,
       filter: {
         collections: collectionIds.map(id => ({ id }))
@@ -60,7 +61,7 @@ export async function createConversationAndPrompt(
     return {
       conversationId: conversation.id,
       response: message.message,
-      citations: message.citations || [],
+      citations: (message.citations || []) as GraphlitCitation[],
       tokens: message.tokens || 0,
       completionTime: message.completionTime || 'PT0S'
     };
@@ -79,7 +80,7 @@ export async function promptExistingConversation(
   question: string
 ): Promise<{
   response: string;
-  citations: any[];
+  citations: GraphlitCitation[];
   tokens: number;
   completionTime: string;
 }> {
@@ -98,7 +99,7 @@ export async function promptExistingConversation(
 
     return {
       response: message.message,
-      citations: message.citations || [],
+      citations: (message.citations || []) as GraphlitCitation[],
       tokens: message.tokens || 0,
       completionTime: message.completionTime || 'PT0S'
     };

@@ -2,7 +2,7 @@ export { graphlit } from './client';
 
 export { ensureCollection } from './collections';
 
-export { ingestFileToGraphlit } from './content';
+export { ingestFileToGraphlit, ingestTextToGraphlit } from './content';
 
 export {
   createConversationAndPrompt,

@@ -4,6 +4,7 @@ import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth
 import { fetchKnowledgeBaseDetails, updateKnowledgeBaseWithGraphlitId, createKnowledgeItem } from '@/lib/services/supabase';
 import { ensureCollection, ingestFileToGraphlit } from '@/lib/services/graphlit';
 import { uploadFileToStorage } from '@/lib/services/storage';
+import { handleApiError } from '@/lib/utils/api-error-handling';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import { ProcessKbResult } from '@/lib/types';
 
@@ -54,22 +55,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ results }, { status: 200, headers: corsHeaders });
 
     } catch (error: unknown) {
-        console.error('Error in ingest-video:', error);
-        
-        let errorMessage = 'An unexpected server error occurred.';
-        let statusCode = 500;
-        
-        if (error instanceof Error) {
-            errorMessage = error.message;
-            if (error.message.includes('not authenticated')) {
-                statusCode = 401;
-            }
-        }
-        
-        return NextResponse.json(
-            { error: errorMessage }, 
-            { status: statusCode, headers: corsHeaders }
-        );
+        return handleApiError(error, 'ingest-video');
     }
 }
 

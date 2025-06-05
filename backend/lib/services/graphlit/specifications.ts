@@ -24,7 +24,8 @@ export async function ensureGraphlitSpecification(
     
     // Prepare the OpenAI configuration
     const openAIConfig = aiModelConfig.serviceType === 'OPEN_AI' ? {
-      model: aiModelConfig.openaiModel as any, // Cast to avoid enum type issues
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      model: aiModelConfig.openaiModel as any, // Graphlit SDK enum type, cast needed for compatibility
       temperature: aiModelConfig.temperature,
       probability: aiModelConfig.probability,
       completionTokenLimit: aiModelConfig.completionTokenLimit,
@@ -37,8 +38,10 @@ export async function ensureGraphlitSpecification(
     // Create new specification
     const response = await graphlit.createSpecification({
       name: aiModelConfig.name,
-      type: 'COMPLETION' as any,
-      serviceType: aiModelConfig.serviceType as any,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      type: 'COMPLETION' as any, // Graphlit SDK SpecificationTypes enum
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      serviceType: aiModelConfig.serviceType as any, // Graphlit SDK ModelServiceTypes enum
       systemPrompt: aiModelConfig.systemPrompt,
       openAI: openAIConfig
     });

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
+import { handleApiError } from '@/lib/utils/api-error-handling';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 
 export async function OPTIONS() {
@@ -42,22 +43,7 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ knowledge_bases: knowledgeBases }, { headers: corsHeaders });
 
     } catch (error: unknown) {
-        console.error('Error in knowledge-bases GET:', error);
-        
-        let errorMessage = 'An unexpected server error occurred.';
-        let statusCode = 500;
-        
-        if (error instanceof Error) {
-            errorMessage = error.message;
-            if (error.message.includes('not authenticated')) {
-                statusCode = 401;
-            }
-        }
-        
-        return NextResponse.json(
-            { error: errorMessage }, 
-            { status: statusCode, headers: corsHeaders }
-        );
+        return handleApiError(error, 'knowledge-bases GET');
     }
 }
 
@@ -102,21 +88,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ knowledge_base: newKB }, { status: 201, headers: corsHeaders });
 
     } catch (error: unknown) {
-        console.error('Error in knowledge-bases POST:', error);
-        
-        let errorMessage = 'An unexpected server error occurred.';
-        let statusCode = 500;
-        
-        if (error instanceof Error) {
-            errorMessage = error.message;
-            if (error.message.includes('not authenticated')) {
-                statusCode = 401;
-            }
-        }
-        
-        return NextResponse.json(
-            { error: errorMessage }, 
-            { status: statusCode, headers: corsHeaders }
-        );
+        return handleApiError(error, 'knowledge-bases POST');
     }
 } 

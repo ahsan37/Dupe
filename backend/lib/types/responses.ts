@@ -1,37 +1,15 @@
 // Response and conversation related type definitions
 
+import type { GraphlitCitation, GraphlitConversationResponse } from './graphlit';
+
 export interface GetDupeResponseRequest {
     kb_ids: string[];
     question: string;
     ai_model_id?: string; // Optional AI model ID
 }
 
-export interface GraphlitCitation {
-    content: {
-        id: string;
-    };
-    index: number;
-    text: string;
-    startTime?: string;
-    endTime?: string;
-    pageNumber?: number;
-}
-
-export interface GraphlitConversationResponse {
-    conversation: {
-        id: string;
-    };
-    message: {
-        role: string;
-        author?: string;
-        message: string;
-        citations?: GraphlitCitation[];
-        tokens: number;
-        completionTime: string;
-        timestamp?: string;
-    };
-    messageCount: number;
-}
+// Re-export for backward compatibility
+export type { GraphlitCitation, GraphlitConversationResponse };
 
 export interface GetDupeResponseResult {
     success: true;

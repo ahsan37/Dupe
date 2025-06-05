@@ -4,6 +4,7 @@ import { extractAndValidateGetDupeResponseData } from '@/lib/utils/validation';
 import { getAccessibleKnowledgeBases, getGraphlitCollectionIds } from '@/lib/services/supabase';
 import { createConversationAndPrompt } from '@/lib/services/graphlit';
 import { getAIModelById, getDefaultAIModel, AIModelConfig } from '@/lib/constants/ai-models';
+import { handleGetDupeResponseError } from '@/lib/utils/api-error-handling';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import { GetDupeResponseResult, GetDupeResponseError, KnowledgeBaseData } from '@/lib/types';
 
@@ -107,33 +108,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(successResponse, { status: 200, headers: corsHeaders });
 
     } catch (error: unknown) {
-        console.error('Error in get-dupe-response:', error);
-        
-        let errorMessage = 'An unexpected server error occurred while generating the response.';
-        let statusCode = 500;
-        
-        if (error instanceof Error) {
-            errorMessage = error.message;
-            
-            // Categorize error types for appropriate status codes
-            if (error.message.includes('not authenticated')) {
-                statusCode = 401;
-            } else if (error.message.includes('must be') || error.message.includes('Invalid')) {
-                statusCode = 400;
-            } else if (error.message.includes('Graphlit')) {
-                statusCode = 502; // Bad Gateway for external service errors
-            }
-        }
-        
-        const errorResponse: GetDupeResponseError = {
-            success: false,
-            error: errorMessage
-        };
-        
-        return NextResponse.json(
-            errorResponse,
-            { status: statusCode, headers: corsHeaders }
-        );
+        return handleGetDupeResponseError(error);
     }
 }
 
