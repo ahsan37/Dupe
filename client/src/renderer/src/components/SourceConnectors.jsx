@@ -1,51 +1,52 @@
-import { useState } from 'react';
-import PropTypes from 'prop-types';
-import { 
-  FiMail, 
-  FiMessageSquare, 
-  FiFileText, 
+import { useState } from 'react'
+import PropTypes from 'prop-types'
+import {
+  FiMail,
+  FiMessageSquare,
+  FiFileText,
   FiUpload,
   FiCheck,
   FiExternalLink
-} from 'react-icons/fi';
+} from 'react-icons/fi'
 
 export default function SourceConnectors({ sourceType, onContentAdded }) {
-  const [connecting, setConnecting] = useState(false);
-  const [connected, setConnected] = useState(false);
+  const [connecting, setConnecting] = useState(false)
+  const [connected, setConnected] = useState(false)
 
   const handleEmailConnect = () => {
-    setConnecting(true);
+    setConnecting(true)
     // Simulate connection process
     setTimeout(() => {
-      setConnecting(false);
-      setConnected(true);
-      onContentAdded({ type: 'email', connected: true });
-    }, 2000);
-  };
+      setConnecting(false)
+      setConnected(true)
+      onContentAdded({ type: 'email', connected: true })
+    }, 2000)
+  }
 
   const handleSlackConnect = () => {
-    setConnecting(true);
+    setConnecting(true)
     // Simulate connection process
     setTimeout(() => {
-      setConnecting(false);
-      setConnected(true);
-      onContentAdded({ type: 'slack', connected: true });
-    }, 2000);
-  };
+      setConnecting(false)
+      setConnected(true)
+      onContentAdded({ type: 'slack', connected: true })
+    }, 2000)
+  }
 
   const handleNotesUpload = (files) => {
     // Handle notes file upload
-    const validFiles = Array.from(files).filter(file => 
-      file.type.includes('text') || 
-      file.name.endsWith('.md') || 
-      file.name.endsWith('.txt') ||
-      file.name.endsWith('.docx')
-    );
-    
+    const validFiles = Array.from(files).filter(
+      (file) =>
+        file.type.includes('text') ||
+        file.name.endsWith('.md') ||
+        file.name.endsWith('.txt') ||
+        file.name.endsWith('.docx')
+    )
+
     if (validFiles.length > 0) {
-      onContentAdded({ type: 'notes', files: validFiles });
+      onContentAdded({ type: 'notes', files: validFiles })
     }
-  };
+  }
 
   const renderEmailConnector = () => (
     <div className="space-y-4">
@@ -67,7 +68,10 @@ export default function SourceConnectors({ sourceType, onContentAdded }) {
             <h4 className="font-medium text-gray-900 mb-2">Supported Email Providers</h4>
             <div className="grid grid-cols-2 gap-3">
               {['Gmail', 'Outlook', 'Apple Mail', 'Yahoo Mail'].map((provider) => (
-                <div key={provider} className="flex items-center space-x-2 p-2 bg-white rounded border">
+                <div
+                  key={provider}
+                  className="flex items-center space-x-2 p-2 bg-white rounded border"
+                >
                   <div className="w-6 h-6 bg-gradient-to-r from-blue-500 to-blue-600 rounded text-white text-xs flex items-center justify-center">
                     {provider[0]}
                   </div>
@@ -107,7 +111,7 @@ export default function SourceConnectors({ sourceType, onContentAdded }) {
         </div>
       )}
     </div>
-  );
+  )
 
   const renderSlackConnector = () => (
     <div className="space-y-4">
@@ -117,9 +121,7 @@ export default function SourceConnectors({ sourceType, onContentAdded }) {
         </div>
         <div>
           <h3 className="font-medium text-gray-900">Connect Slack Workspace</h3>
-          <p className="text-sm text-gray-600">
-            Import messages, channels, and threads from Slack
-          </p>
+          <p className="text-sm text-gray-600">Import messages, channels, and threads from Slack</p>
         </div>
       </div>
 
@@ -165,7 +167,7 @@ export default function SourceConnectors({ sourceType, onContentAdded }) {
         </div>
       )}
     </div>
-  );
+  )
 
   const renderNotesUploader = () => (
     <div className="space-y-4">
@@ -188,9 +190,7 @@ export default function SourceConnectors({ sourceType, onContentAdded }) {
             <p className="text-sm font-medium text-gray-700">
               Drop notes files here or click to browse
             </p>
-            <p className="text-xs text-gray-500">
-              Supports: TXT, MD, DOCX, PDF
-            </p>
+            <p className="text-xs text-gray-500">Supports: TXT, MD, DOCX, PDF</p>
           </div>
           <input
             type="file"
@@ -204,37 +204,34 @@ export default function SourceConnectors({ sourceType, onContentAdded }) {
 
       <div className="bg-blue-50 rounded-lg p-3">
         <p className="text-sm text-blue-700">
-          <strong>Tip:</strong> For best results, ensure your notes are well-structured with clear headings and bullet points.
+          <strong>Tip:</strong> For best results, ensure your notes are well-structured with clear
+          headings and bullet points.
         </p>
       </div>
     </div>
-  );
+  )
 
   const renderContent = () => {
     switch (sourceType) {
       case 'email':
-        return renderEmailConnector();
+        return renderEmailConnector()
       case 'slack':
-        return renderSlackConnector();
+        return renderSlackConnector()
       case 'notes':
-        return renderNotesUploader();
+        return renderNotesUploader()
       default:
         return (
           <div className="text-center py-8">
             <p className="text-gray-500">Select a content source to continue</p>
           </div>
-        );
+        )
     }
-  };
+  }
 
-  return (
-    <div className="bg-white rounded-lg border border-gray-200 p-6">
-      {renderContent()}
-    </div>
-  );
+  return <div className="bg-white rounded-lg border border-gray-200 p-6">{renderContent()}</div>
 }
 
 SourceConnectors.propTypes = {
   sourceType: PropTypes.string.isRequired,
   onContentAdded: PropTypes.func.isRequired
-}; 
+}

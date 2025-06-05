@@ -1,7 +1,7 @@
 import { useAuth } from '../hooks/useAuth'
 import { useDupe } from '../hooks/useDupe'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { FiSearch, FiDatabase, FiLogOut } from 'react-icons/fi'
+import { FiMessageCircle, FiDatabase, FiLogOut } from 'react-icons/fi'
 import PropTypes from 'prop-types'
 import { supabase } from '../supabaseClient'
 
@@ -13,10 +13,10 @@ export default function Layout({ children }) {
 
   const navigationItems = [
     {
-      name: 'Search',
-      href: '/search',
-      icon: FiSearch,
-      current: location.pathname === '/search'
+      name: 'Ask',
+      href: '/ask',
+      icon: FiMessageCircle,
+      current: location.pathname === '/ask'
     },
     {
       name: 'Manage KBs',
@@ -47,7 +47,7 @@ export default function Layout({ children }) {
           {/* Logo section */}
           <div className="p-4 border-b border-stone-700/60">
             <div className="flex items-center space-x-3">
-              <div className="h-8 w-8 rounded-lg bg-sky-400 flex items-center justify-center flex-shrink-0 shadow-lg">
+              <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 shadow-lg" style={{ backgroundColor: '#62add1' }}>
                 <span className="text-white font-bold text-sm">D</span>
               </div>
               <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
@@ -67,14 +67,15 @@ export default function Layout({ children }) {
                   onClick={() => navigate(item.href)}
                   className={`w-full flex items-center space-x-3 px-3 py-3 rounded-xl text-left transition-all duration-200 group/item ${
                     item.current
-                      ? 'bg-sky-400/20 text-sky-100 shadow-sm'
+                      ? 'text-white shadow-sm'
                       : 'text-stone-300 hover:bg-stone-700/60 hover:text-stone-100'
                   }`}
+                  style={item.current ? { backgroundColor: 'rgba(98, 173, 209, 0.2)' } : {}}
                   title={item.name}
                 >
                   <Icon
                     size={18}
-                    className={`flex-shrink-0 ${item.current ? 'text-sky-100' : 'text-stone-400'}`}
+                    className={`flex-shrink-0 ${item.current ? 'text-white' : 'text-stone-400'}`}
                   />
                   <span className="font-light text-base opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
                     {item.name}
@@ -90,12 +91,13 @@ export default function Layout({ children }) {
               onClick={() => navigate('/profile')}
               className={`w-full flex items-center space-x-3 px-3 py-3 rounded-xl transition-all duration-200 ${
                 location.pathname === '/profile'
-                  ? 'bg-sky-400/20 text-sky-100 shadow-sm'
+                  ? 'text-white shadow-sm'
                   : 'text-stone-300 hover:bg-stone-700/60 hover:text-stone-100'
               }`}
+              style={location.pathname === '/profile' ? { backgroundColor: 'rgba(98, 173, 209, 0.2)' } : {}}
               title="View Profile"
             >
-              <div className="h-6 w-6 rounded-full overflow-hidden bg-sky-400 flex items-center justify-center flex-shrink-0 shadow-lg">
+              <div className="h-6 w-6 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 shadow-lg" style={{ backgroundColor: '#62add1' }}>
                 {dupe?.avatar_url ? (
                   <img src={dupe.avatar_url} alt="Profile" className="w-full h-full object-cover" />
                 ) : (

@@ -21,16 +21,22 @@ export default function SourcesPane({ citations, hoveredCitation }) {
             return (
               <div
                 key={c.id}
-                className={`group relative p-4 rounded-xl border transition-all duration-200 ${
+                className={`relative p-4 border rounded-xl mb-3 cursor-pointer transition-all duration-200 ${
                   isHovered
-                    ? 'border-sky-200 bg-sky-50/50 shadow-md scale-[1.02]'
-                    : 'border-amber-100 bg-stone-50/60 hover:border-amber-200 hover:shadow-sm'
+                    ? 'shadow-md scale-[1.02]'
+                    : 'border-stone-200/60 hover:border-stone-300/80 hover:shadow-sm hover:bg-stone-50/30'
                 }`}
+                style={isHovered ? { 
+                  borderColor: 'rgba(98, 173, 209, 0.4)', 
+                  backgroundColor: 'rgba(98, 173, 209, 0.05)' 
+                } : {}}
               >
                 {/* Citation number badge */}
-                <div className="absolute -top-2 -left-2 w-6 h-6 bg-sky-400 rounded-full flex items-center justify-center">
-                  <span className="text-white text-xs font-bold">{c.id}</span>
-                </div>
+                {isHovered && (
+                  <div className="absolute -top-2 -left-2 w-6 h-6 rounded-full flex items-center justify-center" style={{ backgroundColor: '#62add1' }}>
+                    <span className="text-white text-xs font-bold">{c.id}</span>
+                  </div>
+                )}
 
                 <div className="space-y-3">
                   <h3 className="font-semibold text-stone-900 leading-snug pr-8">{c.title}</h3>
@@ -43,7 +49,10 @@ export default function SourcesPane({ citations, hoveredCitation }) {
                         href={c.sourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center space-x-1 text-sm text-sky-600 hover:text-sky-700 font-medium transition-colors duration-200"
+                        className="inline-flex items-center space-x-1 text-sm font-medium transition-colors duration-200"
+                        style={{ color: '#62add1' }}
+                        onMouseEnter={(e) => e.target.style.color = '#4a8fb8'}
+                        onMouseLeave={(e) => e.target.style.color = '#62add1'}
                       >
                         <span>View source</span>
                         <FiExternalLink size={12} />
@@ -56,7 +65,7 @@ export default function SourcesPane({ citations, hoveredCitation }) {
 
                 {/* Hover glow effect */}
                 {isHovered && (
-                  <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-sky-400/5 to-sky-500/5 pointer-events-none"></div>
+                  <div className="absolute inset-0 rounded-xl pointer-events-none" style={{ background: 'linear-gradient(to right, rgba(98, 173, 209, 0.02), rgba(98, 173, 209, 0.03))' }}></div>
                 )}
               </div>
             )
