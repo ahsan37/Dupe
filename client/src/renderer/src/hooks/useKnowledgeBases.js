@@ -40,7 +40,7 @@ export function useKnowledgeBases() {
     if (ownedError) throw ownedError
 
     const result = ownedKBs || []
-    
+
     // Cache in localStorage for next session
     if (result.length > 0) {
       cache.set(CACHE_KEYS.KNOWLEDGE_BASES(dupe.id), result, 2 * 60 * 60 * 1000) // 2 hours
@@ -104,9 +104,7 @@ export function useKnowledgeBases() {
   })
 
   // Separate query for document counts (cached longer, updated less frequently)
-  const {
-    data: documentCounts = {}
-  } = useQuery({
+  const { data: documentCounts = {} } = useQuery({
     queryKey: QUERY_KEYS.documentCounts(dupe?.id),
     queryFn: fetchDocumentCounts,
     enabled: !!dupe?.id && knowledgeBases.length > 0,
@@ -141,17 +139,14 @@ export function useKnowledgeBases() {
     },
     onSuccess: (newKB) => {
       // Optimistically update the cache
-      queryClient.setQueryData(
-        QUERY_KEYS.knowledgeBases(dupe?.id),
-        (oldData) => {
-          const updatedData = [newKB, ...(oldData || [])]
-          // Update localStorage cache
-          if (dupe?.id) {
-            cache.set(CACHE_KEYS.KNOWLEDGE_BASES(dupe.id), updatedData)
-          }
-          return updatedData
+      queryClient.setQueryData(QUERY_KEYS.knowledgeBases(dupe?.id), (oldData) => {
+        const updatedData = [newKB, ...(oldData || [])]
+        // Update localStorage cache
+        if (dupe?.id) {
+          cache.set(CACHE_KEYS.KNOWLEDGE_BASES(dupe.id), updatedData)
         }
-      )
+        return updatedData
+      })
       // Invalidate and refetch to ensure consistency
       queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.knowledgeBases(dupe?.id)
@@ -179,17 +174,14 @@ export function useKnowledgeBases() {
     },
     onSuccess: (updatedKB) => {
       // Optimistically update the cache
-      queryClient.setQueryData(
-        QUERY_KEYS.knowledgeBases(dupe?.id),
-        (oldData) => {
-          const updatedData = oldData?.map((kb) => (kb.id === updatedKB.id ? updatedKB : kb))
-          // Update localStorage cache
-          if (dupe?.id && updatedData) {
-            cache.set(CACHE_KEYS.KNOWLEDGE_BASES(dupe.id), updatedData)
-          }
-          return updatedData
+      queryClient.setQueryData(QUERY_KEYS.knowledgeBases(dupe?.id), (oldData) => {
+        const updatedData = oldData?.map((kb) => (kb.id === updatedKB.id ? updatedKB : kb))
+        // Update localStorage cache
+        if (dupe?.id && updatedData) {
+          cache.set(CACHE_KEYS.KNOWLEDGE_BASES(dupe.id), updatedData)
         }
-      )
+        return updatedData
+      })
     },
     onError: (err) => {
       console.error('Error updating knowledge base:', err)
@@ -211,30 +203,24 @@ export function useKnowledgeBases() {
     },
     onSuccess: (deletedKbId) => {
       // Optimistically update the cache
-      queryClient.setQueryData(
-        QUERY_KEYS.knowledgeBases(dupe?.id),
-        (oldData) => {
-          const updatedData = oldData?.filter((kb) => kb.id !== deletedKbId)
-          // Update localStorage cache
-          if (dupe?.id && updatedData) {
-            cache.set(CACHE_KEYS.KNOWLEDGE_BASES(dupe.id), updatedData)
-          }
-          return updatedData
+      queryClient.setQueryData(QUERY_KEYS.knowledgeBases(dupe?.id), (oldData) => {
+        const updatedData = oldData?.filter((kb) => kb.id !== deletedKbId)
+        // Update localStorage cache
+        if (dupe?.id && updatedData) {
+          cache.set(CACHE_KEYS.KNOWLEDGE_BASES(dupe.id), updatedData)
         }
-      )
+        return updatedData
+      })
       // Also clear document counts for this KB
-      queryClient.setQueryData(
-        QUERY_KEYS.documentCounts(dupe?.id),
-        (oldCounts) => {
-          const newCounts = { ...oldCounts }
-          delete newCounts[deletedKbId]
-          // Update localStorage cache
-          if (dupe?.id) {
-            cache.set(CACHE_KEYS.DOCUMENT_COUNTS(dupe.id), newCounts)
-          }
-          return newCounts
+      queryClient.setQueryData(QUERY_KEYS.documentCounts(dupe?.id), (oldCounts) => {
+        const newCounts = { ...oldCounts }
+        delete newCounts[deletedKbId]
+        // Update localStorage cache
+        if (dupe?.id) {
+          cache.set(CACHE_KEYS.DOCUMENT_COUNTS(dupe.id), newCounts)
         }
-      )
+        return newCounts
+      })
     },
     onError: (err) => {
       console.error('Error deleting knowledge base:', err)
@@ -253,22 +239,25 @@ export function useKnowledgeBases() {
   }, [queryClient, dupe?.id])
 
   // Prefetch individual KB data when hovering (optional optimization)
-  const prefetchKB = useCallback((kbId) => {
-    queryClient.prefetchQuery({
-      queryKey: QUERY_KEYS.knowledgeBaseDetails(kbId),
-      queryFn: async () => {
-        const { data, error } = await supabase
-          .from('knowledge_bases')
-          .select('*')
-          .eq('id', kbId)
-          .single()
+  const prefetchKB = useCallback(
+    (kbId) => {
+      queryClient.prefetchQuery({
+        queryKey: QUERY_KEYS.knowledgeBaseDetails(kbId),
+        queryFn: async () => {
+          const { data, error } = await supabase
+            .from('knowledge_bases')
+            .select('*')
+            .eq('id', kbId)
+            .single()
 
-        if (error) throw error
-        return data
-      },
-      staleTime: 2 * 60 * 1000
-    })
-  }, [queryClient])
+          if (error) throw error
+          return data
+        },
+        staleTime: 2 * 60 * 1000
+      })
+    },
+    [queryClient]
+  )
 
   // Clear cache function for manual cache management
   const clearCache = useCallback(() => {
@@ -296,24 +285,24 @@ export function useKnowledgeBases() {
     knowledgeBases: enrichedKBs,
     loading,
     error: error || kbError?.message,
-    
+
     // Mutation methods
     createKnowledgeBase: createKBMutation.mutateAsync,
     updateKnowledgeBase: (kbId, updates) => updateKBMutation.mutateAsync({ kbId, updates }),
     deleteKnowledgeBase: deleteKBMutation.mutateAsync,
-    
+
     // Loading states for mutations
     isCreating: createKBMutation.isPending,
     isUpdating: updateKBMutation.isPending,
     isDeleting: deleteKBMutation.isPending,
-    
+
     // Cache utilities
     refetch,
     prefetchKB,
     clearCache, // New method to clear all cache
     isStale, // Indicates if data is stale but being shown from cache
     dataUpdatedAt, // When data was last updated
-    
+
     // Filtered results
     myKBs: getMyKBs(),
     sharedKBs: getSharedKBs(),

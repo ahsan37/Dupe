@@ -132,7 +132,7 @@ export default function CustomAuth() {
       if (isSignUp) {
         // Set flag to indicate this is a new signup
         localStorage.setItem('dupe_new_signup', 'true')
-        
+
         // Sign up with display name in metadata
         const { data, error } = await supabase.auth.signUp({
           email: formData.email.trim(),
