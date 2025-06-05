@@ -5,7 +5,7 @@ import { fetchKnowledgeBaseDetails, updateKnowledgeBaseWithGraphlitId, createKno
 import { ensureCollection, ingestFileToGraphlit } from '@/lib/services/graphlit';
 import { uploadFileToStorage } from '@/lib/services/storage';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
-import { ProcessKbResult } from '@/lib/types/api';
+import { ProcessKbResult } from '@/lib/types';
 
 // Video-specific validation
 interface ValidatedVideoData {

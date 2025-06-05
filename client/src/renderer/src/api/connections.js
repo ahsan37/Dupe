@@ -1,0 +1,351 @@
+import { supabase } from '../supabaseClient'
+
+const API_BASE_URL = 'http://localhost:3000/api'
+
+/**
+ * API service for user connections and knowledge base sharing
+ */
+class ConnectionsAPI {
+  /**
+   * Get authentication token from Supabase session
+   * @returns {Promise<string>} Auth token
+   * @throws {Error} If not authenticated
+   */
+  async getAuthToken() {
+    const {
+      data: { session },
+      error: sessionError
+    } = await supabase.auth.getSession()
+
+    if (sessionError || !session?.access_token) {
+      throw new Error('Authentication required. Please log in again.')
+    }
+
+    return session.access_token
+  }
+
+  /**
+   * Get all connections for the authenticated user
+   * @returns {Promise<Array>} Array of connections
+   */
+  async getConnections() {
+    try {
+      const authToken = await this.getAuthToken()
+      const apiUrl = `${API_BASE_URL}/connections`
+
+      console.log(`Fetching connections from: ${apiUrl}`)
+
+      const response = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        }
+      })
+
+      console.log(`Response status from ${apiUrl}: ${response.status}`)
+
+      if (!response.ok) {
+        let errorData = {
+          error: `Request failed with status: ${response.status} ${response.statusText}`
+        }
+        try {
+          const text = await response.text()
+          console.log(`Error response text from ${apiUrl}: ${text}`)
+          if (text) {
+            errorData = JSON.parse(text)
+          }
+        } catch (e) {
+          console.error('Failed to parse error response as JSON:', e)
+        }
+        throw new Error(errorData.error || `Request failed with status: ${response.status}`)
+      }
+
+      const result = await response.json()
+      console.log(`Successfully fetched ${result.connections?.length || 0} connections`)
+
+      return result.connections || []
+    } catch (error) {
+      console.error('Error fetching connections:', error)
+      if (error instanceof Error) {
+        throw error
+      } else {
+        throw new Error(String(error))
+      }
+    }
+  }
+
+  /**
+   * Send a connection request to another user
+   * @param {string} targetUserIdOrEmail - User ID or email to connect with
+   * @returns {Promise<Object>} Created connection
+   */
+  async sendConnectionRequest(targetUserIdOrEmail) {
+    try {
+      const authToken = await this.getAuthToken()
+      const apiUrl = `${API_BASE_URL}/connections`
+
+      console.log(`Sending connection request to: ${targetUserIdOrEmail}`)
+
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
+        body: JSON.stringify(
+          targetUserIdOrEmail.includes('@')
+            ? { otherUserEmail: targetUserIdOrEmail }
+            : { otherUserId: targetUserIdOrEmail }
+        )
+      })
+
+      console.log(`Response status from ${apiUrl}: ${response.status}`)
+
+      if (!response.ok) {
+        let errorData = {
+          error: `Request failed with status: ${response.status} ${response.statusText}`
+        }
+        try {
+          const text = await response.text()
+          console.log(`Error response text from ${apiUrl}: ${text}`)
+          if (text) {
+            errorData = JSON.parse(text)
+          }
+        } catch (e) {
+          console.error('Failed to parse error response as JSON:', e)
+        }
+        throw new Error(errorData.error || `Request failed with status: ${response.status}`)
+      }
+
+      const result = await response.json()
+      console.log(`Successfully sent connection request to: ${targetUserIdOrEmail}`)
+
+      return result
+    } catch (error) {
+      console.error('Error sending connection request:', error)
+      if (error instanceof Error) {
+        throw error
+      } else {
+        throw new Error(String(error))
+      }
+    }
+  }
+
+  /**
+   * Update connection status (accept/reject a request)
+   * @param {string} connectionId - Connection ID to update
+   * @param {string} status - New status ('accepted' or 'rejected')
+   * @returns {Promise<Object>} Updated connection
+   */
+  async updateConnectionStatus(connectionId, status) {
+    try {
+      const authToken = await this.getAuthToken()
+      const apiUrl = `${API_BASE_URL}/connections/${connectionId}`
+
+      console.log(`Updating connection ${connectionId} status to: ${status}`)
+
+      const response = await fetch(apiUrl, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
+        body: JSON.stringify({ status })
+      })
+
+      console.log(`Response status from ${apiUrl}: ${response.status}`)
+
+      if (!response.ok) {
+        let errorData = {
+          error: `Request failed with status: ${response.status} ${response.statusText}`
+        }
+        try {
+          const text = await response.text()
+          console.log(`Error response text from ${apiUrl}: ${text}`)
+          if (text) {
+            errorData = JSON.parse(text)
+          }
+        } catch (e) {
+          console.error('Failed to parse error response as JSON:', e)
+        }
+        throw new Error(errorData.error || `Request failed with status: ${response.status}`)
+      }
+
+      const result = await response.json()
+      console.log(`Successfully updated connection status to: ${status}`)
+
+      return result
+    } catch (error) {
+      console.error('Error updating connection status:', error)
+      if (error instanceof Error) {
+        throw error
+      } else {
+        throw new Error(String(error))
+      }
+    }
+  }
+
+  /**
+   * Delete a connection (unfriend)
+   * @param {string} connectionId - Connection ID to delete
+   * @returns {Promise<void>}
+   */
+  async deleteConnection(connectionId) {
+    try {
+      const authToken = await this.getAuthToken()
+      const apiUrl = `${API_BASE_URL}/connections/${connectionId}`
+
+      console.log(`Deleting connection: ${connectionId}`)
+
+      const response = await fetch(apiUrl, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        }
+      })
+
+      console.log(`Response status from ${apiUrl}: ${response.status}`)
+
+      if (!response.ok) {
+        let errorData = {
+          error: `Request failed with status: ${response.status} ${response.statusText}`
+        }
+        try {
+          const text = await response.text()
+          console.log(`Error response text from ${apiUrl}: ${text}`)
+          if (text) {
+            errorData = JSON.parse(text)
+          }
+        } catch (e) {
+          console.error('Failed to parse error response as JSON:', e)
+        }
+        throw new Error(errorData.error || `Request failed with status: ${response.status}`)
+      }
+
+      console.log(`Successfully deleted connection: ${connectionId}`)
+    } catch (error) {
+      console.error('Error deleting connection:', error)
+      if (error instanceof Error) {
+        throw error
+      } else {
+        throw new Error(String(error))
+      }
+    }
+  }
+
+  /**
+   * Share a knowledge base with a user
+   * @param {string} kbId - Knowledge base ID to share
+   * @param {Object} shareData - Share configuration
+   * @param {string} [shareData.grantee_user_id] - User ID to share with
+   * @param {string} [shareData.grantee_email] - Email to share with
+   * @param {string} shareData.permission - Permission level ('read' or 'write')
+   * @returns {Promise<Object>} Share record
+   */
+  async shareKnowledgeBase(kbId, shareData) {
+    try {
+      const authToken = await this.getAuthToken()
+      const apiUrl = `${API_BASE_URL}/knowledge-bases/${kbId}/share`
+
+      console.log(`Sharing KB ${kbId} with:`, shareData)
+
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
+        body: JSON.stringify(shareData)
+      })
+
+      console.log(`Response status from ${apiUrl}: ${response.status}`)
+
+      if (!response.ok) {
+        let errorData = {
+          error: `Request failed with status: ${response.status} ${response.statusText}`
+        }
+        try {
+          const text = await response.text()
+          console.log(`Error response text from ${apiUrl}: ${text}`)
+          if (text) {
+            errorData = JSON.parse(text)
+          }
+        } catch (e) {
+          console.error('Failed to parse error response as JSON:', e)
+        }
+        throw new Error(errorData.error || `Request failed with status: ${response.status}`)
+      }
+
+      const result = await response.json()
+      console.log(`Successfully shared KB: ${kbId}`)
+
+      return result
+    } catch (error) {
+      console.error('Error sharing knowledge base:', error)
+      if (error instanceof Error) {
+        throw error
+      } else {
+        throw new Error(String(error))
+      }
+    }
+  }
+
+  /**
+   * Helper method to format connection data for UI display
+   * @param {Object} connection - Raw connection data
+   * @returns {Object} Formatted connection
+   */
+  formatConnection(connection) {
+    // Use the backend's calculated isRequester value (more reliable)
+    const isRequester = connection.isRequester
+
+    const formatted = {
+      id: connection.id,
+      status: connection.status,
+      created_at: connection.created_at,
+      updated_at: connection.updated_at,
+      isRequester,
+      // Other user info (the person they're connected to)
+      otherUser: {
+        id: isRequester ? connection.target_user_id : connection.requester_user_id,
+        email: isRequester ? connection.target_email : connection.requester_email,
+        display_name: isRequester
+          ? connection.target_display_name
+          : connection.requester_display_name
+      }
+    }
+
+    // Debug logging
+    console.log(`🔍 Frontend formatConnection for ${connection.id}:`, {
+      backendIsRequester: connection.isRequester,
+      formattedIsRequester: isRequester,
+      status: connection.status,
+      otherUserEmail: formatted.otherUser.email
+    })
+
+    return formatted
+  }
+
+  /**
+   * Get connection status display text
+   * @param {string} status - Connection status
+   * @param {boolean} isRequester - Whether current user is the requester
+   * @returns {string} Display text
+   */
+  getStatusDisplayText(status, isRequester) {
+    switch (status) {
+      case 'pending':
+        return isRequester ? 'Request Sent' : 'Pending Approval'
+      case 'accepted':
+        return 'Connected'
+      case 'rejected':
+        return 'Declined'
+      default:
+        return status
+    }
+  }
+}
+
+export default new ConnectionsAPI()

@@ -6,7 +6,7 @@ import { ensureCollection, ingestFileToGraphlit } from '@/lib/services/graphlit'
 import { uploadFileToStorage } from '@/lib/services/storage';
 import { extractAndValidateFormData } from '@/lib/utils/validation';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
-import { ProcessKbResult } from '@/lib/types/api';
+import { ProcessKbResult } from '@/lib/types';
 
 /**
  * This API is used to ingest a file into a knowledge base. 

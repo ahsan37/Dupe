@@ -14,6 +14,8 @@ import ViewKB from './pages/ViewKB';
 import AddContent from './pages/AddContent';
 import UserProfile from './pages/UserProfile';
 import Integrations from './pages/Integrations';
+import Connections from './pages/Connections';
+import ConnectionsTest from './pages/ConnectionsTest';
 import ProtectedRoute from './components/ProtectedRoute';
 
 export default function App() {
@@ -53,6 +55,8 @@ export default function App() {
                       <Route path="/kb/:id/add-content" element={<AddContent />} />
                       <Route path="/profile" element={<UserProfile />} />
                       <Route path="/integrations" element={<Integrations />} />
+                      <Route path="/connections" element={<Connections />} />
+                      <Route path="/connections-test" element={<ConnectionsTest />} />
                       <Route path="*" element={<Navigate to="/ask" replace />} />
                     </Routes>
                   </Layout>

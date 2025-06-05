@@ -1,8 +1,8 @@
 import { useState, useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { supabase } from '../supabaseClient'
 import { useDupe } from './useDupe'
 import { cache, CACHE_KEYS } from '../lib/cacheUtils'
+import { knowledgeBasesAPI } from '../api'
 
 // Cache keys for React Query
 const QUERY_KEYS = {
@@ -27,19 +27,13 @@ export function useKnowledgeBases() {
   const queryClient = useQueryClient()
   const [error, setError] = useState(null)
 
-  // Fetch basic KB data (fast query, no joins)
+  // Fetch KB data (now includes connected users' KBs)
   const fetchKnowledgeBases = useCallback(async () => {
     if (!dupe?.id) return []
 
-    const { data: ownedKBs, error: ownedError } = await supabase
-      .from('knowledge_bases')
-      .select('id, name, visibility, created_at, graphlit_collection_id, dupe_id')
-      .eq('dupe_id', dupe.id)
-      .order('created_at', { ascending: false })
+    const result = await knowledgeBasesAPI.getKnowledgeBases()
 
-    if (ownedError) throw ownedError
-
-    const result = ownedKBs || []
+    console.log(`📚 Fetched ${result.length} total knowledge bases (own + connected)`)
 
     // Cache in localStorage for next session
     if (result.length > 0) {
@@ -47,35 +41,6 @@ export function useKnowledgeBases() {
     }
 
     return result
-  }, [dupe?.id])
-
-  // Fetch document counts separately (can be slower/cached longer)
-  const fetchDocumentCounts = useCallback(async () => {
-    if (!dupe?.id) return {}
-
-    // Check localStorage first
-    const cachedCounts = cache.get(CACHE_KEYS.DOCUMENT_COUNTS(dupe.id), 5 * 60 * 1000) // 5 minutes
-    if (cachedCounts) {
-      return cachedCounts
-    }
-
-    // Fetch all items and count them locally
-    const { data: allItems, error: itemsError } = await supabase
-      .from('knowledge_items')
-      .select('kb_id')
-
-    if (itemsError) throw itemsError
-
-    // Count items per KB
-    const countMap = {}
-    allItems?.forEach((item) => {
-      countMap[item.kb_id] = (countMap[item.kb_id] || 0) + 1
-    })
-
-    // Cache the counts
-    cache.set(CACHE_KEYS.DOCUMENT_COUNTS(dupe.id), countMap, 10 * 60 * 1000) // 10 minutes
-
-    return countMap
   }, [dupe?.id])
 
   // Get initial data from localStorage for instant loading
@@ -103,44 +68,29 @@ export function useKnowledgeBases() {
     refetchIntervalInBackground: false
   })
 
-  // Separate query for document counts (cached longer, updated less frequently)
-  const { data: documentCounts = {} } = useQuery({
-    queryKey: QUERY_KEYS.documentCounts(dupe?.id),
-    queryFn: fetchDocumentCounts,
-    enabled: !!dupe?.id && knowledgeBases.length > 0,
-    initialData: () => {
-      if (!dupe?.id) return {}
-      return cache.get(CACHE_KEYS.DOCUMENT_COUNTS(dupe.id), 24 * 60 * 60 * 1000) || {}
-    },
-    ...CACHE_CONFIG,
-    staleTime: 5 * 60 * 1000, // 5 minutes - counts don't change as often
-    refetchInterval: 10 * 60 * 1000 // Refresh every 10 minutes
-  })
-
-  // Merge KB data with document counts
-  const enrichedKBs = knowledgeBases.map((kb) => ({
-    ...kb,
-    documentCount: documentCounts[kb.id] || 0
-  }))
-
   // Create mutation for creating KB
   const createKBMutation = useMutation({
     mutationFn: async (kbData) => {
       if (!dupe) throw new Error('No dupe found')
 
-      const { data, error } = await supabase.rpc('create_knowledge_base', {
-        p_dupe_id: dupe.id,
-        p_name: kbData.name,
-        p_visibility: kbData.visibility || 'private'
+      return await knowledgeBasesAPI.createKnowledgeBase({
+        name: kbData.name,
+        dupe_id: dupe.id,
+        visibility: kbData.visibility || 'private'
       })
-
-      if (error) throw error
-      return data
     },
     onSuccess: (newKB) => {
+      // Add ownership markers to new KB
+      const enrichedKB = {
+        ...newKB,
+        is_own: true,
+        is_connected: false,
+        access_type: 'owner'
+      }
+
       // Optimistically update the cache
       queryClient.setQueryData(QUERY_KEYS.knowledgeBases(dupe?.id), (oldData) => {
-        const updatedData = [newKB, ...(oldData || [])]
+        const updatedData = [enrichedKB, ...(oldData || [])]
         // Update localStorage cache
         if (dupe?.id) {
           cache.set(CACHE_KEYS.KNOWLEDGE_BASES(dupe.id), updatedData)
@@ -161,21 +111,14 @@ export function useKnowledgeBases() {
   // Create mutation for updating KB
   const updateKBMutation = useMutation({
     mutationFn: async ({ kbId, updates }) => {
-      const { data, error } = await supabase
-        .from('knowledge_bases')
-        .update(updates)
-        .eq('id', kbId)
-        .eq('dupe_id', dupe?.id)
-        .select()
-        .single()
-
-      if (error) throw error
-      return data
+      return await knowledgeBasesAPI.updateKnowledgeBase(kbId, updates)
     },
     onSuccess: (updatedKB) => {
       // Optimistically update the cache
       queryClient.setQueryData(QUERY_KEYS.knowledgeBases(dupe?.id), (oldData) => {
-        const updatedData = oldData?.map((kb) => (kb.id === updatedKB.id ? updatedKB : kb))
+        const updatedData = oldData?.map((kb) => 
+          kb.id === updatedKB.id ? { ...kb, ...updatedKB } : kb
+        )
         // Update localStorage cache
         if (dupe?.id && updatedData) {
           cache.set(CACHE_KEYS.KNOWLEDGE_BASES(dupe.id), updatedData)
@@ -192,13 +135,7 @@ export function useKnowledgeBases() {
   // Create mutation for deleting KB
   const deleteKBMutation = useMutation({
     mutationFn: async (kbId) => {
-      const { error } = await supabase
-        .from('knowledge_bases')
-        .delete()
-        .eq('id', kbId)
-        .eq('dupe_id', dupe?.id)
-
-      if (error) throw error
+      await knowledgeBasesAPI.deleteKnowledgeBase(kbId)
       return kbId
     },
     onSuccess: (deletedKbId) => {
@@ -210,16 +147,6 @@ export function useKnowledgeBases() {
           cache.set(CACHE_KEYS.KNOWLEDGE_BASES(dupe.id), updatedData)
         }
         return updatedData
-      })
-      // Also clear document counts for this KB
-      queryClient.setQueryData(QUERY_KEYS.documentCounts(dupe?.id), (oldCounts) => {
-        const newCounts = { ...oldCounts }
-        delete newCounts[deletedKbId]
-        // Update localStorage cache
-        if (dupe?.id) {
-          cache.set(CACHE_KEYS.DOCUMENT_COUNTS(dupe.id), newCounts)
-        }
-        return newCounts
       })
     },
     onError: (err) => {
@@ -233,9 +160,6 @@ export function useKnowledgeBases() {
     queryClient.invalidateQueries({
       queryKey: QUERY_KEYS.knowledgeBases(dupe?.id)
     })
-    queryClient.invalidateQueries({
-      queryKey: QUERY_KEYS.documentCounts(dupe?.id)
-    })
   }, [queryClient, dupe?.id])
 
   // Prefetch individual KB data when hovering (optional optimization)
@@ -244,14 +168,7 @@ export function useKnowledgeBases() {
       queryClient.prefetchQuery({
         queryKey: QUERY_KEYS.knowledgeBaseDetails(kbId),
         queryFn: async () => {
-          const { data, error } = await supabase
-            .from('knowledge_bases')
-            .select('*')
-            .eq('id', kbId)
-            .single()
-
-          if (error) throw error
-          return data
+          return await knowledgeBasesAPI.getKnowledgeBaseDetails(kbId)
         },
         staleTime: 2 * 60 * 1000
       })
@@ -263,26 +180,66 @@ export function useKnowledgeBases() {
   const clearCache = useCallback(() => {
     if (dupe?.id) {
       cache.remove(CACHE_KEYS.KNOWLEDGE_BASES(dupe.id))
-      cache.remove(CACHE_KEYS.DOCUMENT_COUNTS(dupe.id))
       queryClient.removeQueries({
         queryKey: QUERY_KEYS.knowledgeBases(dupe?.id)
-      })
-      queryClient.removeQueries({
-        queryKey: QUERY_KEYS.documentCounts(dupe?.id)
       })
     }
   }, [queryClient, dupe?.id])
 
-  // Helper methods for filtering
-  const getMyKBs = () => enrichedKBs
-  const getSharedKBs = () => [] // TODO: Implement when access control is ready
-  const getPublicKBs = () => enrichedKBs.filter((kb) => kb.visibility === 'public')
+  // Helper methods for filtering knowledge bases
+  const getMyKBs = () => knowledgeBases.filter(kb => kb.is_own === true)
+  
+  const getConnectedKBs = () => knowledgeBases.filter(kb => kb.is_connected === true)
+  
+  const getPublicKBs = () => getConnectedKBs().filter(kb => kb.access_type === 'public')
+  
+  const getSharedKBs = () => getConnectedKBs().filter(kb => kb.access_type === 'shared')
+  
+  const getKBsByOwner = () => {
+    const kbsByOwner = {}
+    getConnectedKBs().forEach(kb => {
+      const ownerName = kb.owner_display_name || kb.owner_user_id || 'Unknown'
+      if (!kbsByOwner[ownerName]) {
+        kbsByOwner[ownerName] = []
+      }
+      kbsByOwner[ownerName].push(kb)
+    })
+    return kbsByOwner
+  }
+
+  // Helper to get access type display text
+  const getAccessTypeDisplay = (kb) => {
+    if (kb.is_own) return 'Owner'
+    if (kb.access_type === 'public') return 'Public Access'
+    if (kb.access_type === 'shared') return `Shared (${kb.permission || 'read'})`
+    return 'Unknown'
+  }
+
+  // Helper to check if KB can be edited
+  const canEditKB = (kb) => {
+    return kb.is_own || (kb.access_type === 'shared' && kb.permission === 'write')
+  }
+
+  // Helper to check if KB can be deleted
+  const canDeleteKB = (kb) => {
+    return kb.is_own
+  }
 
   // Combine all loading states for backward compatibility
   const loading = kbLoading && !knowledgeBases.length // Only show loading if no cached data
 
+  // Log current state for debugging
+  console.log(`📚 Knowledge Bases Summary:`, {
+    total: knowledgeBases.length,
+    own: getMyKBs().length,
+    connected: getConnectedKBs().length,
+    public: getPublicKBs().length,
+    shared: getSharedKBs().length
+  })
+
   return {
-    knowledgeBases: enrichedKBs,
+    // All KBs (own + connected)
+    knowledgeBases,
     loading,
     error: error || kbError?.message,
 
@@ -299,14 +256,21 @@ export function useKnowledgeBases() {
     // Cache utilities
     refetch,
     prefetchKB,
-    clearCache, // New method to clear all cache
-    isStale, // Indicates if data is stale but being shown from cache
-    dataUpdatedAt, // When data was last updated
+    clearCache,
+    isStale,
+    dataUpdatedAt,
 
     // Filtered results
     myKBs: getMyKBs(),
+    connectedKBs: getConnectedKBs(),
+    publicKBs: getPublicKBs(),
     sharedKBs: getSharedKBs(),
-    publicKBs: getPublicKBs()
+    kbsByOwner: getKBsByOwner(),
+
+    // Helper functions
+    getAccessTypeDisplay,
+    canEditKB,
+    canDeleteKB
   }
 }
 

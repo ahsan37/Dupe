@@ -178,7 +178,10 @@ curl -X POST http://localhost:3000/api/get-dupe-response \
 ### File Structure
 
 - **Main API Route**: `app/api/get-dupe-response/route.ts`
-- **Types**: `lib/types/api.ts`
+- **Types**: `lib/types/` (organized by domain)
+  - `responses.ts` - Response and conversation types
+  - `knowledge-base.ts` - Knowledge base types
+  - `ai-models.ts` - AI model types
 - **Validation**: `lib/utils/validation.ts`
 - **Supabase Operations**: `lib/services/supabase.ts`
 - **Graphlit Integration**: `lib/services/graphlit.ts`

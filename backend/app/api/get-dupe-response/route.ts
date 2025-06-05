@@ -3,8 +3,9 @@ import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth
 import { extractAndValidateGetDupeResponseData } from '@/lib/utils/validation';
 import { getAccessibleKnowledgeBases, getGraphlitCollectionIds } from '@/lib/services/supabase';
 import { createConversationAndPrompt } from '@/lib/services/graphlit';
+import { getAIModelById, getDefaultAIModel, AIModelConfig } from '@/lib/constants/ai-models';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
-import { GetDupeResponseResult, GetDupeResponseError, KnowledgeBaseData } from '@/lib/types/api';
+import { GetDupeResponseResult, GetDupeResponseError, KnowledgeBaseData } from '@/lib/types';
 
 /**
  * This API generates responses to user questions using knowledge bases through Graphlit conversations.
@@ -14,10 +15,12 @@ import { GetDupeResponseResult, GetDupeResponseError, KnowledgeBaseData } from '
  * 2. Validate the request (ensure a kb_ids array and question string is entered)
  * 3. Check which knowledge bases the user has access to (owned or shared), error if there are no accessible/any inaccessible 
  * 4. Get Graphlit collection IDs for accessible knowledge bases
- * 5. Create a Graphlit conversation with collections filter passing in graphlit collection IDs
- * 6. Prompt the conversation with the user's question
- * 7. Return the response with citations and metadata
- * 8. TODO: Add conversation ID to database so user can come back to this convo
+ * 5. Optionally get and validate AI model if ai_model_id is provided, otherwise use default
+ * 6. Get the pre-configured Graphlit specification ID from the AI model
+ * 7. Create a Graphlit conversation with collections filter and specification
+ * 8. Prompt the conversation with the user's question
+ * 9. Return the response with citations and metadata
+ * 10. TODO: Add conversation ID to database so user can come back to this convo
  */
 
 export async function OPTIONS() {
@@ -29,7 +32,8 @@ export async function OPTIONS() {
  * METHOD: POST
  * BODY: {
  *   kb_ids: string[],
- *   question: string
+ *   question: string,
+ *   ai_model_id?: string (optional)
  * }
  */
 export async function POST(req: NextRequest) {
@@ -46,9 +50,9 @@ export async function POST(req: NextRequest) {
         const { supabaseClient } = await authenticateUserAndGetClient(authToken);
 
         // Extract and validate request data
-        const { kb_ids, question } = await extractAndValidateGetDupeResponseData(req);
+        const { kb_ids, question, ai_model_id } = await extractAndValidateGetDupeResponseData(req);
 
-        console.log(`Processing get-dupe-response for ${kb_ids.length} knowledge bases`);
+        console.log(`Processing get-dupe-response for ${kb_ids.length} knowledge bases${ai_model_id ? ` with AI model ${ai_model_id}` : ''}`);
 
         // Check user access to knowledge bases
         const { accessible, inaccessible } = await getAccessibleKnowledgeBases(kb_ids, supabaseClient);
@@ -67,6 +71,17 @@ export async function POST(req: NextRequest) {
             return NextResponse.json(collectionError, { status: 400, headers: corsHeaders });
         }
 
+        // Get AI model configuration
+        const aiModel = getAIModelConfiguration(ai_model_id);
+        const aiModelError = validateAIModelAccess(aiModel);
+        if (aiModelError) {
+            return NextResponse.json(aiModelError, { status: 400, headers: corsHeaders });
+        }
+        console.log(`Using AI model: ${aiModel!.name} (${aiModel!.openaiModel})`);
+
+        // Use the pre-configured Graphlit specification ID
+        const specificationId = aiModel!.graphlitSpecificationId;
+
         // Create conversation and get response
         const {
             conversationId,
@@ -74,7 +89,7 @@ export async function POST(req: NextRequest) {
             citations,
             tokens,
             completionTime
-        } = await createConversationAndPrompt(collectionIds, question);
+        } = await createConversationAndPrompt(collectionIds, question, specificationId);
 
         const successResponse: GetDupeResponseResult = {
             success: true,
@@ -84,10 +99,11 @@ export async function POST(req: NextRequest) {
             tokens_used: tokens,
             completion_time: completionTime,
             accessible_kb_count: accessible.length,
-            total_kb_count: kb_ids.length
+            total_kb_count: kb_ids.length,
+            ai_model_used: aiModel!.name
         };
 
-        console.log(`Successfully generated response. Conversation ID: ${conversationId}, Tokens: ${tokens}`);
+        console.log(`Successfully generated response using ${aiModel!.name}. Conversation ID: ${conversationId}, Tokens: ${tokens}`);
         return NextResponse.json(successResponse, { status: 200, headers: corsHeaders });
 
     } catch (error: unknown) {
@@ -119,6 +135,31 @@ export async function POST(req: NextRequest) {
             { status: statusCode, headers: corsHeaders }
         );
     }
+}
+
+/**
+ * Get AI model configuration from constants
+ */
+function getAIModelConfiguration(ai_model_id?: string): AIModelConfig | null {
+    if (ai_model_id) {
+        return getAIModelById(ai_model_id);
+    } else {
+        return getDefaultAIModel();
+    }
+}
+
+function validateAIModelAccess(
+    aiModel: AIModelConfig | null
+): GetDupeResponseError | null {
+    // If no AI model is found, return an error
+    if (!aiModel) {
+        return {
+            success: false,
+            error: 'Invalid AI model ID specified. Please use a valid ai_model_id from the available models.'
+        };
+    }
+    
+    return null;
 }
 
 function validateKnowledgeBaseAccess(

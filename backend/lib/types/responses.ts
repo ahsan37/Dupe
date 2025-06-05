@@ -1,30 +1,9 @@
-// API-related type definitions
-
-export interface ValidatedFormData {
-    file: File;
-    kb_ids: string[];
-    sanitizedFileName: string;
-}
-
-export interface ProcessKbResult {
-    kb_id: string;
-    success: boolean;
-    error?: string;
-    graphlit_content_id?: string;
-    knowledge_item_uri?: string;
-    storage_path?: string;
-}
-
-export interface KnowledgeBaseData {
-    id: string;
-    name: string;
-    graphlit_collection_id: string | null;
-    dupe_id: string;
-}
+// Response and conversation related type definitions
 
 export interface GetDupeResponseRequest {
     kb_ids: string[];
     question: string;
+    ai_model_id?: string; // Optional AI model ID
 }
 
 export interface GraphlitCitation {
@@ -63,6 +42,7 @@ export interface GetDupeResponseResult {
     completion_time: string;
     accessible_kb_count: number;
     total_kb_count: number;
+    ai_model_used?: string; // Name of the AI model used
 }
 
 export interface GetDupeResponseError {

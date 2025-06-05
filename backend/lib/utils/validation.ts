@@ -1,4 +1,4 @@
-import { ValidatedFormData } from '@/lib/types/api';
+import { ValidatedFormData } from '@/lib/types';
 
 /**
  * Extract and validate form data from request
@@ -41,6 +41,7 @@ export async function extractAndValidateFormData(req: Request): Promise<Validate
 export async function extractAndValidateGetDupeResponseData(req: Request): Promise<{
     kb_ids: string[];
     question: string;
+    ai_model_id?: string;
 }> {
     const contentType = req.headers.get('content-type');
     
@@ -55,7 +56,7 @@ export async function extractAndValidateGetDupeResponseData(req: Request): Promi
         throw new Error('Invalid JSON in request body');
     }
 
-    const { kb_ids, question } = body;
+    const { kb_ids, question, ai_model_id } = body;
 
     if (!Array.isArray(kb_ids) || kb_ids.length === 0) {
         throw new Error('kb_ids must be a non-empty array');
@@ -73,8 +74,14 @@ export async function extractAndValidateGetDupeResponseData(req: Request): Promi
         throw new Error('question must be 10,000 characters or less');
     }
 
+    // Validate ai_model_id if provided
+    if (ai_model_id !== undefined && (typeof ai_model_id !== 'string' || ai_model_id.trim() === '')) {
+        throw new Error('ai_model_id must be a non-empty string if provided');
+    }
+
     return {
         kb_ids: kb_ids.map(id => id.trim()),
-        question: question.trim()
+        question: question.trim(),
+        ai_model_id: ai_model_id?.trim()
     };
 } 

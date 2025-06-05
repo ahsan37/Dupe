@@ -123,7 +123,8 @@ export const CACHE_KEYS = {
   KNOWLEDGE_BASES: (dupeId) => `kb-${dupeId}`,
   DOCUMENT_COUNTS: (dupeId) => `counts-${dupeId}`,
   USER_PREFERENCES: (userId) => `prefs-${userId}`,
-  RECENT_QUERIES: (userId) => `queries-${userId}`
+  RECENT_QUERIES: (userId) => `queries-${userId}`,
+  CONNECTIONS: (userId) => `connections-${userId}`
 }
 
 // Initialize cache cleanup on app start
