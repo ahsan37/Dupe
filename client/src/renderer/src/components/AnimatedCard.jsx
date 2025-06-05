@@ -11,7 +11,7 @@ export default function AnimatedCard({ userName = 'User' }) {
   useEffect(() => {
     if (!cardRef.current || !gridRef.current || !bandRef.current || !detailsRef.current) return
 
-    const finalText = 'Dupe Paras'
+    const finalText = `Dupe ${userName}`
     
     // Create smooth text appearance effect
     const createTextAppearEffect = (element, finalText) => {

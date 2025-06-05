@@ -1,11 +1,13 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../supabaseClient'
 import { FiMail, FiLock, FiUser, FiEye, FiEyeOff, FiCheck } from 'react-icons/fi'
+import FingerprintScanner from './FingerprintScanner'
 
 export default function CustomAuth() {
   const [isSignUp, setIsSignUp] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [forceHovered, setForceHovered] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [formData, setFormData] = useState({
@@ -13,6 +15,7 @@ export default function CustomAuth() {
     password: '',
     displayName: ''
   })
+  const animationTimeoutRef = useRef(null)
 
   // Auth state listener to handle dupe creation after email confirmation
   useEffect(() => {
@@ -29,6 +32,26 @@ export default function CustomAuth() {
 
     return () => subscription.unsubscribe()
   }, [])
+
+  // Trigger to run fingerprint scanning animation and keep it scanned if there is anything in the password field
+  useEffect(() => {
+    // Clear any existing timeout
+    if (animationTimeoutRef.current) {
+      clearTimeout(animationTimeoutRef.current)
+    }
+
+    if (formData.password.length > 0 && !loading) {
+      setForceHovered(true)
+    } else {
+      setForceHovered(false)
+    }
+
+    return () => {
+      if (animationTimeoutRef.current) {
+        clearTimeout(animationTimeoutRef.current)
+      }
+    }
+  }, [formData.password, loading])
 
   const handleInputChange = (e) => {
     setFormData({
@@ -172,6 +195,7 @@ export default function CustomAuth() {
         if (error) throw error
 
         console.log('✅ User signed in:', data.user)
+        setSuccess('Authentication successful! Redirecting...')
       }
     } catch (err) {
       console.error('Auth error:', err)
@@ -181,11 +205,22 @@ export default function CustomAuth() {
     }
   }
 
+  const handleScanComplete = () => {
+    // Animation completed - this is now just for the hover-like behavior
+    // No need to do anything special here since it's a one-time animation
+  }
+
   const toggleMode = () => {
     setIsSignUp(!isSignUp)
     setError('')
     setSuccess('')
     setFormData({ email: '', password: '', displayName: '' })
+    setForceHovered(false) // Reset hover state when switching modes
+    
+    // Clear any pending animation timeout
+    if (animationTimeoutRef.current) {
+      clearTimeout(animationTimeoutRef.current)
+    }
   }
 
   return (
@@ -193,8 +228,12 @@ export default function CustomAuth() {
       <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-500 to-cyan-400 rounded-2xl mb-4">
-            <span className="text-white font-bold text-2xl">D</span>
+          <div className="inline-flex items-center justify-center mb-4">
+            <FingerprintScanner 
+              forceHovered={forceHovered} 
+              isScanning={false}
+              onScanComplete={handleScanComplete}
+            />
           </div>
           <h1 className="text-2xl font-bold text-gray-900 mb-2">
             {isSignUp ? 'Create your account' : 'Welcome back'}

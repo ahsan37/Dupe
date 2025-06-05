@@ -1,5 +1,5 @@
 import { createClient, SupabaseClient, SupabaseClientOptions } from '@supabase/supabase-js';
-import { KnowledgeBaseData } from '@/lib/types/api';
+import { KnowledgeBaseData } from '@/lib/types';
 
 // Supabase client creation
 export const createSupabaseClient = (authToken?: string, options?: SupabaseClientOptions<"public">) => {

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.8",
+    "dotenv": "^16.5.0",
     "graphlit-client": "^1.0.20250531005",
     "jsonwebtoken": "^9.0.2",
     "next": "15.3.3"

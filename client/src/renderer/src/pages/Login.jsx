@@ -24,12 +24,12 @@ export default function Login() {
     if (isNewSignup) {
       return <Navigate to="/welcome" replace />;
     } else {
-      return <Navigate to="/search" replace />;
+      return <Navigate to="/welcome" replace />;
     }
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-cyan-50 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60 flex items-center justify-center p-6">
       <CustomAuth />
     </div>
   );
