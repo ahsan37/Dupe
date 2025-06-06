@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { useDupe } from '../hooks/useDupe'
 import { FiShare2 } from 'react-icons/fi'
 import AnimatedCard from '../components/AnimatedCard'
 import { useState } from 'react'
@@ -9,39 +8,35 @@ import { gsap } from 'gsap'
 export default function Welcome() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { dupe } = useDupe()
   const [isTransitioning, setIsTransitioning] = useState(false)
 
   // Extract first name for display
   const getFirstName = () => {
-    // First try to get display name from user metadata (entered during signup)
     if (user?.user_metadata?.display_name) {
       const displayName = user.user_metadata.display_name.trim()
       if (displayName) {
-        // Split by space and take the first part
         const firstName = displayName.split(' ')[0]
         return firstName || 'User'
       }
     }
-    
+
     // Fallback to email username if no display name
     if (user?.email) {
       return user.email.split('@')[0] || 'User'
     }
-    
+
     return 'User'
   }
 
   const handleGetStarted = () => {
     if (isTransitioning) return
-    
     setIsTransitioning(true)
-    
+
     // Create smooth exit animation
     const tl = gsap.timeline({
       onComplete: () => navigate('/search')
     })
-    
+
     // Fade out the entire container with a smooth scale
     tl.to('.welcome-container', {
       duration: 0.6,
@@ -66,17 +61,21 @@ export default function Welcome() {
             <div className="max-w-sm pt-8">
               {/* Welcome heading positioned higher */}
               <h1 className="text-4xl font-semibold text-stone-900 mb-8 leading-tight">
-                Welcome to<br />
+                Welcome to
+                <br />
                 Dupe, {getFirstName()}.
               </h1>
-              
+
               {/* More spacing between paragraphs */}
               <p className="text-stone-600 text-lg mb-6 leading-relaxed">
-              For the first time ever, your expertise is accessible even when you're not around. Your Dupe answers questions and handles tasks, freeing you to focus on the work that matters most.
+                For the first time ever, your expertise is accessible even when you&apos;re not
+                around. Your Dupe answers questions and handles tasks, freeing you to focus on the
+                work that matters most.
               </p>
-              
+
               <p className="text-stone-600 text-lg mb-12 leading-relaxed">
-              Check out your personalized Dupe card on the right and to start sharing your knowledge with the world.
+                Check out your personalized Dupe card on the right and to start sharing your
+                knowledge with the world.
               </p>
             </div>
 
@@ -112,4 +111,4 @@ export default function Welcome() {
       </div>
     </div>
   )
-} 
+}

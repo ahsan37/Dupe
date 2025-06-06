@@ -298,28 +298,28 @@ class ConnectionsAPI {
    * @returns {Object} Formatted connection
    */
   formatConnection(connection) {
-    // Use the backend's calculated isRequester value (more reliable)
-    const isRequester = connection.isRequester
+    // Handle both old camelCase and new snake_case field names
+    const isRequester = connection.isRequester ?? connection.is_requester
+    const connectionId = connection.connection_id ?? connection.id
 
     const formatted = {
-      id: connection.id,
+      id: connectionId,
       status: connection.status,
       created_at: connection.created_at,
       updated_at: connection.updated_at,
       isRequester,
-      // Other user info (the person they're connected to)
+      // The new RPC function always returns the "target" user (the other person)
+      // so we don't need to conditionally pick between requester/target
       otherUser: {
-        id: isRequester ? connection.target_user_id : connection.requester_user_id,
-        email: isRequester ? connection.target_email : connection.requester_email,
-        display_name: isRequester
-          ? connection.target_display_name
-          : connection.requester_display_name
+        id: connection.target_user_id,
+        email: connection.target_email,
+        display_name: connection.target_display_name
       }
     }
 
     // Debug logging
-    console.log(`🔍 Frontend formatConnection for ${connection.id}:`, {
-      backendIsRequester: connection.isRequester,
+    console.log(`🔍 Frontend formatConnection for ${connectionId}:`, {
+      backendIsRequester: connection.isRequester ?? connection.is_requester,
       formattedIsRequester: isRequester,
       status: connection.status,
       otherUserEmail: formatted.otherUser.email

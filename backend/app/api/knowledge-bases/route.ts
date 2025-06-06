@@ -2,11 +2,29 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 
+// Type definitions for knowledge base data
+interface AccessibleKBData {
+    id: string;
+    name: string;
+    visibility: string;
+    created_at: string;
+    graphlit_collection_id: string | null;
+    dupe_id: string;
+    document_count: number;
+    is_own: boolean;
+    is_connected: boolean;
+    access_type: 'owner' | 'connections' | 'shared';
+    owner_dupe_id?: string;
+    owner_user_id?: string;
+    owner_display_name?: string;
+    permission?: string;
+}
+
 export async function OPTIONS() {
     return handleOptionsRequest();
 }
 
-// GET /api/knowledge-bases - List user's knowledge bases
+// GET /api/knowledge-bases - List user's knowledge bases + connected users' accessible KBs
 export async function GET(req: NextRequest) {
     try {
         const authToken = extractAuthToken(req);
@@ -17,19 +35,22 @@ export async function GET(req: NextRequest) {
             );
         }
 
-        const { supabaseClient } = await authenticateUserAndGetClient(authToken);
+        const { supabaseClient, user } = await authenticateUserAndGetClient(authToken);
 
+        if (!user) {
+            return NextResponse.json(
+                { error: 'User not authenticated' },
+                { status: 401, headers: corsHeaders }
+            );
+        }
+
+        console.log(`Fetching knowledge bases for user: ${user.id}`);
+
+        // Use RPC function to get all accessible knowledge bases in a single query
         const { data: knowledgeBases, error } = await supabaseClient
-            .from('knowledge_bases')
-            .select(`
-                id,
-                name,
-                visibility,
-                created_at,
-                graphlit_collection_id,
-                dupe_id
-            `)
-            .order('created_at', { ascending: false });
+            .rpc('get_user_accessible_knowledge_bases', { 
+                p_user_id: user.id 
+            });
 
         if (error) {
             console.error('Error fetching knowledge bases:', error);
@@ -39,7 +60,27 @@ export async function GET(req: NextRequest) {
             );
         }
 
-        return NextResponse.json({ knowledge_bases: knowledgeBases }, { headers: corsHeaders });
+        // Transform to match existing frontend expectations
+        const transformedKBs = (knowledgeBases as AccessibleKBData[] || []).map((kb: AccessibleKBData) => ({
+            ...kb,
+            documentCount: kb.document_count,
+            document_count: undefined // Remove snake_case version
+        }));
+
+        // Calculate stats for response
+        const ownCount = transformedKBs.filter(kb => kb.is_own).length;
+        const connectedCount = transformedKBs.filter(kb => kb.is_connected).length;
+
+        console.log(`Returning ${ownCount} own KBs and ${connectedCount} connected/shared KBs`);
+
+        return NextResponse.json({ 
+            knowledge_bases: transformedKBs,
+            stats: {
+                own_count: ownCount,
+                connected_count: connectedCount,
+                total_count: transformedKBs.length
+            }
+        }, { headers: corsHeaders });
 
     } catch (error: unknown) {
         console.error('Error in knowledge-bases GET:', error);

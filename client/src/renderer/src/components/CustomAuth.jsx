@@ -153,18 +153,15 @@ export default function CustomAuth() {
 
     try {
       if (isSignUp) {
-        // Set flag to indicate this is a new signup
-        localStorage.setItem('dupe_new_signup', 'true')
-
         // Sign up with display name in metadata
         const { data, error } = await supabase.auth.signUp({
           email: formData.email.trim(),
           password: formData.password,
           options: {
-            emailRedirectTo: undefined, // Disable email confirmation redirect
+            emailRedirectTo: undefined,
             data: {
               display_name: formData.displayName.trim(),
-              avatar_url: '', // You can set this later via updateUser
+              avatar_url: '',
               preferences: {
                 theme: 'light',
                 notifications: true
@@ -174,6 +171,8 @@ export default function CustomAuth() {
         })
 
         if (error) throw error
+
+        localStorage.setItem('dupe_new_signup', 'true')
 
         // With email confirmation disabled, user should be immediately signed in
         if (data.user && data.session) {

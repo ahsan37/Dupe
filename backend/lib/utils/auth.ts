@@ -11,6 +11,15 @@ export interface AuthenticatedRequest {
  * Supports both user JWT tokens and service role keys (for testing)
  */
 export async function authenticateUserAndGetClient(authToken: string): Promise<AuthenticatedRequest> {
+    console.log('🔍 Backend auth debug:', {
+        tokenLength: authToken.length,
+        tokenPreview: authToken.substring(0, 30) + '...',
+        hasBearer: authToken.startsWith('Bearer '),
+        envUrl: process.env.SUPABASE_URL?.substring(0, 30) + '...',
+        hasAnonKey: !!process.env.SUPABASE_ANON_KEY,
+        hasServiceKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY
+    })
+
     // Check if this is a service role key (for testing)
     if (isServiceRoleKey(authToken)) {
         console.log('Using service role key for admin access');
@@ -20,7 +29,16 @@ export async function authenticateUserAndGetClient(authToken: string): Promise<A
 
     // Regular user authentication
     const supabaseClient = createSupabaseClient(authToken);
+    console.log('📞 Calling supabase.auth.getUser()...')
     const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+
+    console.log('👤 Auth result:', {
+        hasUser: !!user,
+        userId: user?.id,
+        userEmail: user?.email,
+        errorMessage: userError?.message,
+        errorCode: userError?.code
+    })
 
     if (userError || !user) {
         console.error('User not authenticated:', userError);
@@ -36,20 +54,16 @@ function isServiceRoleKey(authToken: string): boolean {
     // Extract the actual token from "Bearer <token>"
     const token = authToken.startsWith('Bearer ') ? authToken.slice(7) : authToken;
     
-    // Service role keys are longer and have different structure than user JWTs
+    // Only check for exact match with the service role key
+    // Don't rely on length as user JWTs can be long too
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     
     if (serviceRoleKey && token === serviceRoleKey) {
+        console.log('✅ Exact service role key match found');
         return true;
     }
     
-    // Additional check: service role keys are typically much longer than user JWTs
-    // User JWTs are usually 200-400 chars, service role keys are 500+ chars
-    if (token.length > 500 && token.startsWith('eyJ')) {
-        console.log('Detected potential service role key based on length and format');
-        return true;
-    }
-    
+    console.log('🔑 User JWT token detected (not service role)');
     return false;
 }
 

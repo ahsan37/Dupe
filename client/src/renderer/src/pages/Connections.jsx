@@ -186,7 +186,10 @@ export default function Connections() {
             </button>
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-stone-800 hover:bg-stone-900 text-white rounded-2xl transition-colors text-sm font-medium"
+              className="flex items-center gap-2 px-4 py-2 text-white rounded-2xl transition-colors text-sm font-medium"
+              style={{ backgroundColor: '#62add1' }}
+              onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
+              onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
             >
               <FiPlus size={14} />
               Add Connection
@@ -236,9 +239,9 @@ export default function Connections() {
         </div>
 
         {/* Connections List */}
-        <div className="space-y-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3">
           {getCurrentTabConnections().length === 0 ? (
-            <div className="text-center py-16">
+            <div className="col-span-full text-center py-16">
               <div className="w-16 h-16 bg-stone-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <FiUsers className="w-8 h-8 text-stone-400" />
               </div>
@@ -255,7 +258,10 @@ export default function Connections() {
               {activeTab === 'accepted' && (
                 <button
                   onClick={() => setShowAddModal(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-stone-800 text-white rounded-2xl hover:bg-stone-900 transition-colors text-sm font-medium"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-white rounded-2xl transition-colors text-sm font-medium"
+                  style={{ backgroundColor: '#62add1' }}
+                  onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
+                  onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
                 >
                   <FiPlus size={14} />
                   Add Your First Connection
@@ -266,94 +272,106 @@ export default function Connections() {
             getCurrentTabConnections().map((connection) => (
               <div
                 key={connection.id}
-                className="bg-white/60 rounded-2xl border border-stone-200/50 p-6 hover:bg-white/80 transition-all duration-200"
+                className="bg-white/80 backdrop-blur-sm rounded-xl border border-stone-200/60 p-3 hover:bg-white hover:shadow-md hover:border-stone-300/60 transition-all duration-200 aspect-square flex flex-col justify-between relative group"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-stone-800 rounded-full flex items-center justify-center">
-                      <span className="text-white font-medium">
-                        {connection.otherUser.display_name?.charAt(0)?.toUpperCase() ||
-                          connection.otherUser.email?.charAt(0)?.toUpperCase() ||
-                          '?'}
-                      </span>
-                    </div>
-                    <div>
-                      <h3 className="font-medium text-stone-900">
-                        {connection.otherUser.display_name || connection.otherUser.email || 'Unknown User'}
-                      </h3>
-                      <p className="text-sm text-stone-600">{connection.otherUser.email || 'No email'}</p>
-                      <p className="text-xs text-stone-500">
-                        {connection.isRequester ? 'Sent' : 'Received'} on{' '}
-                        {formatDate(connection.created_at)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    {/* Status Badge */}
+                {/* Status Badge - Top Right (only show for pending/rejected) */}
+                {activeTab !== 'accepted' && (
+                  <div className="absolute top-2 right-2">
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(
+                      className={`px-1.5 py-0.5 rounded-md text-xs font-medium ${getStatusColor(
                         connection.status,
                         connection.isRequester
                       )}`}
                     >
                       {getStatusDisplayText(connection.status, connection.isRequester)}
                     </span>
+                  </div>
+                )}
 
-                    {/* Action Buttons */}
-                    {activeTab === 'pending' && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => handleAcceptConnection(connection.id)}
-                          disabled={isUpdatingStatus}
-                          className="p-2 bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors disabled:opacity-50"
-                          title="Accept connection"
-                        >
-                          <FiCheck size={16} />
-                        </button>
-                        <button
-                          onClick={() => handleRejectConnection(connection.id)}
-                          disabled={isUpdatingStatus}
-                          className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg transition-colors disabled:opacity-50"
-                          title="Reject connection"
-                        >
-                          <FiX size={16} />
-                        </button>
-                      </div>
-                    )}
+                {/* User Info - Center */}
+                <div className="flex flex-col items-center justify-center flex-1 pt-4">
+                  <div className="w-10 h-10 bg-gradient-to-br from-stone-700 to-stone-900 rounded-xl flex items-center justify-center mb-2 shadow-sm">
+                    <span className="text-white font-semibold text-sm">
+                      {connection.otherUser.display_name?.charAt(0)?.toUpperCase() ||
+                        connection.otherUser.email?.charAt(0)?.toUpperCase() ||
+                        '?'}
+                    </span>
+                  </div>
+                  <h3 className="font-medium text-stone-900 text-center text-xs leading-tight mb-1 line-clamp-2 px-1">
+                    {connection.otherUser.display_name ||
+                      connection.otherUser.email?.split('@')[0] ||
+                      'Unknown User'}
+                  </h3>
+                  <p className="text-xs text-stone-500 text-center truncate w-full px-1 opacity-75">
+                    {connection.otherUser.email || 'No email'}
+                  </p>
+                </div>
 
-                    {activeTab === 'accepted' && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => openShareModal(connection)}
-                          disabled={isSharing || knowledgeBases.length === 0}
-                          className="p-2 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg transition-colors disabled:opacity-50"
-                          title="Share knowledge base"
-                        >
-                          <FiShare2 size={16} />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteConnection(connection.id)}
-                          disabled={isDeleting}
-                          className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg transition-colors disabled:opacity-50"
-                          title="Remove connection"
-                        >
-                          <FiX size={16} />
-                        </button>
-                      </div>
-                    )}
+                {/* Action Buttons - Bottom */}
+                <div className="flex items-center justify-center gap-1 pt-1">
+                  {activeTab === 'pending' && (
+                    <>
+                      <button
+                        onClick={() => handleAcceptConnection(connection.id)}
+                        disabled={isUpdatingStatus}
+                        className="flex-1 py-1.5 bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors disabled:opacity-50 text-xs font-medium flex items-center justify-center gap-1"
+                        title="Accept"
+                      >
+                        <FiCheck size={12} />
+                        <span className="hidden sm:inline">Accept</span>
+                      </button>
+                      <button
+                        onClick={() => handleRejectConnection(connection.id)}
+                        disabled={isUpdatingStatus}
+                        className="p-1.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg transition-colors disabled:opacity-50"
+                        title="Reject"
+                      >
+                        <FiX size={12} />
+                      </button>
+                    </>
+                  )}
 
-                    {activeTab === 'sent' && (
+                  {activeTab === 'accepted' && (
+                    <>
+                      <button
+                        onClick={() => openShareModal(connection)}
+                        disabled={isSharing || knowledgeBases.length === 0}
+                        className="flex-1 py-1.5 px-2 text-white rounded-lg transition-colors disabled:opacity-50 text-xs font-medium flex items-center justify-center gap-1"
+                        style={{ backgroundColor: '#62add1' }}
+                        onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
+                        onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
+                        title="Share space"
+                      >
+                        <FiShare2 size={12} />
+                        <span>Share space</span>
+                      </button>
                       <button
                         onClick={() => handleDeleteConnection(connection.id)}
                         disabled={isDeleting}
-                        className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg transition-colors disabled:opacity-50"
-                        title="Cancel request"
+                        className="p-1.5 bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-lg transition-colors disabled:opacity-50"
+                        title="Remove connection"
                       >
-                        <FiX size={16} />
+                        <FiX size={12} />
                       </button>
-                    )}
-                  </div>
+                    </>
+                  )}
+
+                  {activeTab === 'sent' && (
+                    <button
+                      onClick={() => handleDeleteConnection(connection.id)}
+                      disabled={isDeleting}
+                      className="flex-1 py-1.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg transition-colors disabled:opacity-50 text-xs font-medium flex items-center justify-center gap-1"
+                      title="Cancel request"
+                    >
+                      <FiX size={12} />
+                      <span className="hidden sm:inline">Cancel</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Date stamp - Small and subtle */}
+                <div className="absolute bottom-1 left-2 text-xs text-stone-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                  {formatDate(connection.created_at)}
                 </div>
               </div>
             ))
@@ -390,7 +408,10 @@ export default function Connections() {
                   <button
                     type="submit"
                     disabled={isSendingRequest || !newConnectionEmail.trim()}
-                    className="flex-1 px-4 py-3 bg-stone-800 hover:bg-stone-900 text-white rounded-xl transition-colors text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="flex-1 px-4 py-3 text-white rounded-xl transition-colors text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-2"
+                    style={{ backgroundColor: '#62add1' }}
+                    onMouseEnter={(e) => !isSendingRequest && newConnectionEmail.trim() && (e.target.style.backgroundColor = '#4a8fb8')}
+                    onMouseLeave={(e) => !isSendingRequest && newConnectionEmail.trim() && (e.target.style.backgroundColor = '#62add1')}
                   >
                     {isSendingRequest ? (
                       <>
@@ -414,7 +435,9 @@ export default function Connections() {
               <h2 className="text-xl font-medium text-stone-900 mb-4">Share Knowledge Base</h2>
               <p className="text-sm text-stone-600 mb-4">
                 Share with{' '}
-                {selectedConnection.otherUser.display_name || selectedConnection.otherUser.email || 'Unknown User'}
+                {selectedConnection.otherUser.display_name ||
+                  selectedConnection.otherUser.email ||
+                  'Unknown User'}
               </p>
               <form onSubmit={handleShareKB} className="space-y-4">
                 <div>

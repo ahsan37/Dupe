@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../supabaseClient'
 import { useAuth } from './useAuth'
 
@@ -7,30 +7,29 @@ export function useDupe() {
   const [dupe, setDupe] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [mutationError, setMutationError] = useState(null)
 
-  const fetchDupe = async () => {
+  const fetchDupe = useCallback(async () => {
     if (!user) {
-      setDupe(null)
       setLoading(false)
       return
     }
 
-    try {
-      setLoading(true)
-      setError(null)
+    setLoading(true)
+    setError(null)
 
-      const { data, error } = await supabase
+    try {
+      const { data, error: fetchError } = await supabase
         .from('dupes')
         .select('*')
         .eq('user_id', user.id)
         .single()
 
-      if (error) {
-        if (error.code === 'PGRST116') {
-          // No dupe found - this shouldn't happen with auto-creation, but handle gracefully
+      if (fetchError) {
+        if (fetchError.code === 'PGRST116') {
           setDupe(null)
         } else {
-          throw error
+          throw fetchError
         }
       } else {
         setDupe(data)
@@ -41,31 +40,32 @@ export function useDupe() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [user])
 
   useEffect(() => {
     fetchDupe()
-  }, [user])
+  }, [fetchDupe])
 
   const updateDupe = async (updates) => {
     if (!dupe) return
 
     try {
-      setError(null)
+      setMutationError(null)
 
-      const { data, error } = await supabase.rpc('update_dupe', {
+      const { data, error: updateError } = await supabase.rpc('update_dupe', {
         p_dupe_id: dupe.id,
         p_display_name: updates.display_name,
         p_avatar_url: updates.avatar_url
       })
 
-      if (error) throw error
+      if (updateError) throw updateError
 
-      setDupe(data)
+      // Refetch after update
+      await fetchDupe()
       return data
     } catch (err) {
       console.error('Error updating dupe:', err)
-      setError(err.message)
+      setMutationError(err.message)
       throw err
     }
   }
@@ -74,25 +74,21 @@ export function useDupe() {
     if (!dupe) throw new Error('No dupe found')
 
     try {
-      setError(null)
+      setMutationError(null)
 
       if (!file) throw new Error('No file provided')
 
-      // Validate file type
       if (!file.type.startsWith('image/')) {
         throw new Error('Please select an image file')
       }
 
-      // Validate file size (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
         throw new Error('File size must be less than 5MB')
       }
 
-      // Create unique filename organized by user ID
       const fileExt = file.name.split('.').pop()
       const fileName = `${user.id}/avatar-${Date.now()}.${fileExt}`
 
-      // Upload to your existing storage bucket
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('user-profile-photo')
         .upload(fileName, file, {
@@ -102,20 +98,18 @@ export function useDupe() {
 
       if (uploadError) throw uploadError
 
-      // Get public URL
       const { data: urlData } = supabase.storage
         .from('user-profile-photo')
         .getPublicUrl(uploadData.path)
 
       const avatarUrl = urlData.publicUrl
 
-      // Update dupe with new avatar URL
       await updateDupe({ avatar_url: avatarUrl })
 
       return avatarUrl
     } catch (err) {
       console.error('Error uploading avatar:', err)
-      setError(err.message)
+      setMutationError(err.message)
       throw err
     }
   }
@@ -124,24 +118,18 @@ export function useDupe() {
     if (!dupe) throw new Error('No dupe found')
 
     try {
-      setError(null)
+      setMutationError(null)
 
       if (dupe.avatar_url) {
-        // Extract filename from URL - handle both old and new format
         const url = new URL(dupe.avatar_url)
         const pathParts = url.pathname.split('/')
-        // For new format: /storage/v1/object/public/user-profile-photo/USER_ID/avatar-timestamp.ext
-        // For old format: /storage/v1/object/public/user-profile-photo/avatar-USER_ID-timestamp.ext
         let fileName
         if (pathParts.includes(user.id)) {
-          // New format - get the last two parts (user_id/filename)
           fileName = `${user.id}/${pathParts[pathParts.length - 1]}`
         } else {
-          // Old format - just the filename
           fileName = pathParts[pathParts.length - 1]
         }
 
-        // Delete from storage
         const { error: deleteError } = await supabase.storage
           .from('user-profile-photo')
           .remove([fileName])
@@ -151,11 +139,10 @@ export function useDupe() {
         }
       }
 
-      // Update dupe to remove avatar URL
       await updateDupe({ avatar_url: null })
     } catch (err) {
       console.error('Error deleting avatar:', err)
-      setError(err.message)
+      setMutationError(err.message)
       throw err
     }
   }
@@ -163,7 +150,7 @@ export function useDupe() {
   return {
     dupe,
     loading,
-    error,
+    error: error || mutationError,
     updateDupe,
     uploadAvatar,
     deleteAvatar,
