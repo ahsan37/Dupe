@@ -72,6 +72,26 @@ export default function Ask() {
 
     try {
       console.log(`Asking question: "${currentQuery}" to KBs:`, selectedKBs)
+      
+      // Debug: Log the selected KBs with their details
+      const selectedKBDetails = selectedKBs.map(kbId => {
+        const kb = knowledgeBases.find(k => k.id === kbId)
+        return {
+          id: kbId,
+          name: kb?.name,
+          is_own: kb?.is_own,
+          access_type: kb?.access_type,
+          visibility: kb?.visibility
+        }
+      })
+      console.log('Selected KB details:', selectedKBDetails)
+      console.log('All available KBs:', knowledgeBases.map(kb => ({
+        id: kb.id,
+        name: kb.name,
+        is_own: kb.is_own,
+        access_type: kb.access_type,
+        visibility: kb.visibility
+      })))
 
       // Call the real API
       const response = await dupeResponseAPI.getDupeResponse(selectedKBs, currentQuery)

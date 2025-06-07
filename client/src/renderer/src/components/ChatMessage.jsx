@@ -72,14 +72,46 @@ export default function ChatMessage({ message, onHoverCitation, availableKBs, se
   const AssistantAvatar = ({ size = 32 }) => {
     const respondingKB = availableKBs.find((kb) => selectedKBs.includes(kb.id)) || availableKBs[0]
 
+    // Get avatar URL and display name from the responding KB
+    const getAvatarInfo = () => {
+      if (!respondingKB) return { avatarUrl: null, displayName: 'AI' }
+
+      // For own KBs, use the current user's avatar
+      if (respondingKB.is_own) {
+        return {
+          avatarUrl: respondingKB.owner_avatar_url || null,
+          displayName: respondingKB.owner_display_name || respondingKB.owner || 'You'
+        }
+      }
+
+      // For shared KBs, use the owner's avatar
+      return {
+        avatarUrl: respondingKB.owner_avatar_url || null,
+        displayName: respondingKB.owner_display_name || respondingKB.owner || 'AI'
+      }
+    }
+
+    const { avatarUrl, displayName } = getAvatarInfo()
+
     return (
       <div
-        className={`rounded-full overflow-hidden bg-gradient-to-br from-stone-600 to-stone-700 flex items-center justify-center flex-shrink-0 shadow-md`}
-        style={{ width: size, height: size }}
+        className={`rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 shadow-md border-2`}
+        style={{
+          width: size,
+          height: size,
+          background: avatarUrl
+            ? 'transparent'
+            : 'linear-gradient(to bottom right, #62add1, #4a8fb8)',
+          borderColor: '#62add1'
+        }}
       >
-        <span className="text-white text-sm font-bold">
-          {respondingKB?.name?.charAt(0).toUpperCase() || 'AI'}
-        </span>
+        {avatarUrl ? (
+          <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
+        ) : (
+          <span className="text-white text-sm font-bold">
+            {respondingKB?.name?.charAt(0).toUpperCase() || 'AI'}
+          </span>
+        )}
       </div>
     )
   }
@@ -94,7 +126,10 @@ export default function ChatMessage({ message, onHoverCitation, availableKBs, se
     return (
       <div className="flex justify-end items-end gap-2 mb-4">
         <div className="flex flex-col items-end max-w-[70%]">
-          <div className="text-white rounded-2xl rounded-br-md px-4 py-3 shadow-sm" style={{ backgroundColor: '#62add1' }}>
+          <div
+            className="text-white rounded-2xl rounded-br-md px-4 py-3 shadow-sm"
+            style={{ backgroundColor: '#62add1' }}
+          >
             <p className="text-sm leading-relaxed">{content}</p>
           </div>
           <span className="text-xs text-stone-500 mt-1 px-1">{formatTime(timestamp)}</span>
@@ -125,13 +160,26 @@ export default function ChatMessage({ message, onHoverCitation, availableKBs, se
   if (type === 'assistant') {
     const respondingKB = availableKBs.find((kb) => selectedKBs.includes(kb.id)) || availableKBs[0]
 
+    // Get dupe name for display
+    const getDupeName = () => {
+      if (!respondingKB) return 'Assistant'
+      
+      // For own KBs, show "You"
+      if (respondingKB.is_own) {
+        return respondingKB.owner_display_name || 'You'
+      }
+      
+      // For shared KBs, show the owner's name
+      return respondingKB.owner_display_name || respondingKB.owner || 'Assistant'
+    }
+
     return (
       <div className="flex justify-start items-end gap-2 mb-4">
         <AssistantAvatar size={32} />
         <div className="flex flex-col items-start max-w-[75%]">
-          {/* KB info - subtle header */}
+          {/* Dupe name - subtle header */}
           <div className="text-xs text-stone-500 mb-1 px-1">
-            {respondingKB?.name || 'Assistant'}
+            {getDupeName()}
           </div>
 
           <div className="bg-white/90 backdrop-blur border border-stone-200/60 rounded-2xl rounded-bl-md shadow-sm">
@@ -143,7 +191,10 @@ export default function ChatMessage({ message, onHoverCitation, availableKBs, se
               {/* Citations indicator */}
               {citations && citations.length > 0 && (
                 <div className="flex items-center gap-2 mt-3 pt-2 border-t border-stone-200/50">
-                  <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#62add1' }}></div>
+                  <div
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: '#62add1' }}
+                  ></div>
                   <span className="text-xs text-stone-500">
                     {citations.length} source{citations.length !== 1 ? 's' : ''}
                   </span>

@@ -40,6 +40,11 @@ interface SharedKnowledgeBaseAccess {
         name: string;
         graphlit_collection_id: string | null;
         dupe_id: string;
+    } | {
+        id: string;
+        name: string;
+        graphlit_collection_id: string | null;
+        dupe_id: string;
     }[];
 }
 
@@ -343,6 +348,8 @@ export async function getAccessibleKnowledgeBases(
         throw new Error('User not authenticated');
     }
 
+    console.log(`🔍 [DEBUG] getAccessibleKnowledgeBases called for user ${user.id} with KB IDs:`, kb_ids);
+
     // Get knowledge bases the user owns
     const { data: ownedKbs, error: ownedError } = await supabaseClient
         .from('knowledge_bases')
@@ -356,11 +363,15 @@ export async function getAccessibleKnowledgeBases(
         .in('id', kb_ids)
         .eq('dupes.user_id', user.id);
 
+    console.log(`🔍 [DEBUG] Owned KBs query result:`, { ownedKbs: ownedKbs?.map(kb => kb.id), error: ownedError });
+
     if (ownedError) {
         console.error('Error fetching owned knowledge bases:', ownedError);
     }
 
     // Get knowledge bases shared with the user
+    console.log(`🔍 [DEBUG] Querying shared KBs for user ${user.id} in KB IDs:`, kb_ids);
+    
     const { data: sharedKbs, error: sharedError } = await supabaseClient
         .from('knowledge_base_access')
         .select(`
@@ -373,7 +384,14 @@ export async function getAccessibleKnowledgeBases(
             )
         `)
         .in('kb_id', kb_ids)
-        .or(`grantee_user_id.eq.${user.id},grantee_email.eq.${user.email}`);
+        .eq('grantee_user_id', user.id);
+
+    console.log(`🔍 [DEBUG] Shared KBs query result:`, { 
+        sharedKbs: sharedKbs?.map(kb => ({ kb_id: kb.kb_id, name: kb.knowledge_bases?.[0]?.name })), 
+        error: sharedError,
+        query: `grantee_user_id = ${user.id}, kb_ids IN [${kb_ids.join(', ')}]`,
+        rawSharedKbs: sharedKbs
+    });
 
     if (sharedError) {
         console.error('Error fetching shared knowledge bases:', sharedError);
@@ -398,12 +416,26 @@ export async function getAccessibleKnowledgeBases(
 
     // Add shared KBs (avoid duplicates)
     if (sharedKbs) {
+        console.log(`🔍 [DEBUG] Processing ${sharedKbs.length} shared KB records`);
         for (const sharedAccess of sharedKbs) {
-            const kbArray = (sharedAccess as SharedKnowledgeBaseAccess).knowledge_bases;
-            const kb = kbArray?.[0]; // Get first element since it's a nested query result
+            console.log(`🔍 [DEBUG] Processing shared access:`, sharedAccess);
+            
+            // Handle both cases: knowledge_bases as object or array
+            const kbData = (sharedAccess as SharedKnowledgeBaseAccess).knowledge_bases;
+            console.log(`🔍 [DEBUG] KB data from shared access:`, kbData);
+            
+            // If it's an array, get the first element; if it's an object, use it directly
+            const kb = Array.isArray(kbData) ? kbData[0] : kbData;
+            console.log(`🔍 [DEBUG] Extracted KB:`, kb);
+            
             if (kb && !accessibleIds.has(kb.id)) {
+                console.log(`🔍 [DEBUG] Adding shared KB to accessible:`, kb.id);
                 accessible.push(kb as KnowledgeBaseData);
                 accessibleIds.add(kb.id);
+            } else if (kb) {
+                console.log(`🔍 [DEBUG] KB already in accessible list:`, kb.id);
+            } else {
+                console.log(`🔍 [DEBUG] KB is null/undefined, skipping`);
             }
         }
     }

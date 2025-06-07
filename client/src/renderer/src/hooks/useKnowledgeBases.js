@@ -21,7 +21,7 @@ export function useKnowledgeBases() {
     setError(null)
     try {
       const result = await knowledgeBasesAPI.getKnowledgeBases()
-      console.log(`Fetched ${result.length} total knowledge bases (own + connected)`)
+      // console.log(`Fetched ${result.length} total knowledge bases (own + connected)`)
       setKnowledgeBases(result)
     } catch (err) {
       setError(err.message)
@@ -108,13 +108,13 @@ export function useKnowledgeBases() {
   const canEditKB = (kb) => kb.is_own || (kb.access_type === 'shared' && kb.permission === 'write')
   const canDeleteKB = (kb) => kb.is_own
 
-  console.log(`📚 Knowledge Bases Summary:`, {
-    total: knowledgeBases.length,
-    own: getMyKBs().length,
-    connected: getConnectedKBs().length,
-    public: getPublicKBs().length,
-    shared: getSharedKBs().length
-  })
+  // console.log(`📚 Knowledge Bases Summary:`, {
+  //   total: knowledgeBases.length,
+  //   own: getMyKBs().length,
+  //   connected: getConnectedKBs().length,
+  //   public: getPublicKBs().length,
+  //   shared: getSharedKBs().length
+  // })
 
   return {
     knowledgeBases,

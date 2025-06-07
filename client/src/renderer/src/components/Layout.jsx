@@ -1,7 +1,7 @@
 import { useAuth } from '../hooks/useAuth'
 import { useDupe } from '../hooks/useDupe'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { FiMessageCircle, FiDatabase, FiUsers, FiLogOut } from 'react-icons/fi'
+import { FiMessageCircle, FiUsers, FiLogOut, FiBox } from 'react-icons/fi'
 import PropTypes from 'prop-types'
 import { supabase } from '../supabaseClient'
 
@@ -19,9 +19,9 @@ export default function Layout({ children }) {
       current: location.pathname === '/ask'
     },
     {
-      name: 'Manage KBs',
+      name: 'Spaces',
       href: '/kbmanager',
-      icon: FiDatabase,
+      icon: FiBox,
       current: location.pathname === '/kbmanager'
     },
     {

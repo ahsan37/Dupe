@@ -57,8 +57,18 @@ export async function POST(req: NextRequest) {
 
         // Check user access to knowledge bases
         const { accessible, inaccessible } = await getAccessibleKnowledgeBases(kb_ids, supabaseClient);
+        
+        console.log(`🔍 [DEBUG] getAccessibleKnowledgeBases results:`, {
+            accessible: accessible.map(kb => ({ id: kb.id, name: kb.name })),
+            inaccessible,
+            kb_ids,
+            accessibleCount: accessible.length,
+            inaccessibleCount: inaccessible.length
+        });
+        
         const accessError = validateKnowledgeBaseAccess(accessible, inaccessible, kb_ids);
         if (accessError) {
+            console.log(`🔍 [DEBUG] Access validation failed:`, accessError);
             return NextResponse.json(accessError, { status: 403, headers: corsHeaders });
         }
         
@@ -142,8 +152,18 @@ function validateKnowledgeBaseAccess(
     inaccessible: string[], 
     kb_ids: string[]
 ): GetDupeResponseError | null {
+    console.log(`🔍 [DEBUG] validateKnowledgeBaseAccess called with:`, {
+        accessibleCount: accessible.length,
+        accessibleIds: accessible.map(kb => kb.id),
+        inaccessibleCount: inaccessible.length,
+        inaccessibleIds: inaccessible,
+        totalRequested: kb_ids.length,
+        requestedIds: kb_ids
+    });
+
     // If no knowledge bases are accessible, return an error
     if (accessible.length === 0) {
+        console.log(`🔍 [DEBUG] No accessible KBs found - returning error`);
         return {
             success: false,
             error: 'No accessible knowledge bases found. You may not have permission to access the requested knowledge bases.',
@@ -154,6 +174,7 @@ function validateKnowledgeBaseAccess(
 
     // If any knowledge bases are inaccessible, treat as potential security issue
     if (inaccessible.length > 0) {
+        console.log(`🔍 [DEBUG] Some KBs are inaccessible - returning error`);
         return {
             success: false,
             error: `Access denied to knowledge bases with IDs: ${inaccessible.join(', ')}. This may indicate unauthorized access attempt.`,
@@ -162,6 +183,7 @@ function validateKnowledgeBaseAccess(
         };
     }
     
+    console.log(`🔍 [DEBUG] All KBs are accessible - validation passed`);
     return null;
 }
 

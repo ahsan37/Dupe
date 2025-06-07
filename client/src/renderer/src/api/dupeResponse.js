@@ -26,6 +26,14 @@ class DupeResponseAPI {
 
       const apiUrl = `${API_BASE_URL}/get-dupe-response`
       console.log(`Requesting Dupe response for ${kbIds.length} KBs with question: "${question}"`)
+      console.log('KB IDs being sent to backend:', kbIds)
+      console.log('User token preview:', session.access_token.substring(0, 20) + '...')
+
+      const requestBody = {
+        kb_ids: kbIds,
+        question: question
+      }
+      console.log('Complete request body:', requestBody)
 
       // Call backend API
       const response = await fetch(apiUrl, {
@@ -34,10 +42,7 @@ class DupeResponseAPI {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${session.access_token}`
         },
-        body: JSON.stringify({
-          kb_ids: kbIds,
-          question: question
-        })
+        body: JSON.stringify(requestBody)
       })
 
       console.log(`Response status from ${apiUrl}: ${response.status}`)

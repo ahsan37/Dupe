@@ -4,41 +4,27 @@ import { useNavigate } from 'react-router-dom'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import { useConnections } from '../hooks/useConnections'
 import { useDupe } from '../hooks/useDupe'
-import { knowledgeBasesAPI } from '../api'
 import {
   FiPlus,
-  FiEdit,
-  FiTrash2,
   FiShare2,
   FiLock,
   FiUsers,
   FiGlobe,
   FiFileText,
   FiX,
-  FiRefreshCw,
-  FiEye
+  FiRefreshCw
 } from 'react-icons/fi'
 
 export default function KBManager() {
   const navigate = useNavigate()
   const { dupe } = useDupe()
-  const {
-    knowledgeBases,
-    loading,
-    error,
-    deleteKnowledgeBase,
-    myKBs,
-    connectedKBs,
-    getAccessTypeDisplay,
-    canEditKB,
-    canDeleteKB,
-    refetch
-  } = useKnowledgeBases()
+  const { knowledgeBases, loading, error, myKBs, connectedKBs, getAccessTypeDisplay, refetch } =
+    useKnowledgeBases()
 
   const { shareableConnections, shareKnowledgeBase, isSharing } = useConnections()
 
   const [filter, setFilter] = useState('all')
-  const [deleteError, setDeleteError] = useState('')
+  const [deleteError] = useState('')
 
   // Share modal state
   const [showShareModal, setShowShareModal] = useState(false)
@@ -48,23 +34,7 @@ export default function KBManager() {
   const [sharePermission, setSharePermission] = useState('read')
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [sharingInfo, setSharingInfo] = useState(null)
-  const [loadingSharingInfo, setLoadingSharingInfo] = useState(false)
-
-  const handleDeleteKB = async (kbId) => {
-    if (
-      !confirm('Are you sure you want to delete this knowledge base? This action cannot be undone.')
-    ) {
-      return
-    }
-
-    try {
-      setDeleteError('')
-      await deleteKnowledgeBase(kbId)
-    } catch (err) {
-      console.error('Error deleting KB:', err)
-      setDeleteError(err.message || 'Failed to delete knowledge base')
-    }
-  }
+  const [loadingSharingInfo] = useState(false)
 
   const handleShareKB = (kb) => {
     if (shareableConnections.length === 0) {
@@ -76,22 +46,6 @@ export default function KBManager() {
     setSelectedConnection('')
     setSharePermission('read')
     setShowShareModal(true)
-  }
-
-  const handleViewSharing = async (kb) => {
-    setSelectedKB(kb)
-    setLoadingSharingInfo(true)
-    setShowSharingInfoModal(true)
-
-    try {
-      const info = await knowledgeBasesAPI.getKnowledgeBaseSharing(kb.id)
-      setSharingInfo(info)
-    } catch (err) {
-      console.error('Error fetching sharing info:', err)
-      setSharingInfo({ error: err.message })
-    } finally {
-      setLoadingSharingInfo(false)
-    }
   }
 
   const handleShareSubmit = async (e) => {
@@ -230,7 +184,7 @@ export default function KBManager() {
         <div className="flex bg-stone-100/60 rounded-2xl p-1 mb-6 w-fit">
           {[
             { id: 'all', label: 'All', icon: FiFileText, count: knowledgeBases.length },
-            { id: 'my-kbs', label: 'My KBs', icon: FiUsers, count: myKBs.length },
+            { id: 'my-kbs', label: 'My Spaces', icon: FiUsers, count: myKBs.length },
             { id: 'connected', label: 'Connected', icon: FiShare2, count: connectedKBs.length }
           ].map((tab) => {
             const Icon = tab.icon
@@ -372,84 +326,6 @@ export default function KBManager() {
                       </div>
                     </div>
                   </div>
-
-                  {/* Actions - only show for owned KBs or if user can edit */}
-                  {(kb.is_own || canEditKB(kb)) && (
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity ml-2">
-                      {kb.is_own && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleShareKB(kb)
-                          }}
-                          className="p-1.5 text-stone-400 rounded-lg transition-colors hover:bg-stone-100"
-                          onMouseEnter={(e) => {
-                            e.target.style.color = '#62add1'
-                          }}
-                          onMouseLeave={(e) => {
-                            e.target.style.color = '#a8a29e'
-                          }}
-                          title="Share"
-                        >
-                          <FiShare2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      {kb.is_own && kb.visibility === 'private' && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleViewSharing(kb)
-                          }}
-                          className="p-1.5 text-stone-400 rounded-lg transition-colors hover:bg-stone-100"
-                          onMouseEnter={(e) => {
-                            e.target.style.color = '#62add1'
-                          }}
-                          onMouseLeave={(e) => {
-                            e.target.style.color = '#a8a29e'
-                          }}
-                          title="View sharing"
-                        >
-                          <FiEye className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      {canEditKB(kb) && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            // TODO: Implement edit functionality
-                          }}
-                          className="p-1.5 text-stone-400 rounded-lg transition-colors hover:bg-stone-100"
-                          onMouseEnter={(e) => {
-                            e.target.style.color = '#62add1'
-                          }}
-                          onMouseLeave={(e) => {
-                            e.target.style.color = '#a8a29e'
-                          }}
-                          title="Edit"
-                        >
-                          <FiEdit className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                      {canDeleteKB(kb) && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleDeleteKB(kb.id)
-                          }}
-                          className="p-1.5 text-stone-400 rounded-lg transition-colors hover:bg-red-50"
-                          onMouseEnter={(e) => {
-                            e.target.style.color = '#dc2626'
-                          }}
-                          onMouseLeave={(e) => {
-                            e.target.style.color = '#a8a29e'
-                          }}
-                          title="Delete"
-                        >
-                          <FiTrash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  )}
                 </div>
 
                 {/* KB Description (if exists) */}

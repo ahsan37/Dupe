@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import { useKnowledgeItems } from '../hooks/useKnowledgeItems'
+import { useConnections } from '../hooks/useConnections'
+import { knowledgeBasesAPI } from '../api'
 import {
   FiArrowLeft,
   FiEdit2,
@@ -23,9 +25,19 @@ export default function ViewKB() {
   const navigate = useNavigate()
   const { knowledgeBases, deleteKnowledgeBase, loading: kbLoading } = useKnowledgeBases()
   const { knowledgeItems, loading: itemsLoading } = useKnowledgeItems(id)
+  const { shareableConnections, shareKnowledgeBase, isSharing } = useConnections()
   const [activeTab, setActiveTab] = useState('overview')
   const [selectedItem, setSelectedItem] = useState(null)
   const [showContentModal, setShowContentModal] = useState(false)
+  
+  // Share modal state
+  const [showShareModal, setShowShareModal] = useState(false)
+  const [selectedConnection, setSelectedConnection] = useState('')
+  const [sharePermission, setSharePermission] = useState('read')
+  
+  // Sharing info state
+  const [sharingInfo, setSharingInfo] = useState(null)
+  const [loadingSharingInfo, setLoadingSharingInfo] = useState(false)
 
   // Find the current KB from the list
   const kb = knowledgeBases.find(kb => kb.id === id)
@@ -46,6 +58,67 @@ export default function ViewKB() {
       // Could add error state here if needed
     }
   }
+
+  const handleShareKB = () => {
+    if (shareableConnections.length === 0) {
+      alert('You need to have accepted connections to share knowledge bases.')
+      return
+    }
+
+    setSelectedConnection('')
+    setSharePermission('read')
+    setShowShareModal(true)
+  }
+
+  const handleShareSubmit = async (e) => {
+    e.preventDefault()
+
+    if (!selectedConnection) {
+      return
+    }
+
+    try {
+      await shareKnowledgeBase({
+        kbId: id,
+        shareData: {
+          grantee_user_id: selectedConnection,
+          permission: sharePermission
+        }
+      })
+
+      setShowShareModal(false)
+      alert('Knowledge base shared successfully!')
+    } catch (err) {
+      console.error('Error sharing KB:', err)
+      alert('Failed to share knowledge base: ' + err.message)
+    }
+  }
+
+  const closeShareModal = () => {
+    setShowShareModal(false)
+  }
+
+  const fetchSharingInfo = async () => {
+    if (!kb || !kb.is_own) return
+    
+    setLoadingSharingInfo(true)
+    try {
+      const info = await knowledgeBasesAPI.getKnowledgeBaseSharing(kb.id)
+      setSharingInfo(info)
+    } catch (err) {
+      console.error('Error fetching sharing info:', err)
+      setSharingInfo({ error: err.message })
+    } finally {
+      setLoadingSharingInfo(false)
+    }
+  }
+
+  // Load sharing info when settings tab is active and KB is loaded
+  useEffect(() => {
+    if (activeTab === 'settings' && kb && kb.is_own && !sharingInfo) {
+      fetchSharingInfo()
+    }
+  }, [activeTab, kb])
 
   const handleViewContent = (item) => {
     setSelectedItem(item)
@@ -143,6 +216,7 @@ export default function ViewKB() {
                 <span>Edit</span>
               </button>
               <button
+                onClick={handleShareKB}
                 className="flex items-center space-x-2 px-3 py-2 text-stone-700 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
                 title="Share"
               >
@@ -511,7 +585,96 @@ export default function ViewKB() {
                 </div>
               </div>
 
-              {/* Future: Add more settings here */}
+              {/* Sharing Information - only show for owned KBs */}
+              {kb.is_own && (
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="block text-xs font-medium text-stone-700">
+                      Shared Access
+                    </label>
+                    <button
+                      onClick={fetchSharingInfo}
+                      disabled={loadingSharingInfo}
+                      className="text-xs text-stone-500 hover:text-stone-700 disabled:opacity-50"
+                    >
+                      {loadingSharingInfo ? 'Loading...' : 'Refresh'}
+                    </button>
+                  </div>
+                  <p className="text-xs text-stone-600 mb-3">
+                    Users who have been granted access to this knowledge base
+                  </p>
+                  
+                  {loadingSharingInfo ? (
+                    <div className="flex items-center justify-center py-6">
+                      <div
+                        className="animate-spin rounded-full h-4 w-4 border-b-2"
+                        style={{ borderBottomColor: '#62add1' }}
+                      ></div>
+                    </div>
+                  ) : sharingInfo && sharingInfo.error ? (
+                    <div className="p-3 bg-red-50 rounded-lg">
+                      <p className="text-xs text-red-700">{sharingInfo.error}</p>
+                    </div>
+                  ) : sharingInfo && sharingInfo.shared_with && sharingInfo.shared_with.length > 0 ? (
+                    <div className="space-y-2">
+                      {sharingInfo.shared_with.map((user, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center justify-between p-3 bg-stone-50 rounded-lg"
+                        >
+                          <div className="flex-1">
+                            <p className="font-medium text-stone-900 text-xs">
+                              {user.display_name || user.email}
+                            </p>
+                            {user.display_name && user.email && (
+                              <p className="text-xs text-stone-500">{user.email}</p>
+                            )}
+                            <p className="text-xs text-stone-500 mt-1">
+                              Shared {new Date(user.shared_at).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric'
+                              })}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`px-2 py-1 rounded text-xs font-medium ${
+                                user.permission === 'write'
+                                  ? 'bg-green-100 text-green-700'
+                                  : 'bg-blue-100 text-blue-700'
+                              }`}
+                            >
+                              {user.permission === 'write' ? 'Read & Write' : 'Read Only'}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : sharingInfo ? (
+                    <div className="text-center py-6">
+                      <div className="w-8 h-8 bg-stone-100 rounded-lg flex items-center justify-center mx-auto mb-2">
+                        <FiUsers className="w-4 h-4 text-stone-400" />
+                      </div>
+                      <p className="text-xs text-stone-500">
+                        This knowledge base hasn&apos;t been shared with anyone yet.
+                      </p>
+                      <button
+                        onClick={handleShareKB}
+                        className="mt-2 text-xs font-medium hover:underline"
+                        style={{ color: '#62add1' }}
+                      >
+                        Share Knowledge Base
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="text-center py-4">
+                      <p className="text-xs text-stone-400">Click refresh to load sharing information</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-medium text-stone-700 mb-2">
                   Knowledge Base ID
@@ -618,6 +781,94 @@ export default function ViewKB() {
                 Copy Content
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Share Modal */}
+      {showShareModal && kb && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-medium text-stone-900">Share Knowledge Base</h2>
+              <button
+                onClick={closeShareModal}
+                className="p-2 text-stone-400 hover:text-stone-600 rounded-lg transition-colors"
+              >
+                <FiX size={20} />
+              </button>
+            </div>
+
+            <div className="mb-4 p-3 bg-stone-50 rounded-xl">
+              <div className="flex items-center gap-3">
+                <div>
+                  <h3 className="font-medium text-stone-900">{kb.name}</h3>
+                  <p className="text-sm text-stone-600">
+                    {kb.visibility} • {knowledgeItems.length} items
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <form onSubmit={handleShareSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-2">Share with</label>
+                <select
+                  value={selectedConnection}
+                  onChange={(e) => setSelectedConnection(e.target.value)}
+                  className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-800 focus:border-transparent text-sm transition-all"
+                  required
+                >
+                  <option value="">Select a connection</option>
+                  {shareableConnections.map((connection) => (
+                    <option key={connection.id} value={connection.id}>
+                      {connection.display_name || connection.email}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-2">
+                  Permission Level
+                </label>
+                <select
+                  value={sharePermission}
+                  onChange={(e) => setSharePermission(e.target.value)}
+                  className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-800 focus:border-transparent text-sm transition-all"
+                >
+                  <option value="read">Read Only</option>
+                  <option value="write">Read & Write</option>
+                </select>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={closeShareModal}
+                  className="flex-1 px-4 py-3 bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-xl transition-colors text-sm font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSharing || !selectedConnection}
+                  className="flex-1 px-4 py-3 bg-stone-800 hover:bg-stone-900 text-white rounded-xl transition-colors text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {isSharing ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      Sharing...
+                    </>
+                  ) : (
+                    <>
+                      <FiShare2 size={16} />
+                      Share
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

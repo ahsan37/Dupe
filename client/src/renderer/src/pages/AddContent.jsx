@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import meetingNotesService from '../services/meeting-notes'
 import FileUploader from '../components/FileUploader'
+import TextInput from '../components/TextInput'
 import {
   FiArrowLeft,
   FiFileText,
@@ -40,11 +41,14 @@ export default function AddContent() {
     email: []
   })
 
-  // Manual text input
-  const [manualContent, setManualContent] = useState({
-    title: '',
-    content: ''
-  })
+  // Text ingestion success handler
+  const handleTextIngested = (result) => {
+    console.log('Text ingestion result:', result)
+    // Optionally show a success message or navigate back
+    setTimeout(() => {
+      navigate(`/kb/${id}`)
+    }, 2000) // Delay to show the success message
+  }
 
   // Mock dupe ID - in real app, get this from auth context
   const dupeId = 'mock-dupe-id'
@@ -112,7 +116,7 @@ export default function AddContent() {
     setLoading(true)
     try {
       // TODO: Implement actual content addition to KB
-      console.log('Adding content:', { selectedItems, manualContent })
+      console.log('Adding content:', { selectedItems })
 
       // Simulate API call
       await new Promise((resolve) => setTimeout(resolve, 2000))
@@ -126,21 +130,7 @@ export default function AddContent() {
     }
   }
 
-  const handleManualSubmit = async () => {
-    if (!manualContent.content.trim()) return
 
-    setLoading(true)
-    try {
-      // TODO: Implement manual content addition
-      console.log('Adding manual content:', manualContent)
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-      navigate(`/kb/${id}`)
-    } catch (error) {
-      console.error('Failed to add manual content:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const contentSources = [
     {
@@ -187,43 +177,11 @@ export default function AddContent() {
     switch (selectedTab) {
       case 'manual':
         return (
-          <div className="space-y-5">
-            <div>
-              <label className="block text-xs font-medium text-stone-700 mb-2">Content Title</label>
-              <input
-                type="text"
-                value={manualContent.title}
-                onChange={(e) => setManualContent((prev) => ({ ...prev, title: e.target.value }))}
-                placeholder="Enter a title for this content"
-                className="w-full px-3 py-2.5 border border-stone-300 rounded-lg focus:ring-2 focus:ring-sky-400 focus:border-sky-400 text-sm transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-stone-700 mb-2">Content</label>
-              <textarea
-                value={manualContent.content}
-                onChange={(e) => setManualContent((prev) => ({ ...prev, content: e.target.value }))}
-                placeholder="Paste or type your content here..."
-                rows={12}
-                className="w-full px-3 py-2.5 border border-stone-300 rounded-lg focus:ring-2 focus:ring-sky-400 focus:border-sky-400 text-sm transition-all resize-none"
-              />
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                onClick={handleManualSubmit}
-                disabled={!manualContent.content.trim() || loading}
-                className="flex items-center space-x-2 px-4 py-2 bg-sky-400 text-white rounded-lg hover:bg-sky-500 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors"
-              >
-                {loading ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                ) : (
-                  <FiPlus className="w-4 h-4" />
-                )}
-                <span>{loading ? 'Adding...' : 'Add Content'}</span>
-              </button>
-            </div>
+          <div className="p-6">
+            <TextInput 
+              onTextIngested={handleTextIngested}
+              selectedKBs={[id]}
+            />
           </div>
         )
 
