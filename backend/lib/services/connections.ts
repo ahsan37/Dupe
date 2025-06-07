@@ -25,6 +25,7 @@ export interface EnrichedConnection {
     target_display_name: string;
     target_dupe_id: string;
     target_dupe_display_name: string;
+    target_avatar_url: string;
 }
 
 export interface ConnectedUserInfo {

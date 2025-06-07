@@ -63,6 +63,8 @@ class KnowledgeBasesAPI {
 
       const result = await response.json()
       console.log(`Successfully fetched ${result.knowledge_bases?.length || 0} knowledge bases`)
+      console.log('First KB from API response:', result.knowledge_bases?.[0])
+      console.log('Fields in first KB:', Object.keys(result.knowledge_bases?.[0] || {}))
 
       return result.knowledge_bases || []
     } catch (error) {

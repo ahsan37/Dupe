@@ -11,13 +11,14 @@ interface AccessibleKBData {
     graphlit_collection_id: string | null;
     dupe_id: string;
     document_count: number;
-    is_own: boolean;
-    is_connected: boolean;
-    access_type: 'owner' | 'connections' | 'shared';
-    owner_dupe_id?: string;
-    owner_user_id?: string;
-    owner_display_name?: string;
-    permission?: string;
+    is_own: boolean;        // Required field from SQL
+    is_connected: boolean;  // Required field from SQL
+    access_type: 'owner' | 'connections' | 'shared';  // Required field from SQL
+    owner_dupe_id?: string | null;
+    owner_user_id?: string | null;
+    owner_display_name?: string | null;
+    owner_avatar_url?: string | null;
+    permission?: string | null;
 }
 
 export async function OPTIONS() {
@@ -61,11 +62,16 @@ export async function GET(req: NextRequest) {
         }
 
         // Transform to match existing frontend expectations
-        const transformedKBs = (knowledgeBases as AccessibleKBData[] || []).map((kb: AccessibleKBData) => ({
-            ...kb,
-            documentCount: kb.document_count,
-            document_count: undefined // Remove snake_case version
-        }));
+        const transformedKBs = (knowledgeBases as AccessibleKBData[] || []).map((kb: AccessibleKBData) => {
+            return {
+                ...kb,
+                documentCount: kb.document_count
+            };
+        });
+
+        // Debug: Log the final transformed data
+        console.log('Final transformed KB sample:', transformedKBs[0]);
+        console.log('Fields present:', Object.keys(transformedKBs[0] || {}));
 
         // Calculate stats for response
         const ownCount = transformedKBs.filter(kb => kb.is_own).length;

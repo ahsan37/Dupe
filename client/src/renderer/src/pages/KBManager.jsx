@@ -3,11 +3,25 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import { useConnections } from '../hooks/useConnections'
+import { useDupe } from '../hooks/useDupe'
 import { knowledgeBasesAPI } from '../api'
-import { FiPlus, FiEdit, FiTrash2, FiShare2, FiLock, FiUsers, FiGlobe, FiFileText, FiX, FiRefreshCw, FiEye} from 'react-icons/fi'
+import {
+  FiPlus,
+  FiEdit,
+  FiTrash2,
+  FiShare2,
+  FiLock,
+  FiUsers,
+  FiGlobe,
+  FiFileText,
+  FiX,
+  FiRefreshCw,
+  FiEye
+} from 'react-icons/fi'
 
 export default function KBManager() {
   const navigate = useNavigate()
+  const { dupe } = useDupe()
   const {
     knowledgeBases,
     loading,
@@ -182,15 +196,13 @@ export default function KBManager() {
     }
   })()
 
-
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-light text-stone-900 tracking-tight">Spaces</h1>
-            <p className="text-stone-600 mt-1">add, edit and share your spaces</p>
+            <p className="text-stone-600 mt-1">create, edit and share your spaces</p>
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -310,8 +322,39 @@ export default function KBManager() {
                 {/* KB Header */}
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-3 flex-1 min-w-0">
+                    {/* Show avatar for all KBs */}
+                    <div className="flex-shrink-0">
+                      <div
+                        className="w-8 h-8 rounded-full border-2 overflow-hidden bg-white"
+                        style={{ borderColor: '#62add1' }}
+                      >
+                        {(() => {
+                          const avatarUrl = kb.is_own ? dupe?.avatar_url : kb.owner_avatar_url
+                          const displayName = kb.is_own ? dupe?.display_name : kb.owner_display_name
+
+                          return avatarUrl ? (
+                            <img
+                              src={avatarUrl}
+                              alt={displayName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div
+                              className="w-full h-full flex items-center justify-center"
+                              style={{ backgroundColor: '#62add1' }}
+                            >
+                              <span className="text-white text-xs font-medium">
+                                {displayName?.charAt(0)?.toUpperCase() || 'U'}
+                              </span>
+                            </div>
+                          )
+                        })()}
+                      </div>
+                    </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-sm font-semibold text-stone-900 truncate leading-tight">{kb.name}</h3>
+                      <h3 className="text-sm font-semibold text-stone-900 truncate leading-tight">
+                        {kb.name}
+                      </h3>
                       <div className="flex items-center gap-2 mt-1">
                         <div className="flex items-center gap-1.5">
                           {getVisibilityIcon(kb)}
@@ -411,7 +454,9 @@ export default function KBManager() {
 
                 {/* KB Description (if exists) */}
                 {kb.description && (
-                  <p className="text-stone-600 text-xs line-clamp-2 mb-3 leading-relaxed">{kb.description}</p>
+                  <p className="text-stone-600 text-xs line-clamp-2 mb-3 leading-relaxed">
+                    {kb.description}
+                  </p>
                 )}
 
                 {/* KB Stats */}
@@ -421,9 +466,9 @@ export default function KBManager() {
                     <span>{kb.documentCount || 0} items</span>
                   </div>
                   <span className="text-xs text-stone-400">
-                    {new Date(kb.created_at).toLocaleDateString('en-US', { 
-                      month: 'short', 
-                      day: 'numeric' 
+                    {new Date(kb.created_at).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric'
                     })}
                   </span>
                 </div>

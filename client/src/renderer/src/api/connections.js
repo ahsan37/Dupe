@@ -313,7 +313,8 @@ class ConnectionsAPI {
       otherUser: {
         id: connection.target_user_id,
         email: connection.target_email,
-        display_name: connection.target_display_name
+        display_name: connection.target_dupe_display_name,
+        avatar_url: connection.target_avatar_url
       }
     }
 

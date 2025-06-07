@@ -99,21 +99,13 @@ export default function Connections() {
       setSelectedConnection(null)
       setShareKBId('')
     } catch (err) {
-      console.error('Failed to share knowledge base:', err)
+      console.error('Failed to share space:', err)
     }
   }
 
   const openShareModal = (connection) => {
     setSelectedConnection(connection)
     setShowShareModal(true)
-  }
-
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    })
   }
 
   const getTabCount = (tab) => {
@@ -173,7 +165,7 @@ export default function Connections() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-light text-stone-900 tracking-tight">Connections</h1>
-            <p className="text-stone-600 mt-1">Manage your network and share knowledge bases</p>
+            <p className="text-stone-600 mt-1">Manage your network and share your spaces</p>
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -290,17 +282,31 @@ export default function Connections() {
 
                 {/* User Info - Center */}
                 <div className="flex flex-col items-center justify-center flex-1 pt-4">
-                  <div className="w-10 h-10 bg-gradient-to-br from-stone-700 to-stone-900 rounded-xl flex items-center justify-center mb-2 shadow-sm">
-                    <span className="text-white font-semibold text-sm">
-                      {connection.otherUser.display_name?.charAt(0)?.toUpperCase() ||
-                        connection.otherUser.email?.charAt(0)?.toUpperCase() ||
-                        '?'}
-                    </span>
+                  <div
+                    className="w-18 h-18 rounded-full flex items-center justify-center mb-3 shadow-lg overflow-hidden border-2"
+                    style={{
+                      borderColor: '#62add1',
+                      backgroundColor: connection.otherUser.avatar_url ? 'transparent' : ''
+                    }}
+                  >
+                    {connection.otherUser.avatar_url ? (
+                      <img
+                        src={connection.otherUser.avatar_url}
+                        alt={connection.otherUser.display_name || 'User avatar'}
+                        className="w-full h-full object-cover rounded-full"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-stone-700 to-stone-900 rounded-full flex items-center justify-center">
+                        <span className="text-white font-semibold text-lg">
+                          {connection.otherUser.display_name?.charAt(0)?.toUpperCase() ||
+                            connection.otherUser.email?.charAt(0)?.toUpperCase() ||
+                            '?'}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                  <h3 className="font-medium text-stone-900 text-center text-xs leading-tight mb-1 line-clamp-2 px-1">
-                    {connection.otherUser.display_name ||
-                      connection.otherUser.email?.split('@')[0] ||
-                      'Unknown User'}
+                  <h3 className="font-medium text-stone-900 text-center text-sm leading-tight mb-1 line-clamp-2 px-1">
+                    {connection.otherUser.display_name || 'Unknown User'}
                   </h3>
                   <p className="text-xs text-stone-500 text-center truncate w-full px-1 opacity-75">
                     {connection.otherUser.email || 'No email'}
@@ -368,11 +374,6 @@ export default function Connections() {
                     </button>
                   )}
                 </div>
-
-                {/* Date stamp - Small and subtle */}
-                <div className="absolute bottom-1 left-2 text-xs text-stone-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                  {formatDate(connection.created_at)}
-                </div>
               </div>
             ))
           )}
@@ -410,8 +411,16 @@ export default function Connections() {
                     disabled={isSendingRequest || !newConnectionEmail.trim()}
                     className="flex-1 px-4 py-3 text-white rounded-xl transition-colors text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-2"
                     style={{ backgroundColor: '#62add1' }}
-                    onMouseEnter={(e) => !isSendingRequest && newConnectionEmail.trim() && (e.target.style.backgroundColor = '#4a8fb8')}
-                    onMouseLeave={(e) => !isSendingRequest && newConnectionEmail.trim() && (e.target.style.backgroundColor = '#62add1')}
+                    onMouseEnter={(e) =>
+                      !isSendingRequest &&
+                      newConnectionEmail.trim() &&
+                      (e.target.style.backgroundColor = '#4a8fb8')
+                    }
+                    onMouseLeave={(e) =>
+                      !isSendingRequest &&
+                      newConnectionEmail.trim() &&
+                      (e.target.style.backgroundColor = '#62add1')
+                    }
                   >
                     {isSendingRequest ? (
                       <>
@@ -432,7 +441,7 @@ export default function Connections() {
         {showShareModal && selectedConnection && (
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-md w-full p-6">
-              <h2 className="text-xl font-medium text-stone-900 mb-4">Share Knowledge Base</h2>
+              <h2 className="text-xl font-medium text-stone-900 mb-4">Share Space</h2>
               <p className="text-sm text-stone-600 mb-4">
                 Share with{' '}
                 {selectedConnection.otherUser.display_name ||
@@ -441,16 +450,14 @@ export default function Connections() {
               </p>
               <form onSubmit={handleShareKB} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-stone-700 mb-2">
-                    Knowledge Base
-                  </label>
+                  <label className="block text-sm font-medium text-stone-700 mb-2">Space</label>
                   <select
                     value={shareKBId}
                     onChange={(e) => setShareKBId(e.target.value)}
                     className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-800 focus:border-transparent text-sm transition-all"
                     required
                   >
-                    <option value="">Select a knowledge base</option>
+                    <option value="">Select a space</option>
                     {knowledgeBases.map((kb) => (
                       <option key={kb.id} value={kb.id}>
                         {kb.name}

@@ -15,7 +15,8 @@ RETURNS TABLE(
     target_email text,
     target_display_name text,
     target_dupe_id uuid,
-    target_dupe_display_name text
+    target_dupe_display_name text,
+    target_avatar_url text
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -39,7 +40,8 @@ BEGIN
         COALESCE(au.email::TEXT, '') as target_email,
         COALESCE((au.raw_user_meta_data->>'display_name')::TEXT, au.email::TEXT, 'Unknown') as target_display_name,
         COALESCE(d.id, '00000000-0000-0000-0000-000000000000'::UUID) as target_dupe_id,
-        COALESCE(d.display_name, 'Unknown') as target_dupe_display_name
+        COALESCE(d.display_name, 'Unknown') as target_dupe_display_name,
+        COALESCE(d.avatar_url, '') as target_avatar_url
     FROM dupe_connections dc
     JOIN auth.users au ON (
         au.id = CASE 
