@@ -30,13 +30,9 @@ export default function Ask() {
 
   // Format knowledge bases for KBSelector component
   const availableKBs = knowledgeBases.map((kb) => ({
-    id: kb.id,
-    name: kb.name,
-    description: kb.description || `Knowledge base containing ${kb.documentCount || 0} items`, // Fallback description
-    documentCount: kb.documentCount || 0,
-    owner: 'You', // All KBs from useKnowledgeBases are owned by current user
-    isPublic: kb.visibility === 'public',
-    isShared: kb.visibility === 'org'
+    ...kb, // Preserve all original fields
+    // Add fallback description if missing
+    description: kb.description || `Knowledge base containing ${kb.documentCount || 0} items`
   }))
 
   // Auto-select first KB when KBs load and none are selected

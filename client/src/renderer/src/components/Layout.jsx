@@ -1,7 +1,7 @@
 import { useAuth } from '../hooks/useAuth'
 import { useDupe } from '../hooks/useDupe'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { FiMessageCircle, FiDatabase, FiLogOut } from 'react-icons/fi'
+import { FiMessageCircle, FiDatabase, FiUsers, FiLogOut } from 'react-icons/fi'
 import PropTypes from 'prop-types'
 import { supabase } from '../supabaseClient'
 
@@ -23,6 +23,12 @@ export default function Layout({ children }) {
       href: '/kbmanager',
       icon: FiDatabase,
       current: location.pathname === '/kbmanager'
+    },
+    {
+      name: 'Connections',
+      href: '/connections',
+      icon: FiUsers,
+      current: location.pathname === '/connections'
     }
   ]
 
@@ -47,7 +53,10 @@ export default function Layout({ children }) {
           {/* Logo section */}
           <div className="p-4 border-b border-stone-700/60">
             <div className="flex items-center space-x-3">
-              <div className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 shadow-lg" style={{ backgroundColor: '#62add1' }}>
+              <div
+                className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 shadow-lg"
+                style={{ backgroundColor: '#62add1' }}
+              >
                 <span className="text-white font-bold text-sm">D</span>
               </div>
               <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
@@ -94,10 +103,17 @@ export default function Layout({ children }) {
                   ? 'text-white shadow-sm'
                   : 'text-stone-300 hover:bg-stone-700/60 hover:text-stone-100'
               }`}
-              style={location.pathname === '/profile' ? { backgroundColor: 'rgba(98, 173, 209, 0.2)' } : {}}
+              style={
+                location.pathname === '/profile'
+                  ? { backgroundColor: 'rgba(98, 173, 209, 0.2)' }
+                  : {}
+              }
               title="View Profile"
             >
-              <div className="h-6 w-6 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 shadow-lg" style={{ backgroundColor: '#62add1' }}>
+              <div
+                className="h-6 w-6 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 shadow-lg"
+                style={{ backgroundColor: '#62add1' }}
+              >
                 {dupe?.avatar_url ? (
                   <img src={dupe.avatar_url} alt="Profile" className="w-full h-full object-cover" />
                 ) : (
