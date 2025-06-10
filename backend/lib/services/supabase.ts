@@ -78,6 +78,30 @@ export async function fetchKnowledgeBaseDetails(
 }
 
 /**
+ * Fetch dupe details by dupe_id
+ */
+export async function getDupeDetails(
+    dupe_id: string,
+    supabaseClient: SupabaseClient
+): Promise<{ id: string; display_name: string; } | null> {
+    if (!dupe_id) return null;
+
+    const { data: dupeData, error: dupeError } = await supabaseClient
+        .from('dupes')
+        .select('id, display_name')
+        .eq('id', dupe_id)
+        .single();
+
+    if (dupeError || !dupeData) {
+        console.error(`Dupe ${dupe_id} not found:`, dupeError);
+        // We don't throw an error here, as it's not critical for the query to fail
+        // if the dupe name can't be fetched.
+        return null;
+    }
+    return dupeData;
+}
+
+/**
  * Update knowledge base with Graphlit collection ID
  */
 export async function updateKnowledgeBaseWithGraphlitId(

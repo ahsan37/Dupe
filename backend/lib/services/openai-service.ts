@@ -31,7 +31,7 @@ export class OpenAIService {
   constructor(config?: Partial<OpenAIConfig>) {
     this.config = {
       apiKey: process.env.OPENAI_API_KEY || '',
-      model: config?.model || 'gpt-4o-mini',
+      model: config?.model || 'gpt-4o',
       temperature: config?.temperature || 0.3,
       maxTokens: config?.maxTokens || 2048
     };
@@ -56,6 +56,7 @@ export class OpenAIService {
       temperature?: number;
       maxTokens?: number;
       useStreaming?: boolean;
+      dupeName?: string;
     }
   ): Promise<GenerateResponseResult> {
     const startTime = Date.now();
@@ -83,19 +84,25 @@ export class OpenAIService {
     const context = this.formatCitationsAsContext(optimizedCitations);
     
     // Create optimized system prompt
-    const systemPrompt = `You are an AI assistant that answers questions based on provided context from knowledge bases. 
+    const personaPreamble = options?.dupeName
+      ? `You are an AI assistant for ${options.dupeName}. When answering, speak on their behalf.`
+      : `You are an AI assistant that answers questions based on provided context from knowledge bases.`;
+
+    const systemPrompt = `${personaPreamble}
 
 Guidelines:
-- Answer the question using ONLY the information provided in the context
-- Be accurate and specific in your responses
-- If the context doesn't contain enough information, say so clearly
-- Use a clear, helpful tone
-- When referencing information, mention it naturally (e.g., "According to the provided information...")
-- If multiple sources provide different information, acknowledge this
-- Keep responses well-structured and easy to read
+- Answer the question using ONLY the information provided in the context.
+- Be accurate and specific in your responses.
+- If the context doesn't contain enough information, say so clearly.
+- Use a clear, helpful tone.
+- When referencing information, mention it naturally (e.g., "According to ${options?.dupeName || 'the dupe'}...")
+- If multiple sources provide different information, acknowledge this.
+- Keep responses well-structured and easy to read.
 
 Context from knowledge bases:
 ${context}`;
+
+    console.log("Constructed OpenAI System Prompt:", systemPrompt);
 
     const userPrompt = `Question: ${question}
 
@@ -189,13 +196,12 @@ ${citation.text.trim()}`;
   /**
    * Estimate cost for a request (approximate)
    */
-  estimateCost(inputTokens: number, outputTokens: number = 500): number {
-    // Rough pricing for GPT-4o-mini (as of 2024)
-    const inputCostPer1K = 0.00015;  // $0.15 per 1M tokens
-    const outputCostPer1K = 0.0006;  // $0.60 per 1M tokens
+  // estimateCost(inputTokens: number, outputTokens: number = 500): number {
+  //   const inputCostPer1K = 0.00015;  
+  //   const outputCostPer1K = 0.0006;  // $0.60 per 1M tokens
     
-    return (inputTokens / 1000 * inputCostPer1K) + (outputTokens / 1000 * outputCostPer1K);
-  }
+  //   return (inputTokens / 1000 * inputCostPer1K) + (outputTokens / 1000 * outputCostPer1K);
+  // }
 }
 
 // Export singleton instance

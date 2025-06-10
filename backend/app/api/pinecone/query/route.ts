@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
 
-import { getAccessibleKnowledgeBases } from '@/lib/services/supabase';
+import { getAccessibleKnowledgeBases, getDupeDetails } from '@/lib/services/supabase';
 import { pineconeVectorService } from '@/lib/services/pinecone-vector-service';
 import { openaiService } from '@/lib/services/openai-service';
 import { handleApiError } from '@/lib/utils/api-error-handling';
@@ -166,9 +166,21 @@ export async function POST(req: NextRequest) {
         );
         vectorSearchTime = Date.now() - vectorSearchStartTime;
 
+        // --- Dupe Persona Logic ---
+        let dupeNameToUse: string | undefined = undefined;
+        if (accessible.length > 0 && accessible[0].dupe_id) {
+            const dupeDetails = await getDupeDetails(accessible[0].dupe_id, supabaseClient);
+            if (dupeDetails) {
+                dupeNameToUse = dupeDetails.display_name;
+                console.log(` Using dupe persona: ${dupeNameToUse}`);
+            }
+        }
+        // --- End Dupe Persona Logic ---
+
         const aiResponse = await openaiService.generateResponseFromCitations(
             question, 
-            queryResult.citations
+            queryResult.citations,
+            { dupeName: dupeNameToUse }
         );
         
         let scoreRange;
