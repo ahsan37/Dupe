@@ -40,59 +40,45 @@ class PineconeAPI {
         `Ingesting text to ${kbIds.length} KBs via Pinecone with title: "${title || 'Untitled'}"`
       )
 
-      const results = []
-      for (const kbId of kbIds) {
-        const response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${authToken}`
-          },
-          body: JSON.stringify({
-            kb_id: kbId,
-            text: text,
-            title: title
-          })
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
+        body: JSON.stringify({
+          kb_ids: kbIds,
+          text: text,
+          title: title
         })
+      })
 
-        console.log(`Response status from ${apiUrl} for KB ${kbId}: ${response.status}`)
+      console.log(`Response status from ${apiUrl}: ${response.status}`)
 
-        if (!response.ok) {
-          let errorData = {
-            error: `Request failed with status: ${response.status} ${response.statusText}`
+      if (!response.ok) {
+        let errorData = {
+          error: `Request failed with status: ${response.status} ${response.statusText}`
+        }
+        try {
+          const errorText = await response.text()
+          console.log(`Error response text from ${apiUrl}: ${errorText}`)
+          if (errorText) {
+            errorData = JSON.parse(errorText)
           }
-          try {
-            const text = await response.text()
-            console.log(`Error response text from ${apiUrl}: ${text}`)
-            if (text) {
-              errorData = JSON.parse(text)
-            }
-          } catch (e) {
-            console.error('Failed to parse error response as JSON:', e)
-          }
-
-          results.push({
-            kb_id: kbId,
-            success: false,
-            error: errorData.error || `Request failed with status: ${response.status}`
-          })
-          continue
+        } catch (e) {
+          console.error('Failed to parse error response as JSON:', e)
         }
 
-        const result = await response.json()
-        results.push({
-          kb_id: kbId,
-          success: true,
-          knowledge_item_id: result.knowledge_item_id,
-          processing_status: result.processing_status
-        })
+        throw new Error(errorData.error || `Request failed with status: ${response.status}`)
       }
 
+      const result = await response.json()
+
       console.log(
-        `Successfully processed text ingestion for ${results.filter((r) => r.success).length}/${results.length} KBs`
+        `Successfully processed text ingestion request for ${result.results?.length || 0} KBs`
       )
 
-      return { results }
+      return result
     } catch (error) {
       console.error('Pinecone text ingestion error:', error)
       if (error instanceof Error) {
