@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import PropTypes from 'prop-types'
 import { FiType, FiPlus, FiCheck, FiAlertCircle, FiX } from 'react-icons/fi'
-import { textIngestionAPI } from '../api'
+import { pineconeAPI } from '../api'
 
 export default function TextInput({ onTextIngested, selectedKBs = [] }) {
   const [text, setText] = useState('')
@@ -14,14 +14,14 @@ export default function TextInput({ onTextIngested, selectedKBs = [] }) {
   const handleTextChange = (e) => {
     const newText = e.target.value
     setText(newText)
-    
+
     // Clear previous errors
     setError('')
     setSuccess('')
-    
+
     // Validate text in real-time
     if (newText) {
-      const validation = textIngestionAPI.validateText(newText)
+      const validation = pineconeAPI.validateText(newText)
       setValidationError(validation.valid ? '' : validation.error)
     } else {
       setValidationError('')
@@ -42,7 +42,7 @@ export default function TextInput({ onTextIngested, selectedKBs = [] }) {
       return
     }
 
-    const validation = textIngestionAPI.validateText(text)
+    const validation = pineconeAPI.validateText(text)
     if (!validation.valid) {
       setError(validation.error)
       return
@@ -54,33 +54,31 @@ export default function TextInput({ onTextIngested, selectedKBs = [] }) {
 
     try {
       console.log('Submitting text to knowledge bases:', selectedKBs)
-      
-      const result = await textIngestionAPI.ingestTextToKBs(
-        text.trim(),
-        selectedKBs,
-        title.trim() || null
-      )
+
+      const result = await pineconeAPI.ingestText(text.trim(), selectedKBs, title.trim() || null)
 
       // Check results
-      const successCount = result.results?.filter(r => r.success).length || 0
-      const errorCount = result.results?.filter(r => !r.success).length || 0
+      const successCount = result.results?.filter((r) => r.success).length || 0
+      const errorCount = result.results?.filter((r) => !r.success).length || 0
 
       if (successCount > 0) {
         setSuccess(
           `Successfully added text to ${successCount} knowledge base${successCount !== 1 ? 's' : ''}` +
-          (errorCount > 0 ? ` (${errorCount} failed)` : '')
+            (errorCount > 0 ? ` (${errorCount} failed)` : '')
         )
-        
+
         // Clear form on success
         setText('')
         setTitle('')
-        
+
         // Notify parent component
         if (onTextIngested) {
           onTextIngested(result)
         }
       } else {
-        setError(`Failed to add text to knowledge bases: ${result.results?.[0]?.error || 'Unknown error'}`)
+        setError(
+          `Failed to add text to knowledge bases: ${result.results?.[0]?.error || 'Unknown error'}`
+        )
       }
     } catch (err) {
       console.error('Text ingestion error:', err)
@@ -144,7 +142,7 @@ export default function TextInput({ onTextIngested, selectedKBs = [] }) {
               Text Content
             </label>
             <span className={`text-xs ${getCharacterCountColor()}`}>
-              {textIngestionAPI.formatTextLength(getCharacterCount())}
+              {pineconeAPI.formatTextLength(getCharacterCount())}
             </span>
           </div>
           <textarea
@@ -159,9 +157,7 @@ export default function TextInput({ onTextIngested, selectedKBs = [] }) {
           {text && (
             <div className="mt-2 p-3 bg-stone-50 rounded-lg">
               <p className="text-xs text-stone-600 mb-1">Preview:</p>
-              <p className="text-sm text-stone-700">
-                {textIngestionAPI.getTextPreview(text, 200)}
-              </p>
+              <p className="text-sm text-stone-700">{pineconeAPI.getTextPreview(text, 200)}</p>
             </div>
           )}
         </div>
@@ -193,13 +189,11 @@ export default function TextInput({ onTextIngested, selectedKBs = [] }) {
         {/* Action Buttons */}
         <div className="flex items-center justify-between pt-2">
           <div className="text-sm text-stone-500">
-            {selectedKBs.length > 0 ? (
-              `Will be added to ${selectedKBs.length} knowledge base${selectedKBs.length !== 1 ? 's' : ''}`
-            ) : (
-              'Select knowledge bases above to add content'
-            )}
+            {selectedKBs.length > 0
+              ? `Will be added to ${selectedKBs.length} knowledge base${selectedKBs.length !== 1 ? 's' : ''}`
+              : 'Select knowledge bases above to add content'}
           </div>
-          
+
           <div className="flex items-center gap-3">
             {(text || title) && (
               <button
@@ -212,7 +206,7 @@ export default function TextInput({ onTextIngested, selectedKBs = [] }) {
                 Clear
               </button>
             )}
-            
+
             <button
               type="submit"
               disabled={isSubmitting || !text.trim() || selectedKBs.length === 0 || validationError}
@@ -240,4 +234,4 @@ export default function TextInput({ onTextIngested, selectedKBs = [] }) {
 TextInput.propTypes = {
   onTextIngested: PropTypes.func,
   selectedKBs: PropTypes.arrayOf(PropTypes.string)
-} 
+}

@@ -49,7 +49,7 @@ export default function KBSelector({ selectedKBs, onSelectKBs, availableKBs }) {
       // Multiple owners: "3 from 2 people"
       const totalKBs = selectedKBDetails.length
       const totalOwners = ownerEntries.length
-      return `${totalKBs} Space${totalKBs !== 1 ? 's' : ''} from ${totalOwners} people`
+      return `${totalKBs} Space${totalKBs !== 1 ? 's' : ''} from ${totalOwners} Dupes`
     }
   }
 

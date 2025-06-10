@@ -2,11 +2,11 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
-import { dupeResponseAPI } from '../api'
+import { pineconeAPI } from '../api'
 import KBSelector from '../components/KBSelector'
 import AskCard from '../components/AskCard'
 import ChatMessage from '../components/ChatMessage'
-import SourcesPane from '../components/SourcesPane'
+// import SourcesPane from '../components/SourcesPane'
 
 export default function Ask() {
   // Get real knowledge bases
@@ -25,13 +25,11 @@ export default function Ask() {
   const [error, setError] = useState(null)
   const [hasStartedChat, setHasStartedChat] = useState(false)
 
-  // Ref for auto-scrolling
   const messagesEndRef = useRef(null)
 
   // Format knowledge bases for KBSelector component
   const availableKBs = knowledgeBases.map((kb) => ({
-    ...kb, // Preserve all original fields
-    // Add fallback description if missing
+    ...kb,
     description: kb.description || `Knowledge base containing ${kb.documentCount || 0} items`
   }))
 
@@ -72,10 +70,9 @@ export default function Ask() {
 
     try {
       console.log(`Asking question: "${currentQuery}" to KBs:`, selectedKBs)
-      
-      // Debug: Log the selected KBs with their details
-      const selectedKBDetails = selectedKBs.map(kbId => {
-        const kb = knowledgeBases.find(k => k.id === kbId)
+
+      const selectedKBDetails = selectedKBs.map((kbId) => {
+        const kb = knowledgeBases.find((k) => k.id === kbId)
         return {
           id: kbId,
           name: kb?.name,
@@ -85,30 +82,33 @@ export default function Ask() {
         }
       })
       console.log('Selected KB details:', selectedKBDetails)
-      console.log('All available KBs:', knowledgeBases.map(kb => ({
-        id: kb.id,
-        name: kb.name,
-        is_own: kb.is_own,
-        access_type: kb.access_type,
-        visibility: kb.visibility
-      })))
+      console.log(
+        'All available KBs:',
+        knowledgeBases.map((kb) => ({
+          id: kb.id,
+          name: kb.name,
+          is_own: kb.is_own,
+          access_type: kb.access_type,
+          visibility: kb.visibility
+        }))
+      )
 
-      // Call the real API
-      const response = await dupeResponseAPI.getDupeResponse(selectedKBs, currentQuery)
+      // Call the new Pinecone API with default options
+      const response = await pineconeAPI.query(selectedKBs, currentQuery, {
+        top_k: 5,
+        min_score: 0.6
+      })
 
       if (!response.success) {
         throw new Error(response.error || 'Failed to get response')
       }
 
-      // Format citations for display
-      const formattedCitations = dupeResponseAPI.formatCitations(response.citations)
+      // Format citations for display (Pinecone format)
+      const formattedCitations = pineconeAPI.formatCitations(response.citations)
       console.log('Formatted citations for UI:', formattedCitations)
 
-      // Format the response
-      const formattedResponse = dupeResponseAPI.formatResponseWithCitations(
-        response.response,
-        formattedCitations
-      )
+      // The response already comes formatted from Pinecone API
+      const formattedResponse = response.answer
 
       // Add assistant message to chat
       const assistantMessage = {
@@ -116,15 +116,27 @@ export default function Ask() {
         type: 'assistant',
         content: formattedResponse,
         citations: formattedCitations,
-        conversationId: response.conversation_id,
-        tokensUsed: response.tokens_used,
-        completionTime: response.completion_time,
+        // Pinecone API metadata
+        queryTime: response.metadata?.query_time_ms,
+        kbCount: response.metadata?.kb_count,
+        citationsFound: response.metadata?.citations_found,
+        scoreRange: response.metadata?.search_score_range,
+        // OpenAI metadata
+        tokensUsed: response.metadata?.tokens_used,
+        generationTime: response.metadata?.generation_time_ms,
+        aiModel: response.metadata?.ai_model,
         timestamp: new Date()
       }
       setMessages((prev) => [...prev, assistantMessage])
 
-      console.log(`Successfully received response. Conversation ID: ${response.conversation_id}`)
+      console.log(
+        `Successfully received Pinecone + OpenAI response in ${response.metadata?.query_time_ms}ms`
+      )
       console.log(`Number of citations: ${formattedCitations.length}`)
+      console.log('Score range:', response.metadata?.search_score_range)
+      console.log(
+        `AI Model: ${response.metadata?.ai_model}, Tokens: ${response.metadata?.tokens_used}, Generation: ${response.metadata?.generation_time_ms}ms`
+      )
     } catch (err) {
       console.error('Ask error:', err)
       setError(err.message || 'An error occurred while getting your answer. Please try again.')
@@ -143,9 +155,9 @@ export default function Ask() {
   }
 
   // Get all citations from current conversation for sources pane
-  const allCitations = messages
-    .filter((msg) => msg.type === 'assistant' && msg.citations)
-    .flatMap((msg) => msg.citations)
+  // const allCitations = messages
+  //   .filter((msg) => msg.type === 'assistant' && msg.citations)
+  //   .flatMap((msg) => msg.citations)
 
   // Show loading if knowledge bases are still loading AND no cached data
   // if (kbLoading && knowledgeBases.length === 0) {
@@ -163,21 +175,18 @@ export default function Ask() {
   //   )
   // }
 
-
-
   return (
     <div className="flex h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
-      {/* Main Content Area */}
+      {/* <div className="flex h-screen bg-stone-100"> */}
+
       <div className="flex-1 flex flex-col">
-        {/* Header Section - Smooth transitions for padding changes */}
-        <div 
+        <div
           className="flex flex-col items-center px-8 pb-8 relative flex-shrink-0 transition-all duration-700 ease-out"
           style={{
             paddingTop: hasStartedChat ? '4rem' : '13rem'
           }}
         >
           <div className="w-full max-w-3xl mx-auto">
-            {/* Title and KB Selector */}
             <div className="flex items-center justify-center gap-6 mb-8 transition-all duration-500 ease-out">
               <h1 className="text-6xl font-extralight tracking-tight bg-gradient-to-r from-stone-700 via-amber-900 to-stone-700 bg-clip-text text-transparent transition-all duration-500 ease-out">
                 Ask
@@ -195,13 +204,12 @@ export default function Ask() {
               <motion.div
                 initial={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -15 }}
-                transition={{ duration: 0.5, ease: "easeOut" }}
+                transition={{ duration: 0.5, ease: 'easeOut' }}
               >
                 <p className="text-stone-600 text-xl font-light leading-relaxed text-center mb-8 transition-all duration-500 ease-out">
-                  ask anyone, anything, anytime.
+                  ask anyone, anytime.
                 </p>
 
-                {/* Initial search bar */}
                 <AskCard
                   query={query}
                   onQueryChange={setQuery}
@@ -212,12 +220,11 @@ export default function Ask() {
               </motion.div>
             )}
 
-            {/* Error State */}
             {error && (
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, ease: "easeOut" }}
+                transition={{ duration: 0.4, ease: 'easeOut' }}
                 className="mt-6 p-4 bg-red-50/80 backdrop-blur border border-red-200/60 rounded-xl"
               >
                 <p className="text-red-700 text-sm text-center">{error}</p>
@@ -226,15 +233,14 @@ export default function Ask() {
           </div>
         </div>
 
-        {/* Messages Area - fills remaining space */}
         {hasStartedChat && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ 
-              duration: 0.6, 
-              ease: "easeOut",
-              delay: 0.3 
+            transition={{
+              duration: 0.6,
+              ease: 'easeOut',
+              delay: 0.3
             }}
             className="flex-1 px-8 pb-24 overflow-hidden"
           >
@@ -251,19 +257,27 @@ export default function Ask() {
                   />
                 ))}
 
-                {/* Loading indicator */}
                 {isSearching && (
-                  <motion.div 
+                  <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.3, ease: "easeOut" }}
+                    transition={{ duration: 0.3, ease: 'easeOut' }}
                     className="flex justify-start"
                   >
                     <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-2xl p-4 max-w-xs">
                       <div className="flex items-center space-x-3">
-                        <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: '#62add1' }}></div>
-                        <div className="w-1.5 h-1.5 rounded-full animate-pulse [animation-delay:0.2s]" style={{ backgroundColor: '#62add1' }}></div>
-                        <div className="w-1.5 h-1.5 rounded-full animate-pulse [animation-delay:0.4s]" style={{ backgroundColor: '#62add1' }}></div>
+                        <div
+                          className="w-1.5 h-1.5 rounded-full animate-pulse"
+                          style={{ backgroundColor: '#62add1' }}
+                        ></div>
+                        <div
+                          className="w-1.5 h-1.5 rounded-full animate-pulse [animation-delay:0.2s]"
+                          style={{ backgroundColor: '#62add1' }}
+                        ></div>
+                        <div
+                          className="w-1.5 h-1.5 rounded-full animate-pulse [animation-delay:0.4s]"
+                          style={{ backgroundColor: '#62add1' }}
+                        ></div>
                         <span className="text-stone-600 text-sm">Getting your answer...</span>
                       </div>
                     </div>
@@ -277,20 +291,20 @@ export default function Ask() {
         )}
       </div>
 
-      {/* Fixed Bottom Search Bar - appears when chat starts */}
       {hasStartedChat && (
         <motion.div
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          transition={{ 
-            type: "spring", 
-            stiffness: 200, 
+          transition={{
+            type: 'spring',
+            stiffness: 200,
             damping: 25,
             mass: 1,
             duration: 0.8
           }}
           className="fixed bottom-6 left-6 z-10 transition-all duration-700 ease-out"
-          style={{ right: allCitations.length > 0 ? '350px' : '24px' }}
+          // style={{ right: allCitations.length > 0 ? '350px' : '24px' }}
+          style={{ right: '24px' }}
         >
           <AskCard
             query={query}
@@ -302,14 +316,13 @@ export default function Ask() {
         </motion.div>
       )}
 
-      {/* Sources Panel - Only show if there are citations */}
-      {allCitations.length > 0 && hasStartedChat && (
-        <motion.div 
+      {/* {allCitations.length > 0 && hasStartedChat && (
+        <motion.div
           initial={{ x: 300, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
-          transition={{ 
-            type: "spring", 
-            stiffness: 200, 
+          transition={{
+            type: 'spring',
+            stiffness: 200,
             damping: 25,
             mass: 1,
             duration: 0.8,
@@ -319,7 +332,7 @@ export default function Ask() {
         >
           <SourcesPane citations={allCitations} hoveredCitation={hoveredCitation} />
         </motion.div>
-      )}
+      )} */}
     </div>
   )
 }

@@ -26,14 +26,21 @@ export default function SourcesPane({ citations, hoveredCitation }) {
                     ? 'shadow-md scale-[1.02]'
                     : 'border-stone-200/60 hover:border-stone-300/80 hover:shadow-sm hover:bg-stone-50/30'
                 }`}
-                style={isHovered ? { 
-                  borderColor: 'rgba(98, 173, 209, 0.4)', 
-                  backgroundColor: 'rgba(98, 173, 209, 0.05)' 
-                } : {}}
+                style={
+                  isHovered
+                    ? {
+                        borderColor: 'rgba(98, 173, 209, 0.4)',
+                        backgroundColor: 'rgba(98, 173, 209, 0.05)'
+                      }
+                    : {}
+                }
               >
                 {/* Citation number badge */}
                 {isHovered && (
-                  <div className="absolute -top-2 -left-2 w-6 h-6 rounded-full flex items-center justify-center" style={{ backgroundColor: '#62add1' }}>
+                  <div
+                    className="absolute -top-2 -left-2 w-6 h-6 rounded-full flex items-center justify-center"
+                    style={{ backgroundColor: '#62add1' }}
+                  >
                     <span className="text-white text-xs font-bold">{c.id}</span>
                   </div>
                 )}
@@ -51,8 +58,8 @@ export default function SourcesPane({ citations, hoveredCitation }) {
                         rel="noopener noreferrer"
                         className="inline-flex items-center space-x-1 text-sm font-medium transition-colors duration-200"
                         style={{ color: '#62add1' }}
-                        onMouseEnter={(e) => e.target.style.color = '#4a8fb8'}
-                        onMouseLeave={(e) => e.target.style.color = '#62add1'}
+                        onMouseEnter={(e) => (e.target.style.color = '#4a8fb8')}
+                        onMouseLeave={(e) => (e.target.style.color = '#62add1')}
                       >
                         <span>View source</span>
                         <FiExternalLink size={12} />
@@ -63,9 +70,14 @@ export default function SourcesPane({ citations, hoveredCitation }) {
                   )}
                 </div>
 
-                {/* Hover glow effect */}
                 {isHovered && (
-                  <div className="absolute inset-0 rounded-xl pointer-events-none" style={{ background: 'linear-gradient(to right, rgba(98, 173, 209, 0.02), rgba(98, 173, 209, 0.03))' }}></div>
+                  <div
+                    className="absolute inset-0 rounded-xl pointer-events-none"
+                    style={{
+                      background:
+                        'linear-gradient(to right, rgba(98, 173, 209, 0.02), rgba(98, 173, 209, 0.03))'
+                    }}
+                  ></div>
                 )}
               </div>
             )

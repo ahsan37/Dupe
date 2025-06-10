@@ -21,7 +21,6 @@ export default function ChatMessage({ message, onHoverCitation, availableKBs, se
   const renderMessageWithCitations = (text) => {
     if (!text) return null
 
-    // Split on citations of the form "[1]" or "[2]", preserving them in the array
     const tokens = text.split(/(\[\d+\])/g)
 
     return tokens.map((token, idx) => {
@@ -63,7 +62,6 @@ export default function ChatMessage({ message, onHoverCitation, availableKBs, se
     </div>
   )
 
-  // Add PropTypes for UserAvatar
   UserAvatar.propTypes = {
     size: PropTypes.number
   }
@@ -116,12 +114,10 @@ export default function ChatMessage({ message, onHoverCitation, availableKBs, se
     )
   }
 
-  // Add PropTypes for AssistantAvatar
   AssistantAvatar.propTypes = {
     size: PropTypes.number
   }
 
-  // User message - right aligned like iMessage
   if (type === 'user') {
     return (
       <div className="flex justify-end items-end gap-2 mb-4">
@@ -163,12 +159,12 @@ export default function ChatMessage({ message, onHoverCitation, availableKBs, se
     // Get dupe name for display
     const getDupeName = () => {
       if (!respondingKB) return 'Assistant'
-      
+
       // For own KBs, show "You"
       if (respondingKB.is_own) {
         return respondingKB.owner_display_name || 'You'
       }
-      
+
       // For shared KBs, show the owner's name
       return respondingKB.owner_display_name || respondingKB.owner || 'Assistant'
     }
@@ -178,9 +174,7 @@ export default function ChatMessage({ message, onHoverCitation, availableKBs, se
         <AssistantAvatar size={32} />
         <div className="flex flex-col items-start max-w-[75%]">
           {/* Dupe name - subtle header */}
-          <div className="text-xs text-stone-500 mb-1 px-1">
-            {getDupeName()}
-          </div>
+          <div className="text-xs text-stone-500 mb-1 px-1">{getDupeName()}</div>
 
           <div className="bg-white/90 backdrop-blur border border-stone-200/60 rounded-2xl rounded-bl-md shadow-sm">
             <div className="px-4 py-3">
