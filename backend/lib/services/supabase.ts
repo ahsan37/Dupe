@@ -48,6 +48,15 @@ interface SharedKnowledgeBaseAccess {
     }[];
 }
 
+// Simple in-memory cache for knowledge base access
+const accessCache = new Map<string, { 
+  result: { accessible: KnowledgeBaseData[]; inaccessible: string[] }; 
+  timestamp: number; 
+  ttl: number;
+}>();
+
+const ACCESS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes cache
+
 /**
  * Fetch knowledge base details
  */
@@ -57,7 +66,7 @@ export async function fetchKnowledgeBaseDetails(
 ): Promise<KnowledgeBaseData> {
     const { data: kbData, error: kbError } = await supabaseClient
         .from('knowledge_bases')
-        .select('id, name, graphlit_collection_id, dupe_id')
+        .select('id, name, dupe_id')
         .eq('id', kb_id)
         .single();
 
@@ -323,6 +332,16 @@ export async function getAccessibleKnowledgeBases(
     // Check if we're using admin privileges (service role key)
     const isAdmin = !user && isAdminClient();
     
+    // Create cache key
+    const cacheKey = `${user?.id || 'admin'}-${kb_ids.sort().join(',')}`;
+    const cached = accessCache.get(cacheKey);
+    
+    // Return cached result if valid
+    if (cached && Date.now() - cached.timestamp < cached.ttl) {
+        console.log(`Using cached access result for ${kb_ids.length} KBs`);
+        return cached.result;
+    }
+    
     if (isAdmin) {
         console.log('Using admin privileges - accessing all requested knowledge bases');
         // With admin privileges, get all requested KBs directly
@@ -340,7 +359,16 @@ export async function getAccessibleKnowledgeBases(
         const accessibleIds = new Set(accessible.map(kb => kb.id));
         const inaccessible = kb_ids.filter(id => !accessibleIds.has(id));
 
-        return { accessible, inaccessible };
+        const result = { accessible, inaccessible };
+        
+        // Cache admin results for shorter time
+        accessCache.set(cacheKey, {
+            result,
+            timestamp: Date.now(),
+            ttl: 2 * 60 * 1000 // 2 minutes for admin
+        });
+
+        return result;
     }
 
     // Regular user authentication required
@@ -443,7 +471,18 @@ export async function getAccessibleKnowledgeBases(
     // Determine inaccessible KBs
     const inaccessible = kb_ids.filter(id => !accessibleIds.has(id));
 
-    return { accessible, inaccessible };
+    const result = { accessible, inaccessible };
+    
+    // Cache the result
+    accessCache.set(cacheKey, {
+        result,
+        timestamp: Date.now(),
+        ttl: ACCESS_CACHE_TTL
+    });
+
+    console.log(`Cached access result for user ${user.id} with ${accessible.length} accessible KBs`);
+
+    return result;
 }
 
 /**

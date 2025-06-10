@@ -185,9 +185,7 @@ function validateKnowledgeBaseAccess(
     
     console.log(`🔍 [DEBUG] All KBs are accessible - validation passed`);
     return null;
-}
-
-function validateGraphlitCollections(
+}function validateGraphlitCollections(
     collectionIds: string[],
     kbsWithoutCollections: string[],
     accessibleKbCount: number
@@ -209,3 +207,4 @@ function validateGraphlitCollections(
 
     return null;
 }
+
