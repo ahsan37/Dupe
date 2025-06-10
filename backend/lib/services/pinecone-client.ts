@@ -90,6 +90,14 @@ class PineconeClient {
 
   async createIndex(indexName: string): Promise<OperationResult> {
     try {
+      console.log(`[Pinecone] Creating index ${indexName} with config:`, {
+        dimension: PINECONE_CONFIG.embeddingModel.dimension,
+        metric: PINECONE_CONFIG.index.metric,
+        cloud: PINECONE_CONFIG.index.cloud,
+        region: PINECONE_CONFIG.index.region
+      });
+
+      const startTime = Date.now();
       await this.client.createIndex({
         name: indexName,
         dimension: PINECONE_CONFIG.embeddingModel.dimension,
@@ -103,10 +111,14 @@ class PineconeClient {
         waitUntilReady: true,
       });
 
-      console.log(`Created index: ${indexName}`);
+      const duration = Date.now() - startTime;
+      console.log(`[Pinecone] Successfully created index ${indexName} in ${duration}ms`);
       return { success: true };
     } catch (error) {
-      console.error(`Failed to create index ${indexName}:`, error);
+      console.error(`[Pinecone] Failed to create index ${indexName}:`, {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined
+      });
       return { 
         success: false, 
         error: error instanceof Error ? error.message : 'Unknown error' 
@@ -130,22 +142,25 @@ class PineconeClient {
       const exists = description.status?.ready === true;
       const duration = Date.now() - startTime;
       
-      // Cache the result
-      this.indexExistsCache.set(indexName, {
-        exists,
-        timestamp: Date.now()
-      });
+      // Only cache positive results
+      if (exists) {
+        this.indexExistsCache.set(indexName, {
+          exists,
+          timestamp: Date.now()
+        });
+      }
       
       console.log(`Index ${indexName} existence check completed in ${duration}ms: ${exists}`);
       return exists;
-    } catch {
-      // Cache negative results for a shorter time to avoid repeated failures
-      this.indexExistsCache.set(indexName, {
-        exists: false,
-        timestamp: Date.now()
-      });
-      console.log(`Index ${indexName} not found or error occurred`);
-      return false;
+    } catch (error) {
+      // Don't cache negative results on errors
+      console.error(`Error checking index existence for ${indexName}:`, error);
+      // If it's a 404, the index definitely doesn't exist
+      if (error instanceof Error && error.message.includes('404')) {
+        return false;
+      }
+      // For other errors, we can't be sure, so throw to let caller handle it
+      throw error;
     }
   }
 
@@ -188,18 +203,31 @@ class PineconeClient {
     namespace?: string
   ): Promise<OperationResult> {
     try {
+      console.log(`[Pinecone] Starting vector upsert to ${indexName}${namespace ? ` (namespace: ${namespace})` : ''}:`, {
+        vectorCount: vectors.length,
+        firstVectorId: vectors[0]?.id,
+        lastVectorId: vectors[vectors.length - 1]?.id
+      });
+
+      const startTime = Date.now();
       const index = this.client.index(indexName);
       const targetIndex = namespace ? index.namespace(namespace) : index;
 
       await targetIndex.upsert(vectors as Parameters<typeof targetIndex.upsert>[0]);
       
-      console.log(`Upserted ${vectors.length} vectors to ${indexName}${namespace ? ` (namespace: ${namespace})` : ''}`);
+      const duration = Date.now() - startTime;
+      console.log(`[Pinecone] Successfully upserted ${vectors.length} vectors to ${indexName}${namespace ? ` (namespace: ${namespace})` : ''} in ${duration}ms`);
       return { 
         success: true, 
         data: { vectorCount: vectors.length } 
       };
     } catch (error) {
-      console.error(`Failed to upsert vectors to ${indexName}:`, error);
+      console.error(`[Pinecone] Failed to upsert vectors to ${indexName}:`, {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined,
+        vectorCount: vectors.length,
+        namespace
+      });
       return { 
         success: false, 
         error: error instanceof Error ? error.message : 'Unknown error' 

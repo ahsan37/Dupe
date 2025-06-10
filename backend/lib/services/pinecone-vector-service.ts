@@ -70,9 +70,19 @@ export class PineconeVectorService {
   ): Promise<IngestionResult> {
     try {
       const indexName = this.getIndexName(kbId);
+      console.log(`[Pinecone] Starting text ingestion for KB ${kbId}:`, {
+        textLength: text.length,
+        title: metadata.title,
+        fileName: metadata.fileName,
+        fileType: metadata.fileType
+      });
       
       const validation = validateTextForEmbedding(text);
       if (!validation.valid) {
+        console.error(`[Pinecone] Text validation failed for KB ${kbId}:`, {
+          errors: validation.errors,
+          textLength: text.length
+        });
         return {
           success: false,
           error: `Text validation failed: ${validation.errors.join(', ')}`
@@ -80,21 +90,34 @@ export class PineconeVectorService {
       }
 
       validation.warnings.forEach(warning => {
-        console.warn(`Text ingestion warning: ${warning}`);
+        console.warn(`[Pinecone] Text ingestion warning for KB ${kbId}: ${warning}`);
       });
 
       const cleanText = preprocessText(text);
       const chunkResult = chunkText(cleanText);
       
+      console.log(`[Pinecone] Text chunking results for KB ${kbId}:`, {
+        totalChunks: chunkResult.chunks.length,
+        oversizedChunks: chunkResult.oversizedChunks.length,
+        totalTokens: chunkResult.totalTokens
+      });
+
       if (chunkResult.oversizedChunks.length > 0) {
-        console.warn(`Found ${chunkResult.oversizedChunks.length} oversized chunks that may fail embedding`);
+        console.warn(`[Pinecone] Found ${chunkResult.oversizedChunks.length} oversized chunks that may fail embedding for KB ${kbId}`);
       }
 
       const costEstimate = estimateEmbeddingCost(cleanText);
-      console.log(`Embedding cost estimate: ${costEstimate.tokens} tokens, $${costEstimate.cost}`);
+      console.log(`[Pinecone] Embedding cost estimate for KB ${kbId}:`, {
+        tokens: costEstimate.tokens,
+        cost: costEstimate.cost
+      });
 
+      console.log(`[Pinecone] Generating embeddings for ${chunkResult.chunks.length} chunks...`);
+      const startTime = Date.now();
       const embeddings = await pineconeClient.generateEmbeddings(chunkResult.chunks);
-      
+      const embeddingDuration = Date.now() - startTime;
+      console.log(`[Pinecone] Generated embeddings in ${embeddingDuration}ms`);
+
       const vectors: VectorRecord[] = chunkResult.chunks.map((chunk, index) => ({
         id: generateVectorId(),
         values: embeddings[index],
@@ -110,6 +133,7 @@ export class PineconeVectorService {
         }
       }));
 
+      console.log(`[Pinecone] Starting vector upsert for KB ${kbId}...`);
       const upsertResult = await pineconeClient.upsertVectors(
         indexName, 
         vectors,
@@ -117,7 +141,11 @@ export class PineconeVectorService {
       );
 
       if (upsertResult.success) {
-        console.log(`Successfully ingested ${vectors.length} chunks into knowledge base ${kbId}`);
+        console.log(`[Pinecone] Successfully ingested text into KB ${kbId}:`, {
+          chunksProcessed: vectors.length,
+          tokensUsed: chunkResult.totalTokens,
+          vectorIds: vectors.map(v => v.id)
+        });
         return {
           success: true,
           data: {
@@ -127,6 +155,10 @@ export class PineconeVectorService {
           }
         };
       } else {
+        console.error(`[Pinecone] Failed to upsert vectors for KB ${kbId}:`, {
+          error: upsertResult.error,
+          chunksAttempted: vectors.length
+        });
         return {
           success: false,
           error: upsertResult.error || 'Failed to upsert vectors'
@@ -134,7 +166,12 @@ export class PineconeVectorService {
       }
 
     } catch (error) {
-      console.error(`Text ingestion failed for KB ${kbId}:`, error);
+      console.error(`[Pinecone] Text ingestion failed for KB ${kbId}:`, {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined,
+        textLength: text.length,
+        metadata
+      });
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Unknown error'

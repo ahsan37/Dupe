@@ -162,6 +162,115 @@ class PineconeAPI {
   }
 
   /**
+   * Query knowledge bases using Pinecone vector search with streaming support
+   * @param {string[]} kbIds - Array of knowledge base IDs to search
+   * @param {string} question - The question to ask
+   * @param {Object} [options] - Query options
+   * @param {number} [options.top_k=5] - Number of results to return
+   * @param {number} [options.min_score=0.6] - Minimum similarity score
+   * @param {boolean} [options.stream=false] - Enable streaming response
+   * @param {Function} [onChunk] - Callback for streaming chunks
+   * @returns {Promise<Object>} Response with answer and citations (or streaming data)
+   */
+  async queryStreaming(kbIds, question, options = {}, onChunk = null) {
+    try {
+      // For now, simulate streaming by using regular API and chunking the response
+      console.log(`Simulating streaming query to ${kbIds.length} KBs`)
+
+      // First send metadata immediately
+      if (onChunk) {
+        onChunk({
+          type: 'metadata',
+          citations: [],
+          metadata: { streaming: true }
+        })
+      }
+
+      // Get the regular response
+      const response = await this.query(kbIds, question, {
+        top_k: options.top_k || 5,
+        min_score: options.min_score || 0.6
+      })
+
+      if (!response.success) {
+        if (onChunk) {
+          onChunk({
+            type: 'error',
+            error: response.error || 'Failed to get response'
+          })
+        }
+        throw new Error(response.error || 'Failed to get response')
+      }
+
+      // Send citations metadata
+      const formattedCitations = this.formatCitations(response.citations)
+      if (onChunk) {
+        onChunk({
+          type: 'metadata',
+          citations: formattedCitations,
+          metadata: response.metadata
+        })
+      }
+
+      // Simulate streaming by chunking the response character by character for smoother effect
+      const fullText = response.answer
+      let currentText = ''
+
+      // Stream character by character for ultra-smooth typing effect
+      for (let i = 0; i < fullText.length; i++) {
+        const char = fullText[i]
+        currentText += char
+
+        if (onChunk) {
+          onChunk({
+            type: 'chunk',
+            content: char,
+            fullText: currentText
+          })
+        }
+
+        // Slightly faster streaming - adjust delay based on character type
+        const delay = char === ' ' ? 10 : char === '.' || char === '!' || char === '?' ? 60 : 18
+        await new Promise((resolve) => setTimeout(resolve, delay))
+      }
+
+      // Send completion
+      if (onChunk) {
+        onChunk({
+          type: 'complete',
+          content: fullText,
+          metadata: {
+            tokens_used: response.metadata?.tokens_used,
+            generation_time_ms: response.metadata?.generation_time_ms,
+            ai_model: response.metadata?.ai_model
+          }
+        })
+
+        onChunk({
+          type: 'done'
+        })
+      }
+
+      return {
+        success: true,
+        answer: fullText,
+        citations: formattedCitations,
+        metadata: response.metadata,
+        isStreaming: true
+      }
+    } catch (error) {
+      console.error('Pinecone streaming query error:', error)
+      if (onChunk) {
+        onChunk({
+          type: 'error',
+          error: error.message
+        })
+      }
+      throw error
+    }
+  }
+
+  /**
    * Format citations from Pinecone response for display
    * @param {Array} pineconeSubjects - Citations from Pinecone
    * @returns {Array} Formatted citations for UI
@@ -187,7 +296,7 @@ class PineconeAPI {
         title: citation.source?.title || `Document ${index + 1}`,
         snippet: citation.text || 'No preview available',
         score: citation.score || 0,
-        sourceUrl: null, 
+        sourceUrl: null,
         // Pinecone-specific metadata
         kb_id: citation.source?.kb_id || null,
         chunk_index: citation.source?.chunk_index || null,

@@ -26,4 +26,15 @@ export interface KnowledgeBaseData {
     name: string;
     graphlit_collection_id: string | null;
     dupe_id: string;
+    visibility: string;
+    created_at: string;
+    document_count: number;
+    is_own: boolean;
+    is_connected: boolean;
+    access_type: string;
+    owner_dupe_id: string;
+    owner_user_id: string;
+    owner_display_name: string;
+    owner_avatar_url: string;
+    permission: string | null;
 } 

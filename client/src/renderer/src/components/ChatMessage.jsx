@@ -179,7 +179,22 @@ export default function ChatMessage({ message, onHoverCitation, availableKBs, se
           <div className="bg-white/90 backdrop-blur border border-stone-200/60 rounded-2xl rounded-bl-md shadow-sm">
             <div className="px-4 py-3">
               <div className="text-stone-700 leading-relaxed text-sm">
-                {renderMessageWithCitations(content)}
+                {content ? (
+                  renderMessageWithCitations(content)
+                ) : message.isStreaming ? (
+                  // Show dots only when streaming but no content yet
+                  <div className="flex items-center space-x-1">
+                    <div className="w-2 h-2 bg-stone-400 rounded-full animate-pulse"></div>
+                    <div
+                      className="w-2 h-2 bg-stone-400 rounded-full animate-pulse"
+                      style={{ animationDelay: '0.2s' }}
+                    ></div>
+                    <div
+                      className="w-2 h-2 bg-stone-400 rounded-full animate-pulse"
+                      style={{ animationDelay: '0.4s' }}
+                    ></div>
+                  </div>
+                ) : null}
               </div>
 
               {/* Citations indicator */}
@@ -212,6 +227,7 @@ ChatMessage.propTypes = {
     type: PropTypes.oneOf(['user', 'assistant', 'error']).isRequired,
     content: PropTypes.string.isRequired,
     citations: PropTypes.array,
+    isStreaming: PropTypes.bool,
     timestamp: PropTypes.instanceOf(Date).isRequired
   }).isRequired,
   onHoverCitation: PropTypes.func.isRequired,

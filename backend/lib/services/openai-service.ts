@@ -95,9 +95,12 @@ Guidelines:
 - Be accurate and specific in your responses.
 - If the context doesn't contain enough information, say so clearly.
 - Use a clear, helpful tone.
-- When referencing information, mention it naturally (e.g., "According to ${options?.dupeName || 'the dupe'}...")
+- Always reference information as coming from ${options?.dupeName || 'the dupe'} (e.g., "According to ${options?.dupeName || 'the dupe'}...", "Based on ${options?.dupeName || 'the dupe'}...")
+- Never use generic phrases like "According to the information from the provided context"
 - If multiple sources provide different information, acknowledge this.
 - Keep responses well-structured and easy to read.
+- Write like you're sending a text message (1-3 sentences max)
+
 
 Context from knowledge bases:
 ${context}`;
@@ -116,8 +119,8 @@ Please provide a comprehensive answer based on the context provided above.`;
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
         ],
-        temperature: options?.temperature || 0.3, // Lower temperature for faster, more focused responses
-        max_tokens: Math.min(options?.maxTokens || this.config.maxTokens, 800), // Cap tokens for speed
+        temperature: options?.temperature || 0.5, // Lower temperature for faster, more focused responses
+        max_tokens: Math.min(options?.maxTokens || this.config.maxTokens, 500), // Cap tokens for speed
         stream: true,
         stream_options: { include_usage: true }
       });

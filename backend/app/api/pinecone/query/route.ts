@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
 
-import { getAccessibleKnowledgeBases, getDupeDetails } from '@/lib/services/supabase';
+import { getAccessibleKnowledgeBases } from '@/lib/services/supabase';
 import { pineconeVectorService } from '@/lib/services/pinecone-vector-service';
 import { openaiService } from '@/lib/services/openai-service';
 import { handleApiError } from '@/lib/utils/api-error-handling';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
+
+// Helper to convert async iterator to a ReadableStream
+
 
 interface PineconeQueryResult {
     success: boolean;
@@ -168,21 +171,27 @@ export async function POST(req: NextRequest) {
 
         // --- Dupe Persona Logic ---
         let dupeNameToUse: string | undefined = undefined;
-        if (accessible.length > 0 && accessible[0].dupe_id) {
-            const dupeDetails = await getDupeDetails(accessible[0].dupe_id, supabaseClient);
-            if (dupeDetails) {
-                dupeNameToUse = dupeDetails.display_name;
-                console.log(` Using dupe persona: ${dupeNameToUse}`);
+        if (queryResult.citations.length > 0) {
+            // Get the dupe ID from the first citation's knowledge base
+            const firstKbId = queryResult.citations[0].source.kbId;
+            console.log('First citation KB ID:', firstKbId);
+            console.log('Available accessible KBs:', accessible.map(kb => ({ id: kb.id, dupe_id: kb.dupe_id })));
+            
+            const kbOwner = accessible.find(kb => kb.id === firstKbId);
+            console.log('Found KB owner:', kbOwner);
+            
+            if (kbOwner?.owner_display_name) {
+                dupeNameToUse = kbOwner.owner_display_name;
+                console.log(`Using dupe persona: ${dupeNameToUse}`);
+            } else {
+                console.log('No owner display name found for KB:', firstKbId);
             }
+        } else {
+            console.log('No citations found in query result');
         }
         // --- End Dupe Persona Logic ---
 
-        const aiResponse = await openaiService.generateResponseFromCitations(
-            question, 
-            queryResult.citations,
-            { dupeName: dupeNameToUse }
-        );
-        
+        // Calculate score range for metadata
         let scoreRange;
         if (queryResult.citations.length > 0) {
             const scores = queryResult.citations.map(c => c.score);
@@ -191,6 +200,15 @@ export async function POST(req: NextRequest) {
                 max: Math.max(...scores)
             };
         }
+
+        // TODO: Implement streaming support in a future update
+        // For now, streaming option is ignored and regular response is returned
+
+        const aiResponse = await openaiService.generateResponseFromCitations(
+            question, 
+            queryResult.citations,
+            { dupeName: dupeNameToUse }
+        );
 
         const result: PineconeQueryResult = {
             success: true,
@@ -260,5 +278,7 @@ async function checkPineconeIndexesParallel(kbIds: string[]): Promise<string[]> 
     console.log(`Found ${available.length}/${kbIds.length} KBs with indexes`);
     return available;
 }
+
+
 
  

@@ -32,22 +32,6 @@ function isAdminClient(): boolean {
     return process.env.SUPABASE_SERVICE_ROLE_KEY !== undefined;
 }
 
-// Type for shared knowledge base access query result
-interface SharedKnowledgeBaseAccess {
-    kb_id: string;
-    knowledge_bases: {
-        id: string;
-        name: string;
-        graphlit_collection_id: string | null;
-        dupe_id: string;
-    } | {
-        id: string;
-        name: string;
-        graphlit_collection_id: string | null;
-        dupe_id: string;
-    }[];
-}
-
 // Simple in-memory cache for knowledge base access
 const accessCache = new Map<string, { 
   result: { accessible: KnowledgeBaseData[]; inaccessible: string[] }; 
@@ -83,14 +67,13 @@ export async function fetchKnowledgeBaseDetails(
 export async function getDupeDetails(
     dupe_id: string,
     supabaseClient: SupabaseClient
-): Promise<{ id: string; display_name: string; } | null> {
+): Promise<{ id: string; display_name: string; avatar_url?: string; } | null> {
     if (!dupe_id) return null;
 
     const { data: dupeData, error: dupeError } = await supabaseClient
-        .from('dupes')
-        .select('id, display_name')
-        .eq('id', dupe_id)
-        .single();
+        .rpc('get_dupe_info', {
+            p_dupe_id: dupe_id
+        });
 
     if (dupeError || !dupeData) {
         console.error(`Dupe ${dupe_id} not found:`, dupeError);
@@ -98,7 +81,13 @@ export async function getDupeDetails(
         // if the dupe name can't be fetched.
         return null;
     }
-    return dupeData;
+
+    // Map the new column names back to the expected format
+    return {
+        id: dupeData.dupe_id,
+        display_name: dupeData.dupe_display_name,
+        avatar_url: dupeData.dupe_avatar_url
+    };
 }
 
 /**
@@ -400,112 +389,24 @@ export async function getAccessibleKnowledgeBases(
         throw new Error('User not authenticated');
     }
 
-    console.log(`🔍 [DEBUG] getAccessibleKnowledgeBases called for user ${user.id} with KB IDs:`, kb_ids);
-
-    // Get knowledge bases the user owns
-    const { data: ownedKbs, error: ownedError } = await supabaseClient
-        .from('knowledge_bases')
-        .select(`
-            id,
-            name,
-            graphlit_collection_id,
-            dupe_id,
-            dupes!inner(user_id)
-        `)
-        .in('id', kb_ids)
-        .eq('dupes.user_id', user.id);
-
-    console.log(`🔍 [DEBUG] Owned KBs query result:`, { ownedKbs: ownedKbs?.map(kb => kb.id), error: ownedError });
-
-    if (ownedError) {
-        console.error('Error fetching owned knowledge bases:', ownedError);
+    // Use the SQL function to get all accessible KBs (owned, shared, public from connections)
+    const { data: allAccessibleKbs, error: rpcError } = await supabaseClient.rpc('get_user_accessible_knowledge_bases', { p_user_id: user.id });
+    if (rpcError) {
+        console.error('Error fetching accessible knowledge bases via RPC:', rpcError);
+        throw new Error(`Failed to fetch accessible knowledge bases: ${rpcError.message}`);
     }
 
-    // Get knowledge bases shared with the user
-    console.log(`🔍 [DEBUG] Querying shared KBs for user ${user.id} in KB IDs:`, kb_ids);
-    
-    const { data: sharedKbs, error: sharedError } = await supabaseClient
-        .from('knowledge_base_access')
-        .select(`
-            kb_id,
-            knowledge_bases!inner(
-                id,
-                name,
-                graphlit_collection_id,
-                dupe_id
-            )
-        `)
-        .in('kb_id', kb_ids)
-        .eq('grantee_user_id', user.id);
-
-    console.log(`🔍 [DEBUG] Shared KBs query result:`, { 
-        sharedKbs: sharedKbs?.map(kb => ({ kb_id: kb.kb_id, name: kb.knowledge_bases?.[0]?.name })), 
-        error: sharedError,
-        query: `grantee_user_id = ${user.id}, kb_ids IN [${kb_ids.join(', ')}]`,
-        rawSharedKbs: sharedKbs
-    });
-
-    if (sharedError) {
-        console.error('Error fetching shared knowledge bases:', sharedError);
-    }
-
-    // Combine owned and shared knowledge bases
-    const accessible: KnowledgeBaseData[] = [];
-    const accessibleIds = new Set<string>();
-
-    // Add owned KBs
-    if (ownedKbs) {
-        for (const kb of ownedKbs) {
-            accessible.push({
-                id: kb.id,
-                name: kb.name,
-                graphlit_collection_id: kb.graphlit_collection_id,
-                dupe_id: kb.dupe_id
-            } as KnowledgeBaseData);
-            accessibleIds.add(kb.id);
-        }
-    }
-
-    // Add shared KBs (avoid duplicates)
-    if (sharedKbs) {
-        console.log(`🔍 [DEBUG] Processing ${sharedKbs.length} shared KB records`);
-        for (const sharedAccess of sharedKbs) {
-            console.log(`🔍 [DEBUG] Processing shared access:`, sharedAccess);
-            
-            // Handle both cases: knowledge_bases as object or array
-            const kbData = (sharedAccess as SharedKnowledgeBaseAccess).knowledge_bases;
-            console.log(`🔍 [DEBUG] KB data from shared access:`, kbData);
-            
-            // If it's an array, get the first element; if it's an object, use it directly
-            const kb = Array.isArray(kbData) ? kbData[0] : kbData;
-            console.log(`🔍 [DEBUG] Extracted KB:`, kb);
-            
-            if (kb && !accessibleIds.has(kb.id)) {
-                console.log(`🔍 [DEBUG] Adding shared KB to accessible:`, kb.id);
-                accessible.push(kb as KnowledgeBaseData);
-                accessibleIds.add(kb.id);
-            } else if (kb) {
-                console.log(`🔍 [DEBUG] KB already in accessible list:`, kb.id);
-            } else {
-                console.log(`🔍 [DEBUG] KB is null/undefined, skipping`);
-            }
-        }
-    }
-
-    // Determine inaccessible KBs
+    // Filter to only those requested
+    const accessible = (allAccessibleKbs || []).filter((kb: { id: string }) => kb_ids.includes(kb.id));
+    const accessibleIds = new Set(accessible.map((kb: { id: string }) => kb.id));
     const inaccessible = kb_ids.filter(id => !accessibleIds.has(id));
 
     const result = { accessible, inaccessible };
-    
-    // Cache the result
     accessCache.set(cacheKey, {
         result,
         timestamp: Date.now(),
         ttl: ACCESS_CACHE_TTL
     });
-
-    console.log(`Cached access result for user ${user.id} with ${accessible.length} accessible KBs`);
-
     return result;
 }
 

@@ -20,10 +20,12 @@ export default function Ask() {
 
   // Chat state - array of messages
   const [messages, setMessages] = useState([])
-  const [isSearching, setIsSearching] = useState(false)
+
   const [hoveredCitation, setHoveredCitation] = useState(null)
   const [error, setError] = useState(null)
   const [hasStartedChat, setHasStartedChat] = useState(false)
+  const [isStreaming, setIsStreaming] = useState(false)
+  const [streamingMessageId, setStreamingMessageId] = useState(null)
 
   const messagesEndRef = useRef(null)
 
@@ -55,7 +57,7 @@ export default function Ask() {
 
     const currentQuery = query.trim()
     setHasStartedChat(true)
-    setIsSearching(true)
+    setIsStreaming(true)
     setError(null)
 
     // Add user message to chat
@@ -68,89 +70,112 @@ export default function Ask() {
     setMessages((prev) => [...prev, userMessage])
     setQuery('') // Clear input immediately
 
+    // Create placeholder assistant message for streaming
+    const assistantMessageId = Date.now() + 1
+    setStreamingMessageId(assistantMessageId)
+    
+    const assistantMessage = {
+      id: assistantMessageId,
+      type: 'assistant',
+      content: '',
+      citations: [],
+      isStreaming: true,
+      timestamp: new Date()
+    }
+    setMessages((prev) => [...prev, assistantMessage])
+
     try {
-      console.log(`Asking question: "${currentQuery}" to KBs:`, selectedKBs)
+      console.log(`Streaming question: "${currentQuery}" to KBs:`, selectedKBs)
 
-      const selectedKBDetails = selectedKBs.map((kbId) => {
-        const kb = knowledgeBases.find((k) => k.id === kbId)
-        return {
-          id: kbId,
-          name: kb?.name,
-          is_own: kb?.is_own,
-          access_type: kb?.access_type,
-          visibility: kb?.visibility
+      // Use streaming API
+      await pineconeAPI.queryStreaming(
+        selectedKBs, 
+        currentQuery, 
+        {
+          top_k: 5,
+          min_score: 0.6
+        },
+        // Streaming callback
+        (chunk) => {
+          switch (chunk.type) {
+            case 'metadata':
+              // Update message with citations and metadata
+              setMessages((prev) => 
+                prev.map((msg) => 
+                  msg.id === assistantMessageId 
+                    ? { 
+                        ...msg, 
+                        citations: pineconeAPI.formatCitations(chunk.citations),
+                        metadata: chunk.metadata
+                      }
+                    : msg
+                )
+              )
+              break
+
+            case 'chunk':
+              // Update message content incrementally
+              setMessages((prev) => 
+                prev.map((msg) => 
+                  msg.id === assistantMessageId 
+                    ? { ...msg, content: chunk.fullText }
+                    : msg
+                )
+              )
+              break
+
+            case 'complete':
+              // Final content update
+              setMessages((prev) => 
+                prev.map((msg) => 
+                  msg.id === assistantMessageId 
+                    ? { 
+                        ...msg, 
+                        content: chunk.content,
+                        isStreaming: false,
+                        ...(chunk.metadata && {
+                          tokensUsed: chunk.metadata.tokens_used,
+                          generationTime: chunk.metadata.generation_time_ms,
+                          aiModel: chunk.metadata.ai_model
+                        })
+                      }
+                    : msg
+                )
+              )
+              break
+
+            case 'done':
+              setIsStreaming(false)
+              setStreamingMessageId(null)
+              break
+
+            case 'error':
+              throw new Error(chunk.error)
+          }
         }
-      })
-      console.log('Selected KB details:', selectedKBDetails)
-      console.log(
-        'All available KBs:',
-        knowledgeBases.map((kb) => ({
-          id: kb.id,
-          name: kb.name,
-          is_own: kb.is_own,
-          access_type: kb.access_type,
-          visibility: kb.visibility
-        }))
       )
 
-      // Call the new Pinecone API with default options
-      const response = await pineconeAPI.query(selectedKBs, currentQuery, {
-        top_k: 5,
-        min_score: 0.6
-      })
-
-      if (!response.success) {
-        throw new Error(response.error || 'Failed to get response')
-      }
-
-      // Format citations for display (Pinecone format)
-      const formattedCitations = pineconeAPI.formatCitations(response.citations)
-      console.log('Formatted citations for UI:', formattedCitations)
-
-      // The response already comes formatted from Pinecone API
-      const formattedResponse = response.answer
-
-      // Add assistant message to chat
-      const assistantMessage = {
-        id: Date.now() + 1,
-        type: 'assistant',
-        content: formattedResponse,
-        citations: formattedCitations,
-        // Pinecone API metadata
-        queryTime: response.metadata?.query_time_ms,
-        kbCount: response.metadata?.kb_count,
-        citationsFound: response.metadata?.citations_found,
-        scoreRange: response.metadata?.search_score_range,
-        // OpenAI metadata
-        tokensUsed: response.metadata?.tokens_used,
-        generationTime: response.metadata?.generation_time_ms,
-        aiModel: response.metadata?.ai_model,
-        timestamp: new Date()
-      }
-      setMessages((prev) => [...prev, assistantMessage])
-
-      console.log(
-        `Successfully received Pinecone + OpenAI response in ${response.metadata?.query_time_ms}ms`
-      )
-      console.log(`Number of citations: ${formattedCitations.length}`)
-      console.log('Score range:', response.metadata?.search_score_range)
-      console.log(
-        `AI Model: ${response.metadata?.ai_model}, Tokens: ${response.metadata?.tokens_used}, Generation: ${response.metadata?.generation_time_ms}ms`
-      )
+      console.log('Streaming completed successfully')
     } catch (err) {
-      console.error('Ask error:', err)
+      console.error('Streaming ask error:', err)
       setError(err.message || 'An error occurred while getting your answer. Please try again.')
 
-      // Add error message to chat
-      const errorMessage = {
-        id: Date.now() + 1,
-        type: 'error',
-        content: err.message || 'An error occurred while getting your answer. Please try again.',
-        timestamp: new Date()
-      }
-      setMessages((prev) => [...prev, errorMessage])
+      // Replace streaming message with error
+      setMessages((prev) => 
+        prev.map((msg) => 
+          msg.id === assistantMessageId 
+            ? {
+                id: Date.now() + 2,
+                type: 'error',
+                content: err.message || 'An error occurred while getting your answer. Please try again.',
+                timestamp: new Date()
+              }
+            : msg
+        )
+      )
     } finally {
-      setIsSearching(false)
+      setIsStreaming(false)
+      setStreamingMessageId(null)
     }
   }
 
@@ -257,32 +282,7 @@ export default function Ask() {
                   />
                 ))}
 
-                {isSearching && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.3, ease: 'easeOut' }}
-                    className="flex justify-start"
-                  >
-                    <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-2xl p-4 max-w-xs">
-                      <div className="flex items-center space-x-3">
-                        <div
-                          className="w-1.5 h-1.5 rounded-full animate-pulse"
-                          style={{ backgroundColor: '#62add1' }}
-                        ></div>
-                        <div
-                          className="w-1.5 h-1.5 rounded-full animate-pulse [animation-delay:0.2s]"
-                          style={{ backgroundColor: '#62add1' }}
-                        ></div>
-                        <div
-                          className="w-1.5 h-1.5 rounded-full animate-pulse [animation-delay:0.4s]"
-                          style={{ backgroundColor: '#62add1' }}
-                        ></div>
-                        <span className="text-stone-600 text-sm">Getting your answer...</span>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
+
 
                 <div ref={messagesEndRef} />
               </div>
@@ -309,8 +309,8 @@ export default function Ask() {
           <AskCard
             query={query}
             onQueryChange={setQuery}
-            onSearch={handleAsk}
-            placeholder="Ask a follow-up question..."
+            onSearch={streamingMessageId ? null : handleAsk}
+            placeholder={isStreaming ? "Streaming response..." : "Ask a follow-up…"}
             showSuggestions={false}
           />
         </motion.div>
