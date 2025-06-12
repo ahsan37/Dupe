@@ -7,7 +7,7 @@ import {
     updateKnowledgeItemStatus, 
     updateKnowledgeItemSuccess 
 } from '@/lib/services/supabase-pinecone';
-import { pineconeVectorService } from '@/lib/services/pinecone-vector-service';
+import { pineconeVectorService } from '@/lib/services/pinecone-service';
 import { extractAndValidateTextData } from '@/lib/utils/validation';
 import { handleApiError } from '@/lib/utils/api-error-handling';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
@@ -94,10 +94,8 @@ async function saveTextToDatabaseFirst(
         const displayTitle = title || 'Untitled Text';
         console.log(`📝 Saving to database first: KB ${kb_id}: "${displayTitle}"`);
 
-        // 1. Validate KB exists and user has access
         await fetchKnowledgeBaseDetails(kb_id, supabaseClient);
 
-        // 2. Save to database immediately with 'pending' status
         const knowledgeItem = await createKnowledgeItemWithStatus(
             kb_id,
             text,
@@ -107,7 +105,6 @@ async function saveTextToDatabaseFirst(
 
         console.log(`Saved to database: KB ${kb_id}, Item ID: ${knowledgeItem.id}`);
 
-        // 3. Start background processing (don't await - fire and forget)
         processInBackground(knowledgeItem.id, kb_id, text, title, supabaseClient)
             .catch(error => {
                 console.error(`Background processing failed for item ${knowledgeItem.id}:`, error);
@@ -150,17 +147,9 @@ async function processInBackground(
         // Update status to 'processing'
         await updateKnowledgeItemStatus(itemId, 'processing', supabaseClient);
 
-        // Ensure Pinecone index exists
-        const indexExists = await pineconeVectorService.pineconeIndexExists(kb_id);
-        if (!indexExists) {
-            console.log(`🔧 Creating Pinecone index for KB: ${kb_id}`);
-            const createResult = await pineconeVectorService.createPineconeIndex(kb_id);
-            if (!createResult.success) {
-                throw new Error(`Failed to create Pinecone index: ${createResult.error}`);
-            }
-            // Brief wait for index readiness
-            await new Promise(resolve => setTimeout(resolve, 2000));
-        }
+        // Note: With hybrid search, we use shared indexes with namespaces per user
+        // No need to create individual indexes per KB anymore
+        console.log(`🔧 Using shared indexes with namespace for KB: ${kb_id}`);
 
         // Process with Pinecone
         const ingestionResult = await pineconeVectorService.ingestTextToPineconeIndex(

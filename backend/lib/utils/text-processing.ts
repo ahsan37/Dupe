@@ -1,19 +1,26 @@
 /**
  * Text Processing Utilities
  * 
- * Purpose: Handle all text manipulation operations:
- * - Split long texts into embeddable chunks
- * - Estimate token usage for cost tracking
- * - Validate text meets model requirements
- * - Generate unique IDs for vector records
+ * Purpose: Advanced text manipulation using LangChain's proven splitters:
+ * - RecursiveCharacterTextSplitter for intelligent chunking
+ * - Structure-aware document parsing
+ * - Token-based chunking with percentage overlap
+ * - Enhanced cost estimation for dense + sparse embeddings
  */
 
+import { RecursiveCharacterTextSplitter } from 'langchain/text_splitter';
 import { PINECONE_CONFIG } from '@/lib/config/pinecone';
 import type { ChunkingResult } from '@/lib/types/pinecone';
 
-
+// More accurate token estimation (roughly 4 characters per token for English)
 export function estimateTokenCount(text: string): number {
-  return Math.ceil(text.length / 4);
+  // More sophisticated token estimation
+  // Account for word boundaries, punctuation, and common patterns
+  const words = text.trim().split(/\s+/).length;
+  const characters = text.length;
+  
+  // Use word count as primary estimate, with character fallback
+  return Math.max(Math.ceil(words * 1.3), Math.ceil(characters / 4));
 }
 
 export function generateVectorId(): string {
@@ -22,86 +29,202 @@ export function generateVectorId(): string {
   return `vec_${timestamp}_${random}`;
 }
 
-export function chunkText(
-  text: string, 
-  maxChunkSize: number = PINECONE_CONFIG.chunking.maxChunkSize,
-  overlap: number = PINECONE_CONFIG.chunking.overlap
-): ChunkingResult {
+/**
+ * Document structure detection for intelligent splitting
+ */
+export function detectDocumentType(text: string, sourceType?: string): 'email' | 'slack' | 'markdown' | 'code' | 'plain' {
+  if (sourceType) {
+    if (['email', 'slack', 'markdown', 'code'].includes(sourceType)) {
+      return sourceType as 'email' | 'slack' | 'markdown' | 'code';
+    }
+  }
   
-  // If text is short enough, return as single chunk
-  if (text.length <= maxChunkSize) {
+  // Auto-detect based on content patterns
+  if (text.includes('From:') || text.includes('Subject:') || text.includes('@')) {
+    return 'email';
+  }
+  
+  if (text.includes('Channel:') || /\d{1,2}:\d{2}/.test(text)) {
+    return 'slack';
+  }
+  
+  if (text.includes('# ') || text.includes('## ') || text.includes('```')) {
+    return 'markdown';
+  }
+  
+  if (text.includes('function ') || text.includes('class ') || text.includes('import ')) {
+    return 'code';
+  }
+  
+  return 'plain';
+}
+
+/**
+ * Get appropriate separators based on document type
+ */
+function getSeparatorsForType(docType: string): string[] {
+  switch (docType) {
+    case 'email':
+      return [
+        '\n\n', // Paragraph breaks
+        '\n', // Line breaks
+        '. ', // Sentence endings
+        ', ', // Clause breaks
+        ' ' // Word breaks
+      ];
+    
+    case 'slack':
+      return [
+        '\n\n', // Message breaks
+        '\n', // Line breaks
+        '. ', '! ', '? ', // Sentence endings
+        ', ', // Clause breaks
+        ' ' // Word breaks
+      ];
+    
+    case 'markdown':
+      return [
+        '\n## ', '\n### ', '\n#### ', // Headers
+        '\n\n', // Paragraph breaks
+        '\n- ', '\n* ', '\n1. ', // List items
+        '\n', // Line breaks
+        '. ', '! ', '? ', // Sentence endings
+        ', ', // Clause breaks
+        ' ' // Word breaks
+      ];
+    
+    case 'code':
+      return [
+        '\nclass ', '\nfunction ', '\ndef ', // Function/class definitions
+        '\n\n', // Logical blocks
+        '\n', // Line breaks
+        '; ', // Statement endings
+        ', ', // Parameter separators
+        ' ' // Token breaks
+      ];
+    
+    default: // 'plain'
+      return [
+        '\n\n', // Paragraph breaks
+        '\n', // Line breaks
+        '. ', '! ', '? ', // Sentence endings
+        '; ', // Clause breaks
+        ', ', // Phrase breaks
+        ' ' // Word breaks
+      ];
+  }
+}
+
+/**
+ * Advanced chunking using LangChain's RecursiveCharacterTextSplitter
+ */
+export async function chunkText(
+  text: string,
+  sourceType?: string,
+  options: {
+    maxTokens?: number;
+    overlapPercent?: number;
+    minTokens?: number;
+    preserveStructure?: boolean;
+  } = {}
+): Promise<ChunkingResult> {
+  const config = {
+    maxTokens: options.maxTokens || PINECONE_CONFIG.chunking.maxChunkTokens,
+    overlapPercent: options.overlapPercent || PINECONE_CONFIG.chunking.overlapPercent,
+    minTokens: options.minTokens || PINECONE_CONFIG.chunking.minChunkTokens,
+    preserveStructure: options.preserveStructure ?? PINECONE_CONFIG.chunking.preserveStructure
+  };
+
+  // Convert tokens to characters (rough estimate: 1 token = 4 characters)
+  const maxChunkSize = config.maxTokens * 4;
+  const overlapSize = Math.floor(maxChunkSize * (config.overlapPercent / 100));
+
+  // If text is small enough, return as single chunk
+  const totalTokens = estimateTokenCount(text);
+  if (totalTokens <= config.maxTokens) {
     return {
       chunks: [text.trim()],
-      totalTokens: estimateTokenCount(text),
+      totalTokens,
       oversizedChunks: []
     };
   }
 
-  const chunks: string[] = [];
-  let start = 0;
+  // Detect document type and get appropriate separators
+  const docType = detectDocumentType(text, sourceType);
+  const separators = config.preserveStructure ? getSeparatorsForType(docType) : undefined;
 
-  while (start < text.length) {
-    const end = Math.min(start + maxChunkSize, text.length);
-    let chunk = text.slice(start, end);
+  // Create LangChain splitter
+  const splitter = new RecursiveCharacterTextSplitter({
+    chunkSize: maxChunkSize,
+    chunkOverlap: overlapSize,
+    separators: separators,
+    keepSeparator: true, // Preserve separators for context
+    lengthFunction: (text: string) => text.length, // Use character length
+  });
+
+  try {
+    // Split the text
+    const documents = await splitter.createDocuments([text]);
+    const chunks = documents.map(doc => doc.pageContent.trim()).filter(chunk => chunk.length > 0);
+
+    // Filter out chunks that are too small (in tokens)
+    const validChunks = chunks.filter(chunk => estimateTokenCount(chunk) >= config.minTokens);
+
+    // Calculate actual total tokens (accounting for overlap)
+    const chunkTokens = validChunks.map(chunk => estimateTokenCount(chunk));
+    const estimatedTotalTokens = Math.max(
+      totalTokens,
+      chunkTokens.reduce((sum, tokens) => sum + tokens, 0)
+    );
+
+    // Identify oversized chunks (chunks that might be too large for the embedding model)
+    const oversizedChunks = validChunks
+      .map((chunk, index) => ({
+        index,
+        estimatedTokens: chunkTokens[index],
+        chunk
+      }))
+      .filter(item => item.estimatedTokens > PINECONE_CONFIG.denseEmbedding.maxTokens * 0.9) // 90% of max
+      .map(item => ({
+        index: item.index,
+        estimatedTokens: item.estimatedTokens,
+        preview: item.chunk.substring(0, 100) + '...'
+      }));
+
+    console.log(`📄 Chunked ${docType} document:`, {
+      originalTokens: totalTokens,
+      chunks: validChunks.length,
+      avgTokensPerChunk: Math.round(estimatedTotalTokens / validChunks.length),
+      oversizedChunks: oversizedChunks.length,
+      separatorsUsed: separators?.slice(0, 3) || ['default']
+    });
+
+    return {
+      chunks: validChunks,
+      totalTokens: estimatedTotalTokens,
+      oversizedChunks
+    };
+
+  } catch (error) {
+    console.error('Error in text chunking:', error);
     
-    // Try to break at sentence boundaries to maintain semantic coherence
-    if (end < text.length) {
-      const sentenceEndings = ['. ', '! ', '? ', '.\n', '!\n', '?\n'];
-      let bestBreak = -1;
-      
-      // Look for sentence endings in the last 30% of the chunk
-      const searchStart = Math.floor(chunk.length * 0.7);
-      
-      for (const ending of sentenceEndings) {
-        const lastIndex = chunk.lastIndexOf(ending, chunk.length);
-        if (lastIndex > searchStart && lastIndex > bestBreak) {
-          bestBreak = lastIndex + ending.length;
-        }
-      }
-      
-      if (bestBreak > 0) {
-        chunk = chunk.slice(0, bestBreak);
-      }
-    }
-    
-    const trimmedChunk = chunk.trim();
-    if (trimmedChunk.length >= PINECONE_CONFIG.chunking.minChunkSize) {
-      chunks.push(trimmedChunk);
-    }
-    
-    // Move start position with overlap
-    start = start + chunk.length - overlap;
-    
-    // Prevent infinite loops
-    if (start >= text.length || chunks.length > 1000) {
-      break;
-    }
+    // Fallback: return original text as single chunk
+    return {
+      chunks: [text.trim()],
+      totalTokens,
+      oversizedChunks: totalTokens > PINECONE_CONFIG.denseEmbedding.maxTokens ? [{
+        index: 0,
+        estimatedTokens: totalTokens,
+        preview: text.substring(0, 100) + '...'
+      }] : []
+    };
   }
-
-  const totalTokens = chunks.reduce((sum, chunk) => sum + estimateTokenCount(chunk), 0);
-
-  const oversizedChunks = chunks
-    .map((chunk, index) => ({
-      index,
-      estimatedTokens: estimateTokenCount(chunk),
-      chunk
-    }))
-    .filter(item => item.estimatedTokens > PINECONE_CONFIG.embeddingModel.maxTokens)
-    .map(item => ({
-      index: item.index,
-      estimatedTokens: item.estimatedTokens,
-      preview: item.chunk.substring(0, 100) + '...'
-    }));
-
-  return {
-    chunks: chunks.filter(chunk => chunk.length > 0),
-    totalTokens,
-    oversizedChunks
-  };
 }
 
-
-export function validateTextForEmbedding(text: string): {
+/**
+ * Enhanced validation for structured content
+ */
+export function validateTextForEmbedding(text: string, sourceType?: string): {
   valid: boolean;
   errors: string[];
   warnings: string[];
@@ -114,12 +237,27 @@ export function validateTextForEmbedding(text: string): {
   }
 
   const estimatedTokens = estimateTokenCount(text);
-  if (estimatedTokens > 100000) { // Very large documents
-    warnings.push(`Large document (${estimatedTokens} tokens) - consider breaking into smaller pieces`);
+  
+  if (estimatedTokens > PINECONE_CONFIG.denseEmbedding.maxTokens) {
+    warnings.push(`Large document (${estimatedTokens} tokens) will be chunked for processing`);
+  }
+
+  if (estimatedTokens > 100000) {
+    warnings.push(`Very large document (${estimatedTokens} tokens) - consider breaking into smaller documents`);
   }
 
   if (!text.trim()) {
     errors.push('Text cannot be empty or whitespace only');
+  }
+
+  // Structure-specific validation
+  const docType = detectDocumentType(text, sourceType);
+  if (docType === 'email' && !text.includes('@')) {
+    warnings.push('Email content detected but no email addresses found');
+  }
+  
+  if (docType === 'code' && text.length < 50) {
+    warnings.push('Code content detected but text is very short');
   }
 
   return {
@@ -130,27 +268,51 @@ export function validateTextForEmbedding(text: string): {
 }
 
 /**
- * Clean and normalize text for better embedding quality
+ * Enhanced text preprocessing with structure preservation
  */
-export function preprocessText(text: string): string {
-  return text
-    .replace(/\s+/g, ' ')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+export function preprocessText(text: string, preserveStructure: boolean = true): string {
+  if (preserveStructure) {
+    // Gentle cleaning that preserves structure
+    return text
+      .replace(/\r\n/g, '\n') // Normalize line endings
+      .replace(/\t/g, '  ') // Convert tabs to spaces
+      .replace(/[ ]{3,}/g, '  ') // Reduce excessive spaces
+      .replace(/\n{4,}/g, '\n\n\n') // Limit excessive newlines
+      .trim();
+  } else {
+    // Aggressive cleaning
+    return text
+      .replace(/\s+/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
 }
 
 /**
- * Estimate embedding cost for text
+ * Estimate embedding cost for both dense and sparse
  */
 export function estimateEmbeddingCost(text: string): {
-  tokens: number;
-  cost: number;
+  dense: { tokens: number; cost: number };
+  sparse: { tokens: number; cost: number };
+  total: { tokens: number; cost: number };
 } {
   const tokens = estimateTokenCount(text);
-  const cost = (tokens / 1_000_000) * PINECONE_CONFIG.embeddingModel.costPer1MTokens;
+  
+  const denseCost = (tokens / 1_000_000) * PINECONE_CONFIG.denseEmbedding.costPer1MTokens;
+  const sparseCost = 0; // Pinecone sparse embeddings are typically free
   
   return {
-    tokens,
-    cost: Number(cost.toFixed(6)) 
+    dense: {
+      tokens,
+      cost: Number(denseCost.toFixed(6))
+    },
+    sparse: {
+      tokens,
+      cost: Number(sparseCost.toFixed(6))
+    },
+    total: {
+      tokens: tokens * 2, // Both dense and sparse
+      cost: Number(denseCost.toFixed(6))
+    }
   };
 } 

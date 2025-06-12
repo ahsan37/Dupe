@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
 
 import { getAccessibleKnowledgeBases } from '@/lib/services/supabase';
-import { pineconeVectorService } from '@/lib/services/pinecone-vector-service';
+import { pineconeVectorService } from '@/lib/services/pinecone-service';
 import { openaiService } from '@/lib/services/openai-service';
 import { handleApiError } from '@/lib/utils/api-error-handling';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
@@ -164,7 +164,7 @@ export async function POST(req: NextRequest) {
             question,
             {
                 topK: options.top_k || 5,
-                minScore: options.min_score || 0.7
+                minScore: options.min_score || 0.008 // Optimized for RRF scores
             }
         );
         vectorSearchTime = Date.now() - vectorSearchStartTime;

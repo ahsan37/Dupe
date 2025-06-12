@@ -15,6 +15,7 @@
     "dotenv": "^16.5.0",
     "graphlit-client": "^1.0.20250531005",
     "jsonwebtoken": "^9.0.2",
+    "langchain": "^0.3.28",
     "next": "15.3.3",
     "openai": "^4.67.1"
   },
@@ -22,6 +23,7 @@
     "@eslint/eslintrc": "^3",
     "@types/jsonwebtoken": "^9.0.9",
     "@types/node": "^20",
+    "dotenv-cli": "^8.0.0",
     "eslint": "^9",
     "eslint-config-next": "15.3.3",
     "typescript": "^5"
