@@ -10,4 +10,7 @@ export * from './responses';
 export * from './ai-models';
 
 // Graphlit types
-export * from './graphlit'; 
+export * from './graphlit';
+
+// Query types
+export * from './query'; 

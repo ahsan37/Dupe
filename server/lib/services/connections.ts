@@ -1,4 +1,4 @@
-import { createSupabaseAdminClient } from '@/lib/services/supabase';
+import { createSupabaseAdminClient } from '@/lib/clients/supabase';
 
 // Type definitions for connection data
 export interface ConnectionData {

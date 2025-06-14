@@ -1,19 +1,19 @@
 // src/App.jsx
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './components/AuthProvider';
-import Layout from './components/Layout';
-import Login from './pages/Login';
-import Welcome from './pages/Welcome';
-import Ask from './pages/Ask';
-import KBManager from './pages/KBManager';
-import CreateKB from './pages/CreateKB';
-import ViewKB from './pages/ViewKB';
-import AddContent from './pages/AddContent';
-import UserProfile from './pages/UserProfile';
-import Integrations from './pages/Integrations';
-import Connections from './pages/Connections';
-import ConnectionsTest from './pages/ConnectionsTest';
-import ProtectedRoute from './components/ProtectedRoute';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { AuthProvider } from './components/AuthProvider'
+import Layout from './components/Layout'
+import Login from './pages/Login'
+import Welcome from './pages/Welcome'
+import Ask from './pages/Ask'
+import KBManager from './pages/KBManager'
+import CreateKB from './pages/CreateKB'
+import ViewKB from './pages/ViewKB'
+import AddContent from './pages/AddContent'
+import UserProfile from './pages/UserProfile'
+import Integrations from './pages/Integrations'
+import Connections from './pages/Connections'
+import ConnectionsTest from './pages/ConnectionsTest'
+import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
   return (
@@ -21,15 +21,15 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
-          
+
           {/* Welcome page - standalone without Layout */}
-          <Route 
-            path="/welcome" 
+          <Route
+            path="/welcome"
             element={
               <ProtectedRoute>
                 <Welcome />
               </ProtectedRoute>
-            } 
+            }
           />
 
           {/* Protected routes with Layout */}
@@ -57,5 +57,5 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
-  );
+  )
 }

@@ -162,7 +162,6 @@ async function processInBackground(
                 itemId,
                 ingestionResult.data?.vectorIds || [],
                 {
-                    indexName: `kb-${kb_id}`,
                     chunksCount: ingestionResult.data?.chunksProcessed || 0,
                     tokensUsed: ingestionResult.data?.tokensUsed || 0
                 },

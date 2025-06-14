@@ -21,7 +21,7 @@ export default function Ask() {
   // Chat state - array of messages
   const [messages, setMessages] = useState([])
 
-  const [hoveredCitation, setHoveredCitation] = useState(null)
+
   const [error, setError] = useState(null)
   const [hasStartedChat, setHasStartedChat] = useState(false)
   const [isStreaming, setIsStreaming] = useState(false)
@@ -93,7 +93,7 @@ export default function Ask() {
         currentQuery, 
         {
           top_k: 5,
-          min_score: 0.6
+          min_score: 0.008 // Optimized for RRF scores
         },
         // Streaming callback
         (chunk) => {
@@ -275,8 +275,6 @@ export default function Ask() {
                   <ChatMessage
                     key={message.id}
                     message={message}
-                    onHoverCitation={setHoveredCitation}
-                    hoveredCitation={hoveredCitation}
                     availableKBs={availableKBs}
                     selectedKBs={selectedKBs}
                   />

@@ -1,12 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
-import {
-  FiGlobe,
-  FiLock,
-  FiUsers,
-  FiArrowLeft
-} from 'react-icons/fi'
+import { FiGlobe, FiLock, FiUsers, FiArrowLeft } from 'react-icons/fi'
 
 export default function CreateKB() {
   const navigate = useNavigate()
@@ -60,7 +55,6 @@ export default function CreateKB() {
 
       // Navigate to KB manager
       navigate('/kbmanager')
-      
     } catch (err) {
       console.error('Error creating KB:', err)
       setError(err.message || 'Failed to create knowledge base')
@@ -75,7 +69,9 @@ export default function CreateKB() {
         return (
           <div className="space-y-5">
             <div>
-              <h2 className="text-lg font-semibold text-stone-700 mb-2">Create New Knowledge Base</h2>
+              <h2 className="text-lg font-semibold text-stone-700 mb-2">
+                Create New Knowledge Base
+              </h2>
               <p className="text-stone-600 text-sm">
                 Start by giving your knowledge base a name and description
               </p>

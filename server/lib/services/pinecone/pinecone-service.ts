@@ -17,7 +17,7 @@
  * - Metadata includes both dupeId and kbId for filtering
  */
 
-import { pinecone, DEFAULT_EMBEDDING_MODEL, DEFAULT_EMBEDDING_DIMENSION } from '@/lib/clients/pinecone';
+import { pinecone } from '@/lib/clients/pinecone';
 import { PINECONE_CONFIG, VOYAGE_CONFIG } from '@/lib/config/pinecone';
 import { chunkText, generateVectorId, validateTextForEmbedding, preprocessText, estimateEmbeddingCost } from '@/lib/utils/text-processing';
 import type { VectorRecord, VectorMetadata, SearchResponse, Citation, QueryResponse, IngestionResult, OperationResult } from '@/lib/types/pinecone';
@@ -307,7 +307,7 @@ class PineconeService {
   /**
    * Merge and deduplicate dense and sparse search results
    */
-  private fuseRRF(dense: SearchResponse, sparse: SearchResponse, k = 60): SearchResponse {
+  private fuseRRF(dense: SearchResponse, sparse: SearchResponse, k = 10): SearchResponse {
     const add = (arr: SearchResponse['matches']) =>
       arr.reduce((m, v, i) => m.set(v.id, (m.get(v.id) ?? 0) + 1 / (k + i)), new Map<string, number>());
   
@@ -529,7 +529,6 @@ class PineconeService {
       hybridAlpha?: number; // Weight for dense vs sparse (0.5 = equal weight)
     } = {}
   ): Promise<QueryResponse> {
-    const startTime = Date.now();
     
     try {
       const { dense: denseIndexName, sparse: sparseIndexName } = PINECONE_CONFIG.getIndexNames();
@@ -592,7 +591,6 @@ class PineconeService {
           };
         });
 
-      const totalTime = Date.now() - startTime;
       
       console.log(`[Pinecone] Hybrid search completed:`, {
         embeddingTime: `${embeddingTime}ms`,

@@ -110,23 +110,27 @@ export function useConnections() {
   }
 
   const getPendingRequests = () => {
-    const pending = formattedConnections.filter((conn) => conn.status === 'pending' && !conn.isRequester)
+    const pending = formattedConnections.filter(
+      (conn) => conn.status === 'pending' && !conn.isRequester
+    )
     console.log(`🔍 [DEBUG] Pending requests (incoming):`, pending)
     return pending
   }
-  
+
   const getSentRequests = () => {
-    const sent = formattedConnections.filter((conn) => conn.status === 'pending' && conn.isRequester)
+    const sent = formattedConnections.filter(
+      (conn) => conn.status === 'pending' && conn.isRequester
+    )
     console.log(`🔍 [DEBUG] Sent requests (outgoing):`, sent)
     return sent
   }
-  
+
   const getAcceptedConnections = () => {
     const accepted = formattedConnections.filter((conn) => conn.status === 'accepted')
     console.log(`🔍 [DEBUG] Accepted connections:`, accepted)
     return accepted
   }
-  
+
   const getRejectedConnections = () =>
     formattedConnections.filter((conn) => conn.status === 'rejected')
   const getShareableConnections = () =>

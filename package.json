@@ -1,6 +1,10 @@
 {
   "dependencies": {
     "node-fetch": "^3.3.2",
-    "openai": "^4.67.1"
+    "openai": "^4.67.1",
+    "uuid": "^11.1.0"
+  },
+  "devDependencies": {
+    "@supabase/mcp-server-supabase": "^0.4.3"
   }
 }

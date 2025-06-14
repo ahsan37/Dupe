@@ -3,7 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import { extractAuthToken, authenticateUserAndGetClient } from '@/lib/utils/auth';
-import { createSupabaseAdminClient } from '@/lib/services/supabase';
+import { createSupabaseAdminClient } from '@/lib/clients/supabase';
 import { connectionsService } from '@/lib/services/connections';
 
 /**

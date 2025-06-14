@@ -1,5 +1,5 @@
 import { SupabaseClient, User } from '@supabase/supabase-js';
-import { createSupabaseClient, createSupabaseAdminClient } from '@/lib/services/supabase';
+import { createSupabaseClient, createSupabaseAdminClient } from '../clients/supabase';
 
 export interface AuthenticatedRequest {
     supabaseClient: SupabaseClient;

@@ -215,7 +215,7 @@ export default function CustomAuth() {
     setSuccess('')
     setFormData({ email: '', password: '', displayName: '' })
     setForceHovered(false) // Reset hover state when switching modes
-    
+
     // Clear any pending animation timeout
     if (animationTimeoutRef.current) {
       clearTimeout(animationTimeoutRef.current)
@@ -228,8 +228,8 @@ export default function CustomAuth() {
         {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center mb-4">
-            <FingerprintScanner 
-              forceHovered={forceHovered} 
+            <FingerprintScanner
+              forceHovered={forceHovered}
               isScanning={false}
               onScanComplete={handleScanComplete}
             />

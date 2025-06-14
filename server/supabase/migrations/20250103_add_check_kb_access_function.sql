@@ -1,18 +1,15 @@
--- Migration: Add get_user_accessible_knowledge_bases function
--- This function returns all knowledge bases a user can access (own + connected)
+-- Migration: Add function to check access to specific knowledge base IDs
+-- This is more efficient than fetching all accessible KBs and filtering
 
--- Drop the existing function first to allow changing the return type
-DROP FUNCTION IF EXISTS public.get_user_accessible_knowledge_bases(uuid);
-
-CREATE OR REPLACE FUNCTION public.get_user_accessible_knowledge_bases(
-    p_user_id uuid
+CREATE OR REPLACE FUNCTION public.check_knowledge_base_access(
+    p_user_id uuid,
+    p_kb_ids uuid[]
 )
 RETURNS TABLE(
     id uuid,
     name text,
     visibility text,
     created_at timestamptz,
-    graphlit_collection_id uuid,
     dupe_id uuid,
     document_count integer,
     is_own boolean,
@@ -31,13 +28,12 @@ AS $$
 BEGIN
     RETURN QUERY
     
-    -- 1. User's own knowledge bases
+    -- 1. User's own knowledge bases (filter by requested KB IDs)
     SELECT 
         kb.id,
         kb.name,
         kb.visibility,
         kb.created_at,
-        kb.graphlit_collection_id,
         kb.dupe_id,
         COALESCE((
             SELECT COUNT(*)::INTEGER 
@@ -55,16 +51,16 @@ BEGIN
     FROM knowledge_bases kb
     JOIN dupes d ON kb.dupe_id = d.id
     WHERE d.user_id = p_user_id
+      AND kb.id = ANY(p_kb_ids)
     
     UNION ALL
     
-    -- 2. KBs from connections where owner set visibility="public" (auto-access)
+    -- 2. KBs from connections where owner set visibility="public" (filter by requested KB IDs)
     SELECT 
         kb.id,
         kb.name,
         kb.visibility,
         kb.created_at,
-        kb.graphlit_collection_id,
         kb.dupe_id,
         COALESCE((
             SELECT COUNT(*)::INTEGER 
@@ -89,16 +85,16 @@ BEGIN
     WHERE dc.status = 'accepted'
         AND kb.visibility = 'public'
         AND owner_d.user_id != p_user_id
+        AND kb.id = ANY(p_kb_ids)
     
     UNION ALL
     
-    -- 3. Private KBs specifically shared with me  
+    -- 3. Private KBs specifically shared with me (filter by requested KB IDs)
     SELECT 
         kb.id,
         kb.name,
         kb.visibility,
         kb.created_at,
-        kb.graphlit_collection_id,
         kb.dupe_id,
         COALESCE((
             SELECT COUNT(*)::INTEGER 
@@ -117,13 +113,13 @@ BEGIN
     JOIN knowledge_bases kb ON kba.kb_id = kb.id
     JOIN dupes owner_d ON kb.dupe_id = owner_d.id
     WHERE kba.grantee_user_id = p_user_id
-    
-    ORDER BY created_at DESC;
+      AND kb.id = ANY(p_kb_ids);
+      
 END;
 $$;
 
 -- Grant execute permission to authenticated users
-GRANT EXECUTE ON FUNCTION public.get_user_accessible_knowledge_bases(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.check_knowledge_base_access(uuid, uuid[]) TO authenticated;
 
-COMMENT ON FUNCTION public.get_user_accessible_knowledge_bases(uuid) IS 
-'Returns all knowledge bases accessible to a user: owned, connected via public visibility, and explicitly shared.'; 
+COMMENT ON FUNCTION public.check_knowledge_base_access(uuid, uuid[]) IS 
+'Efficiently checks access to specific knowledge base IDs for a user, returning only accessible ones.'; 

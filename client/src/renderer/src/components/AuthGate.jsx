@@ -1,19 +1,20 @@
-import { useEffect, useState } from 'react';
-import { Auth as SupaAuth } from '@supabase/auth-ui-react';
-import { ThemeSupa } from '@supabase/auth-ui-shared';
-import { supabase } from '../supabaseClient';
+import { useEffect, useState } from 'react'
+import { Auth as SupaAuth } from '@supabase/auth-ui-react'
+import { ThemeSupa } from '@supabase/auth-ui-shared'
+import { supabase } from '../supabaseClient'
 
 export default function AuthGate() {
-  const [session, setSession] = useState(null);
+  const [session, setSession] = useState(null)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => setSession(session));
+    supabase.auth.getSession().then(({ data: { session } }) => setSession(session))
 
-    const { data: { subscription } } =
-      supabase.auth.onAuthStateChange((_event, session) => setSession(session));
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((_event, session) => setSession(session))
 
-    return () => subscription.unsubscribe();
-  }, []);
+    return () => subscription.unsubscribe()
+  }, [])
 
   if (!session) {
     return (
@@ -34,12 +35,8 @@ export default function AuthGate() {
           providers={[]}
         />
       </div>
-    );
+    )
   }
 
-  return (
-    <div className="flex min-h-screen items-center justify-center text-xl">
-      Logged in!
-    </div>
-  );
+  return <div className="flex min-h-screen items-center justify-center text-xl">Logged in!</div>
 }

@@ -1,9 +1,10 @@
 // backend/app/api/connections/route.ts
 
 import { NextRequest, NextResponse } from 'next/server';
+import { User } from '@supabase/supabase-js';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import { extractAuthToken, authenticateUserAndGetClient } from '@/lib/utils/auth';
-import { createSupabaseAdminClient } from '@/lib/services/supabase';
+import { createSupabaseAdminClient } from '@/lib/clients/supabase';
 import { connectionsService } from '@/lib/services/connections';
 
 /**
@@ -84,8 +85,8 @@ export async function POST(req: NextRequest) {
         }, { status: 500, headers: corsHeaders });
       }
       
-      // Find user by email
-      const matchedUser = users.users?.find(u => u.email === body.otherUserEmail);
+      // Find user by email - fix TypeScript error
+      const matchedUser = users.users?.find((u: User) => u.email === body.otherUserEmail);
       
       if (!matchedUser) {
         console.error(`User with email ${body.otherUserEmail} not found`);

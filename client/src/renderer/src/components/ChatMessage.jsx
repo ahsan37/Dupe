@@ -1,12 +1,16 @@
+import { useState } from 'react'
 import PropTypes from 'prop-types'
 import { FiAlertCircle } from 'react-icons/fi'
 import { useAuth } from '../hooks/useAuth'
 import { useUserProfile } from '../hooks/useUserProfile'
 
-export default function ChatMessage({ message, onHoverCitation, availableKBs, selectedKBs }) {
+export default function ChatMessage({ message, availableKBs, selectedKBs }) {
   const { user } = useAuth()
   const { profile } = useUserProfile()
   const { type, content, citations, timestamp } = message
+
+  // State for expanded citations (which citation IDs are currently expanded)
+  const [expandedCitations, setExpandedCitations] = useState(new Set())
 
   // Format timestamp
   const formatTime = (date) => {
@@ -17,24 +21,51 @@ export default function ChatMessage({ message, onHoverCitation, availableKBs, se
     }).format(date)
   }
 
+  // Parse citations from response text and get actual citation numbers used
+  const getUsedCitationNumbers = (text) => {
+    if (!text) return []
+    const matches = text.match(/\[(\d+)\]/g) || []
+    const citationNumbers = matches.map((match) => Number(match.replace(/[[\]]/g, '')))
+    return [...new Set(citationNumbers)].sort((a, b) => a - b) // Remove duplicates and sort
+  }
+
+  const usedCitationNumbers = getUsedCitationNumbers(content)
+
   // Parse citations from response text
   const renderMessageWithCitations = (text) => {
     if (!text) return null
 
+    console.log('Available citations:', citations)
     const tokens = text.split(/(\[\d+\])/g)
 
     return tokens.map((token, idx) => {
       const match = token.match(/^\[(\d+)\]$/)
       if (match) {
         const citeId = Number(match[1])
+        const isExpanded = expandedCitations.has(citeId)
+
+        const toggleCitation = () => {
+          const newExpanded = new Set(expandedCitations)
+          if (isExpanded) {
+            newExpanded.delete(citeId)
+          } else {
+            newExpanded.add(citeId)
+          }
+          setExpandedCitations(newExpanded)
+        }
+
         return (
           <span
             key={idx}
-            className="inline-flex items-center justify-center w-5 h-5 text-xs font-medium text-white rounded-full cursor-pointer hover:scale-110 transition-all duration-200 mx-1 hover:shadow-lg"
-            style={{ backgroundColor: '#2A424E' }}
-            onMouseEnter={() => onHoverCitation(citeId)}
-            onMouseLeave={() => onHoverCitation(null)}
-            title={`Source ${citeId}`}
+            className={`inline-flex items-center justify-center w-4 h-4 font-normal text-white rounded-full cursor-pointer hover:scale-110 transition-all duration-200 mx-1 hover:shadow-lg ${
+              isExpanded ? 'ring-2 ring-stone-400 scale-110' : ''
+            }`}
+            style={{ 
+              backgroundColor: isExpanded ? 'rgb(41 37 36)' : 'rgb(87 83 78)', // stone-800 for expanded, stone-600 for default
+              fontSize: '10px' 
+            }}
+            onClick={toggleCitation}
+            title={`Click to ${isExpanded ? 'hide' : 'show'} citation`}
           >
             {citeId}
           </span>
@@ -200,13 +231,44 @@ export default function ChatMessage({ message, onHoverCitation, availableKBs, se
               {/* Citations indicator */}
               {citations && citations.length > 0 && (
                 <div className="flex items-center gap-2 mt-3 pt-2 border-t border-stone-200/50">
-                  <div
-                    className="w-1.5 h-1.5 rounded-full"
-                    style={{ backgroundColor: '#62add1' }}
-                  ></div>
+                  <div className="w-1.5 h-1.5 rounded-full bg-stone-800"></div>
                   <span className="text-xs text-stone-500">
-                    {citations.length} source{citations.length !== 1 ? 's' : ''}
+                    {usedCitationNumbers.length} source{usedCitationNumbers.length !== 1 ? 's' : ''}
                   </span>
+                </div>
+              )}
+
+              {/* Expanded Citations */}
+              {expandedCitations.size > 0 && (
+                <div className="mt-4 space-y-3">
+                  {Array.from(expandedCitations).map((citeId) => {
+                    const citation = citations[citeId - 1]
+                    if (!citation) return null
+
+                    const citationText =
+                      citation.pineconeData?.snippet || citation.snippet || 'No text available'
+                    const citationTitle =
+                      citation.pineconeData?.title || citation.title || `Source ${citeId}`
+
+                    return (
+                      <div
+                        key={citeId}
+                        className="p-4 bg-stone-50/80 backdrop-blur border border-stone-200/60 rounded-xl shadow-sm"
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm bg-stone-800">
+                            <span className="text-white text-xs font-medium">{citeId}</span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-medium text-stone-900 text-sm mb-2 leading-snug">
+                              {citationTitle}
+                            </h4>
+                            <p className="text-sm text-stone-700 leading-relaxed">{citationText}</p>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               )}
             </div>
@@ -230,7 +292,7 @@ ChatMessage.propTypes = {
     isStreaming: PropTypes.bool,
     timestamp: PropTypes.instanceOf(Date).isRequired
   }).isRequired,
-  onHoverCitation: PropTypes.func.isRequired,
+
   availableKBs: PropTypes.array.isRequired,
   selectedKBs: PropTypes.array.isRequired
 }

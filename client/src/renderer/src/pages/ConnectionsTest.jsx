@@ -23,7 +23,7 @@ export default function ConnectionsTest() {
 
   const handleTestRequest = async () => {
     if (!testEmail.trim()) return
-    
+
     setLoading(true)
     try {
       const result = await sendConnectionRequest(testEmail.trim())
@@ -36,8 +36,8 @@ export default function ConnectionsTest() {
 
   const handleTestShare = async (connectionId) => {
     if (knowledgeBases.length === 0) return
-    
-    const connection = acceptedConnections.find(c => c.id === connectionId)
+
+    const connection = acceptedConnections.find((c) => c.id === connectionId)
     if (!connection) return
 
     try {
@@ -58,11 +58,11 @@ export default function ConnectionsTest() {
     <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
       <div className="max-w-6xl mx-auto px-6 py-8">
         <h1 className="text-3xl font-bold text-stone-900 mb-8">Connections Test Dashboard</h1>
-        
+
         {/* Test Controls */}
         <div className="bg-white rounded-2xl border border-stone-200 p-6 mb-8">
           <h2 className="text-xl font-semibold text-stone-900 mb-4">Test Controls</h2>
-          
+
           <div className="flex gap-4 items-end mb-4">
             <div className="flex-1">
               <label className="block text-sm font-medium text-stone-700 mb-2">
@@ -92,18 +92,17 @@ export default function ConnectionsTest() {
           </div>
 
           {testResults && (
-            <div className={`p-4 rounded-lg ${testResults.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+            <div
+              className={`p-4 rounded-lg ${testResults.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}
+            >
               <h3 className="font-medium mb-2">Test Result:</h3>
-              <pre className="text-sm overflow-auto">
-                {JSON.stringify(testResults, null, 2)}
-              </pre>
+              <pre className="text-sm overflow-auto">{JSON.stringify(testResults, null, 2)}</pre>
             </div>
           )}
         </div>
 
         {/* Raw Data Display */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          
           {/* All Connections */}
           <div className="bg-white rounded-2xl border border-stone-200 p-6">
             <h2 className="text-xl font-semibold text-stone-900 mb-4">
@@ -114,21 +113,27 @@ export default function ConnectionsTest() {
                 <div key={conn.id} className="p-3 bg-stone-50 rounded-lg">
                   <div className="flex justify-between items-start mb-2">
                     <div>
-                      <p className="font-medium">{conn.otherUser.display_name || conn.otherUser.email}</p>
+                      <p className="font-medium">
+                        {conn.otherUser.display_name || conn.otherUser.email}
+                      </p>
                       <p className="text-sm text-stone-600">{conn.otherUser.email}</p>
                     </div>
-                    <span className={`px-2 py-1 rounded text-xs ${
-                      conn.status === 'accepted' ? 'bg-green-100 text-green-700' :
-                      conn.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
-                      'bg-red-100 text-red-700'
-                    }`}>
+                    <span
+                      className={`px-2 py-1 rounded text-xs ${
+                        conn.status === 'accepted'
+                          ? 'bg-green-100 text-green-700'
+                          : conn.status === 'pending'
+                            ? 'bg-yellow-100 text-yellow-700'
+                            : 'bg-red-100 text-red-700'
+                      }`}
+                    >
                       {conn.status}
                     </span>
                   </div>
                   <p className="text-xs text-stone-500">
                     {conn.isRequester ? 'Sent by you' : 'Received from them'}
                   </p>
-                  
+
                   {/* Action buttons */}
                   <div className="flex gap-2 mt-2">
                     {conn.status === 'pending' && !conn.isRequester && (
@@ -166,7 +171,6 @@ export default function ConnectionsTest() {
 
           {/* Filtered Views */}
           <div className="space-y-6">
-            
             {/* Pending Requests */}
             <div className="bg-white rounded-2xl border border-stone-200 p-6">
               <h2 className="text-xl font-semibold text-stone-900 mb-4">
@@ -175,7 +179,9 @@ export default function ConnectionsTest() {
               <div className="space-y-2 max-h-48 overflow-auto">
                 {pendingRequests.map((conn) => (
                   <div key={conn.id} className="p-2 bg-yellow-50 rounded">
-                    <p className="font-medium text-sm">{conn.otherUser.display_name || conn.otherUser.email}</p>
+                    <p className="font-medium text-sm">
+                      {conn.otherUser.display_name || conn.otherUser.email}
+                    </p>
                     <p className="text-xs text-stone-600">Wants to connect</p>
                   </div>
                 ))}
@@ -193,7 +199,9 @@ export default function ConnectionsTest() {
               <div className="space-y-2 max-h-48 overflow-auto">
                 {sentRequests.map((conn) => (
                   <div key={conn.id} className="p-2 bg-blue-50 rounded">
-                    <p className="font-medium text-sm">{conn.otherUser.display_name || conn.otherUser.email}</p>
+                    <p className="font-medium text-sm">
+                      {conn.otherUser.display_name || conn.otherUser.email}
+                    </p>
                     <p className="text-xs text-stone-600">Request sent</p>
                   </div>
                 ))}
@@ -211,7 +219,9 @@ export default function ConnectionsTest() {
               <div className="space-y-2 max-h-48 overflow-auto">
                 {acceptedConnections.map((conn) => (
                   <div key={conn.id} className="p-2 bg-green-50 rounded">
-                    <p className="font-medium text-sm">{conn.otherUser.display_name || conn.otherUser.email}</p>
+                    <p className="font-medium text-sm">
+                      {conn.otherUser.display_name || conn.otherUser.email}
+                    </p>
                     <p className="text-xs text-stone-600">Connected</p>
                   </div>
                 ))}
@@ -243,4 +253,4 @@ export default function ConnectionsTest() {
       </div>
     </div>
   )
-} 
+}

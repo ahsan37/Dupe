@@ -59,7 +59,6 @@ export async function updateKnowledgeItemStatus(
     supabaseClient: SupabaseClient,
     errorMessage?: string
 ): Promise<void> {
-    // Fetch current metadata to avoid overwriting
     const { data: current, error: fetchError } = await supabaseClient
         .from('knowledge_items')
         .select('metadata')
@@ -108,7 +107,7 @@ export async function updateKnowledgeItemSuccess(
     itemId: string,
     vectorIds: string[],
     pineconeMetadata: {
-        indexName: string;
+        indexName?: string;
         chunksCount: number;
         tokensUsed: number;
         embeddingModel?: string;
@@ -161,37 +160,37 @@ export async function getCompletedKnowledgeItems(
 /**
  * Get knowledge base processing stats
  */
-export async function getKnowledgeBaseStats(
-    kb_id: string,
-    supabaseClient: SupabaseClient
-): Promise<{
-    total: number;
-    pending: number;
-    processing: number;
-    completed: number;
-    failed: number;
-}> {
-    const { data: stats, error } = await supabaseClient
-        .from('knowledge_items')
-        .select('processing_status')
-        .eq('kb_id', kb_id);
+// export async function getKnowledgeBaseStats(
+//     kb_id: string,
+//     supabaseClient: SupabaseClient
+// ): Promise<{
+//     total: number;
+//     pending: number;
+//     processing: number;
+//     completed: number;
+//     failed: number;
+// }> {
+//     const { data: stats, error } = await supabaseClient
+//         .from('knowledge_items')
+//         .select('processing_status')
+//         .eq('kb_id', kb_id);
 
-    if (error) {
-        console.error('Error getting KB stats:', error);
-        throw new Error(`Failed to get stats: ${error.message}`);
-    }
+//     if (error) {
+//         console.error('Error getting KB stats:', error);
+//         throw new Error(`Failed to get stats: ${error.message}`);
+//     }
 
-    const counts = {
-        total: stats.length,
-        pending: 0,
-        processing: 0,
-        completed: 0,
-        failed: 0
-    };
+//     const counts = {
+//         total: stats.length,
+//         pending: 0,
+//         processing: 0,
+//         completed: 0,
+//         failed: 0
+//     };
 
-    stats.forEach(item => {
-        counts[item.processing_status as keyof typeof counts]++;
-    });
+//     stats.forEach(item => {
+//         counts[item.processing_status as keyof typeof counts]++;
+//     });
 
-    return counts;
-} 
+//     return counts;
+// } 
