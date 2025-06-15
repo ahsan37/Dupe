@@ -35,10 +35,17 @@ export default function Ask() {
     description: kb.description || `Knowledge base containing ${kb.documentCount || 0} items`
   }))
 
-  // Auto-select first KB when KBs load and none are selected
+  // Auto-select first KB from user's own collection when KBs load and none are selected
   useEffect(() => {
     if (!kbLoading && knowledgeBases.length > 0 && selectedKBs.length === 0) {
-      setSelectedKBs([knowledgeBases[0].id])
+      // Find the first KB that belongs to the user (is_own: true)
+      const firstOwnKB = knowledgeBases.find(kb => kb.is_own)
+      if (firstOwnKB) {
+        setSelectedKBs([firstOwnKB.id])
+      } else {
+        // Fallback to first KB if user has no own KBs
+        setSelectedKBs([knowledgeBases[0].id])
+      }
     }
   }, [kbLoading, knowledgeBases.length, selectedKBs.length])
 

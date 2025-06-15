@@ -3,10 +3,12 @@ import PropTypes from 'prop-types'
 import { FiAlertCircle } from 'react-icons/fi'
 import { useAuth } from '../hooks/useAuth'
 import { useUserProfile } from '../hooks/useUserProfile'
+import { useDupe } from '../hooks/useDupe'
 
 export default function ChatMessage({ message, availableKBs, selectedKBs }) {
   const { user } = useAuth()
   const { profile } = useUserProfile()
+  const { dupe } = useDupe()
   const { type, content, citations, timestamp } = message
 
   // State for expanded citations (which citation IDs are currently expanded)
@@ -60,9 +62,9 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
             className={`inline-flex items-center justify-center w-4 h-4 font-normal text-white rounded-full cursor-pointer hover:scale-110 transition-all duration-200 mx-1 hover:shadow-lg ${
               isExpanded ? 'ring-2 ring-stone-400 scale-110' : ''
             }`}
-            style={{ 
+            style={{
               backgroundColor: isExpanded ? 'rgb(41 37 36)' : 'rgb(87 83 78)', // stone-800 for expanded, stone-600 for default
-              fontSize: '10px' 
+              fontSize: '10px'
             }}
             onClick={toggleCitation}
             title={`Click to ${isExpanded ? 'hide' : 'show'} citation`}
@@ -105,11 +107,11 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
     const getAvatarInfo = () => {
       if (!respondingKB) return { avatarUrl: null, displayName: 'AI' }
 
-      // For own KBs, use the current user's avatar
+      // For own KBs, use the current user's avatar from profile context
       if (respondingKB.is_own) {
         return {
-          avatarUrl: respondingKB.owner_avatar_url || null,
-          displayName: respondingKB.owner_display_name || respondingKB.owner || 'You'
+          avatarUrl: profile?.avatar_url || null,
+          displayName: profile?.display_name || user?.user_metadata?.display_name || 'You'
         }
       }
 
@@ -154,7 +156,7 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
       <div className="flex justify-end items-end gap-2 mb-4">
         <div className="flex flex-col items-end max-w-[70%]">
           <div
-            className="text-white rounded-2xl rounded-br-md px-4 py-3 shadow-sm"
+            className="text-white rounded-3xl rounded-br-md px-4 py-2 shadow-sm"
             style={{ backgroundColor: '#62add1' }}
           >
             <p className="text-sm leading-relaxed">{content}</p>
@@ -191,9 +193,14 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
     const getDupeName = () => {
       if (!respondingKB) return 'Assistant'
 
-      // For own KBs, show "You"
+      // For own KBs, show the actual dupe name
       if (respondingKB.is_own) {
-        return respondingKB.owner_display_name || 'You'
+        return (
+          dupe?.display_name ||
+          profile?.display_name ||
+          user?.user_metadata?.display_name ||
+          'My Dupe'
+        )
       }
 
       // For shared KBs, show the owner's name
@@ -207,13 +214,12 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
           {/* Dupe name - subtle header */}
           <div className="text-xs text-stone-500 mb-1 px-1">{getDupeName()}</div>
 
-          <div className="bg-white/90 backdrop-blur border border-stone-200/60 rounded-2xl rounded-bl-md shadow-sm">
-            <div className="px-4 py-3">
+          <div className="bg-white/90 backdrop-blur border border-stone-200/60 rounded-3xl rounded-bl-md shadow-sm">
+            <div className="px-4 py-2">
               <div className="text-stone-700 leading-relaxed text-sm">
                 {content ? (
                   renderMessageWithCitations(content)
                 ) : message.isStreaming ? (
-                  // Show dots only when streaming but no content yet
                   <div className="flex items-center space-x-1">
                     <div className="w-2 h-2 bg-stone-400 rounded-full animate-pulse"></div>
                     <div
@@ -228,8 +234,7 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
                 ) : null}
               </div>
 
-              {/* Citations indicator */}
-              {citations && citations.length > 0 && (
+              {citations && citations.length > 0 && usedCitationNumbers.length > 0 && (
                 <div className="flex items-center gap-2 mt-3 pt-2 border-t border-stone-200/50">
                   <div className="w-1.5 h-1.5 rounded-full bg-stone-800"></div>
                   <span className="text-xs text-stone-500">
@@ -238,7 +243,6 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
                 </div>
               )}
 
-              {/* Expanded Citations */}
               {expandedCitations.size > 0 && (
                 <div className="mt-4 space-y-3">
                   {Array.from(expandedCitations).map((citeId) => {

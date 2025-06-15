@@ -16,7 +16,6 @@ export default function KBSelector({ selectedKBs, onSelectKBs, availableKBs }) {
       .filter(Boolean)
       .map((kb) => ({
         ...kb,
-        // Only use owner_display_name for connected KBs, not for user's own KBs
         ownerName: kb.is_own ? 'My Dupe' : kb.owner_display_name || 'Unknown User',
         ownerAvatarUrl: kb.is_own ? dupe?.avatar_url : kb.owner_avatar_url
       }))
@@ -24,7 +23,7 @@ export default function KBSelector({ selectedKBs, onSelectKBs, availableKBs }) {
   }, [selectedKBs, availableKBs, dupe?.avatar_url])
 
   const getDisplayText = () => {
-    if (selectedKBDetails.length === 0) return 'Select Knowledge Base'
+    if (selectedKBDetails.length === 0) return 'Select Knowledge Space'
 
     // Group by owner for display
     const byOwner = selectedKBDetails.reduce((acc, kb) => {
