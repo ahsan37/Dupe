@@ -57,6 +57,17 @@ export class OpenAIService {
   }
 
   /**
+   * Clean dupe name by removing "Dupe" from the end
+   */
+  private cleanDupeName(dupeName?: string): string {
+    if (!dupeName) return 'the dupe';
+    
+    // Remove "Dupe" from the end if it exists (case insensitive)
+    const cleaned = dupeName.replace(/\s+Dupe$/i, '').trim();
+    return cleaned || 'the dupe';
+  }
+
+  /**
    * Generate response from question and citations using OpenAI
    */
   async generateResponseFromCitations(
@@ -73,20 +84,21 @@ export class OpenAIService {
     const startTime = Date.now();
 
     if (citations.length === 0) {
+      const cleanedDupeName = this.cleanDupeName(options?.dupeName);
       return {
-        answer: "I couldn't find any relevant information in your knowledge bases to answer this question. Try adding more content or rephrasing your question.",
+        answer: `${cleanedDupeName} doesn't have any relevant information to answer this question. Try adding more content or rephrasing your question.`,
         tokensUsed: 0,
         model: this.config.model,
         generationTime: Date.now() - startTime
       };
     }
 
-    // Optimize citations for token efficiency - limit to top 6 and truncate long text
+    // Optimize citations for token efficiency - limit to top 6 but keep full text
     const optimizedCitations = citations
       .slice(0, 6) // Limit to top 6 citations for speed
       .map(citation => ({
         ...citation,
-        text: citation.text.length > 400 ? citation.text.substring(0, 400) + '...' : citation.text
+        text: citation.text // Keep full text without truncation
       }));
 
     console.log(`Processing ${optimizedCitations.length} citations (from ${citations.length} total) for OpenAI`);
@@ -94,25 +106,32 @@ export class OpenAIService {
     // Prepare context from citations
     const context = this.formatCitationsAsContext(optimizedCitations);
     
+    // Clean the dupe name
+    const cleanedDupeName = this.cleanDupeName(options?.dupeName);
+    
     // Create optimized system prompt
     const personaPreamble = options?.dupeName
-      ? `You are an AI assistant for ${options.dupeName}. When answering, speak on their behalf.`
+      ? `You are an AI assistant for ${cleanedDupeName}. When answering, speak on their behalf.`
       : `You are an AI assistant that answers questions based on provided context from knowledge bases.`;
 
     const systemPrompt = `${personaPreamble}
 
+CRITICAL REQUIREMENT: Every single response MUST begin with "${cleanedDupeName} says" or reference ${cleanedDupeName} in the opening phrase.
+
 Guidelines:
 - Answer the question using ONLY the information provided in the context.
 - Be accurate and specific in your responses.
-- If the context doesn't contain enough information, say so clearly.
-- Use a clear, helpful tone.
-- Always reference information as coming from ${options?.dupeName || 'the dupe'} (e.g., "According to ${options?.dupeName || 'the dupe'}...", "Based on ${options?.dupeName || 'the dupe'}...")
-- Never use generic phrases like "According to the information from the provided context"
-- If multiple sources provide different information, acknowledge this.
-- Keep responses well-structured and easy to read.
-- Write like you're sending a text message (1-3 sentences max)
-- IMPORTANT: When referencing information from the sources, include citation numbers in square brackets like [1], [2], [3] etc. The numbers should correspond to the source numbers in the context below.
-- Use citations naturally in your response, for example: "The research shows that AI improves efficiency [1]" or "According to the study [2], users prefer..."
+- If the context doesn't contain enough information, still reference ${cleanedDupeName}: "${cleanedDupeName} doesn't have specific information about this topic."
+- Use a clear, helpful tone and write like you're sending a text message.
+- MANDATORY FORMAT: Start every response with one of these patterns:
+  • "${cleanedDupeName} says [your answer]..."
+  • "${cleanedDupeName} mentions that [your answer]..."
+  • "According to ${cleanedDupeName}, [your answer]..."
+  • "${cleanedDupeName} explains that [your answer]..."
+- Never use generic phrases like "Based on the provided context" or "The information shows"
+- If multiple sources provide different information, acknowledge this while referencing ${cleanedDupeName}
+- IMPORTANT: Include citation numbers in square brackets [1], [2], [3] that correspond to the source numbers below
+- Example format: "${cleanedDupeName} says the research shows AI improves efficiency [1] and users prefer automated systems [2]."
 
 Context from knowledge bases:
 ${context}`;
@@ -226,10 +245,11 @@ ${citation.text.trim()}`;
     const startTime = Date.now();
 
     if (citations.length === 0) {
+      const cleanedDupeName = this.cleanDupeName(options?.dupeName);
       if (onChunk) {
         onChunk({
           type: 'complete',
-          content: "I couldn't find any relevant information in your knowledge bases to answer this question. Try adding more content or rephrasing your question.",
+          content: `${cleanedDupeName} doesn't have any relevant information to answer this question. Try adding more content or rephrasing your question.`,
           metadata: {
             tokens_used: 0,
             generation_time_ms: Date.now() - startTime,
@@ -240,12 +260,11 @@ ${citation.text.trim()}`;
       return;
     }
 
-    // Optimize citations for token efficiency - limit to top 6 and truncate long text
     const optimizedCitations = citations
       .slice(0, 6) // Limit to top 6 citations for speed
       .map(citation => ({
         ...citation,
-        text: citation.text.length > 400 ? citation.text.substring(0, 400) + '...' : citation.text
+        text: citation.text
       }));
 
     console.log(`Processing ${optimizedCitations.length} citations (from ${citations.length} total) for OpenAI streaming`);
@@ -253,25 +272,32 @@ ${citation.text.trim()}`;
     // Prepare context from citations
     const context = this.formatCitationsAsContext(optimizedCitations);
     
+    // Clean the dupe name
+    const cleanedDupeName = this.cleanDupeName(options?.dupeName);
+    
     // Create optimized system prompt
     const personaPreamble = options?.dupeName
-      ? `You are an AI assistant for ${options.dupeName}. When answering, speak on their behalf.`
+      ? `You are an AI assistant for ${cleanedDupeName}. When answering, speak on their behalf.`
       : `You are an AI assistant that answers questions based on provided context from knowledge bases.`;
 
     const systemPrompt = `${personaPreamble}
 
+CRITICAL REQUIREMENT: Every single response MUST reference ${cleanedDupeName} in the opening phrase.
+
 Guidelines:
 - Answer the question using ONLY the information provided by the dupe.
 - Be accurate and specific in your responses.
-- If the dupe doesn't contain enough information, say so clearly.
-- Use a clear, helpful tone.
-- Never use generic phrases like "According to the information from the provided context"
-- If multiple sources provide different information, acknowledge this.
-- Keep responses well-structured and easy to read.
-- Write like you're sending a text message (1-3 sentences max)
-- ALWAYS ALWAYS ALWAYS reference information as coming from ${options?.dupeName || 'the dupe'} (e.g., "According to ${options?.dupeName || 'the dupe'}...", "Based on ${options?.dupeName || 'the dupe'}...")
-- IMPORTANT: When referencing information from the sources, include citation numbers in square brackets like [1], [2], [3] etc. The numbers should correspond to the source numbers in the context below.
-- Use citations naturally in your response, for example: "The research shows that AI improves efficiency [1]" or "According to the study [2], users prefer..."
+- If the dupe doesn't contain enough information, still reference ${cleanedDupeName}: "${cleanedDupeName} doesn't have specific information about this topic."
+- Use a clear, helpful tone and write like you're sending a text message.
+- MANDATORY FORMAT: Start every response with one of these patterns:
+  • "${cleanedDupeName} says [your answer]..."
+  • "${cleanedDupeName} mentions that [your answer]..."
+  • "According to ${cleanedDupeName}, [your answer]..."
+  • "${cleanedDupeName} explains that [your answer]..."
+- Never use generic phrases like "Based on the provided context" or "The information shows"
+- If multiple sources provide different information, acknowledge this while referencing ${cleanedDupeName}
+- IMPORTANT: Include citation numbers in square brackets [1], [2], [3] that correspond to the source numbers below
+- Example format: "${cleanedDupeName} says the research shows AI improves efficiency [1] and users prefer automated systems [2]."
 
 Context from knowledge bases:
 ${context}`;

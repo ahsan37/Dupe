@@ -21,7 +21,6 @@ export async function POST(req: NextRequest) {
   const startTime = Date.now();
 
   try {
-    // Extract and validate auth token
     const authToken = extractAuthToken(req);
     if (!authToken) {
       return NextResponse.json(
@@ -30,7 +29,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Authenticate user and get Supabase client
     const { supabaseClient, user } = await authenticateUserAndGetClient(authToken);
     if (!user) {
       return NextResponse.json(
@@ -39,11 +37,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Parse and validate request body
     const body: QueryKBsRequest = await req.json();
     const { kb_ids, question, options = {} } = body;
 
-    // Validate required parameters
     if (!kb_ids || !Array.isArray(kb_ids) || kb_ids.length === 0) {
       return NextResponse.json(
         { error: 'kb_ids array is required and must not be empty' },
@@ -60,7 +56,6 @@ export async function POST(req: NextRequest) {
 
     console.log(`[Query KBs Stream] Starting stream: "${question}" across ${kb_ids.length} KBs for user ${user.id}`);
 
-    // Get user's dupe info
     let dupeInfo: { id: string; display_name: string; avatar_url?: string; };
     try {
       dupeInfo = await getUserDupeInfo(supabaseClient);
@@ -71,7 +66,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check user access to knowledge bases
     const { accessible, inaccessible } = await checkKnowledgeBaseAccess(kb_ids, supabaseClient);
 
     if (accessible.length === 0) {
@@ -88,7 +82,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Perform search first
     const accessibleKbIds = accessible.map((kb: KnowledgeBaseData) => kb.id);
     const searchOptions = {
       topK: options.top_k || 10,
