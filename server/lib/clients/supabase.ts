@@ -1,4 +1,4 @@
-import { createClient, SupabaseClient, SupabaseClientOptions } from '@supabase/supabase-js';
+import { createClient, SupabaseClientOptions } from '@supabase/supabase-js';
 
 // Standard client (optionally with auth token)
 export const createSupabaseClient = (authToken?: string, options?: SupabaseClientOptions<'public'>) => {

@@ -155,7 +155,7 @@ export default function KBManager() {
       <div className="max-w-7xl mx-auto px-6 py-8">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-light text-stone-900 tracking-tight">Spaces</h1>
+            <h1 className="text-3xl font-light text-stone-900 tracking-tight">Knowledge Space</h1>
             <p className="text-stone-600 mt-1">create, edit and share your spaces</p>
           </div>
           <div className="flex items-center gap-3">
@@ -239,17 +239,17 @@ export default function KBManager() {
             </div>
             <h3 className="text-base font-medium text-stone-900 mb-2">
               {filter === 'my-kbs'
-                ? 'No knowledge bases created yet'
+                ? 'No knowledge spaces created yet'
                 : filter === 'connected'
-                  ? 'No connected knowledge bases yet'
-                  : 'No knowledge bases found'}
+                  ? 'No connected knowledge spaces yet'
+                  : 'No knowledge spaces found'}
             </h3>
             <p className="text-stone-500 text-sm mb-6">
               {filter === 'my-kbs'
-                ? 'Create your first knowledge base to get started organizing your information.'
+                ? 'Create your first knowledge space to get started organizing your information.'
                 : filter === 'connected'
-                  ? 'When others share knowledge bases with you, they will appear here.'
-                  : 'Get started by creating your first knowledge base.'}
+                  ? 'When others share knowledge spaces with you, they will appear here.'
+                  : 'Get started by creating your first knowledge space.'}
             </p>
             {filter === 'my-kbs' && (
               <button
@@ -260,12 +260,12 @@ export default function KBManager() {
                 onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
               >
                 <FiPlus className="w-4 h-4 mr-2" />
-                Create Knowledge Base
+                Create Knowledge Space
               </button>
             )}
           </div>
         ) : (
-          /* Knowledge Bases Grid */
+          /* Knowledge Spaces Grid */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredKBs.map((kb) => (
               <div
@@ -359,7 +359,7 @@ export default function KBManager() {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-md w-full p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-medium text-stone-900">Share Knowledge Base</h2>
+              <h2 className="text-xl font-medium text-stone-900">Share Knowledge Space</h2>
               <button
                 onClick={closeShareModal}
                 className="p-2 text-stone-400 hover:text-stone-600 rounded-lg transition-colors"
@@ -472,7 +472,7 @@ export default function KBManager() {
                 <div className="p-3 bg-stone-50 rounded-xl">
                   <h3 className="font-medium text-stone-900 mb-1">{sharingInfo.kb_name}</h3>
                   <p className="text-sm text-stone-600 capitalize">
-                    {sharingInfo.visibility} knowledge base
+                    {sharingInfo.visibility} knowledge space
                   </p>
                 </div>
 
@@ -518,7 +518,7 @@ export default function KBManager() {
                       <FiUsers className="w-6 h-6 text-stone-400" />
                     </div>
                     <p className="text-stone-500 text-sm">
-                      This knowledge base hasn&apos;t been shared with anyone yet.
+                      This knowledge space hasn&apos;t been shared with anyone yet.
                     </p>
                     <button
                       onClick={() => {
@@ -530,7 +530,7 @@ export default function KBManager() {
                       onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
                       onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
                     >
-                      Share Knowledge Base
+                      Share Knowledge Space
                     </button>
                   </div>
                 )}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PropTypes from 'prop-types'
-import { FiAlertCircle } from 'react-icons/fi'
+import { FiAlertCircle, FiChevronUp, FiChevronDown } from 'react-icons/fi'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../hooks/useAuth'
 import { useUserProfile } from '../hooks/useUserProfile'
 import { useDupe } from '../hooks/useDupe'
@@ -9,10 +10,10 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
   const { user } = useAuth()
   const { profile } = useUserProfile()
   const { dupe } = useDupe()
-  const { type, content, citations, timestamp } = message
+  const { type, content, citations, timestamp, respondingKB } = message
 
-  // State for expanded citations (which citation IDs are currently expanded)
-  const [expandedCitations, setExpandedCitations] = useState(new Set())
+  // State for expanded citation (only one citation ID can be expanded at a time)
+  const [expandedCitation, setExpandedCitation] = useState(null)
 
   // Format timestamp
   const formatTime = (date) => {
@@ -44,30 +45,39 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
       const match = token.match(/^\[(\d+)\]$/)
       if (match) {
         const citeId = Number(match[1])
-        const isExpanded = expandedCitations.has(citeId)
+        const isExpanded = expandedCitation === citeId
+        const isAllExpanded = expandedCitation === 'all'
 
         const toggleCitation = () => {
-          const newExpanded = new Set(expandedCitations)
-          if (isExpanded) {
-            newExpanded.delete(citeId)
+          if (expandedCitation === citeId) {
+            // If this specific citation is already expanded, collapse it
+            setExpandedCitation(null)
           } else {
-            newExpanded.add(citeId)
+            // If this citation is not expanded (or all citations are shown), expand only this one
+            setExpandedCitation(citeId)
           }
-          setExpandedCitations(newExpanded)
         }
 
         return (
           <span
             key={idx}
             className={`inline-flex items-center justify-center w-4 h-4 font-normal text-white rounded-full cursor-pointer hover:scale-110 transition-all duration-200 mx-1 hover:shadow-lg ${
-              isExpanded ? 'ring-2 ring-stone-400 scale-110' : ''
+              isExpanded
+                ? 'ring-2 ring-stone-400 scale-110'
+                : isAllExpanded
+                  ? 'ring-1 ring-stone-300'
+                  : ''
             }`}
             style={{
-              backgroundColor: isExpanded ? 'rgb(41 37 36)' : 'rgb(87 83 78)', // stone-800 for expanded, stone-600 for default
+              backgroundColor: isExpanded
+                ? 'rgb(41 37 36)'
+                : isAllExpanded
+                  ? 'rgb(68 64 60)'
+                  : 'rgb(87 83 78)', // stone-800 for individual, stone-700 for all expanded, stone-600 for default
               fontSize: '10px'
             }}
             onClick={toggleCitation}
-            title={`Click to ${isExpanded ? 'hide' : 'show'} citation`}
+            title={`Click to ${isExpanded ? 'hide' : 'show'} citation ${isAllExpanded ? '(currently showing all)' : ''}`}
           >
             {citeId}
           </span>
@@ -101,24 +111,31 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
 
   // Assistant Avatar Component
   const AssistantAvatar = ({ size = 32 }) => {
-    const respondingKB = availableKBs.find((kb) => selectedKBs.includes(kb.id)) || availableKBs[0]
+    // Use the stored respondingKB from the message, fallback to current selection for backward compatibility
+    const messageRespondingKB = respondingKB
+      ? {
+          id: respondingKB.id,
+          name: respondingKB.name,
+          is_own: respondingKB.is_own,
+          owner_display_name: respondingKB.owner_display_name,
+          owner_avatar_url: respondingKB.owner_avatar_url
+        }
+      : availableKBs.find((kb) => selectedKBs.includes(kb.id)) || availableKBs[0]
 
     // Get avatar URL and display name from the responding KB
     const getAvatarInfo = () => {
-      if (!respondingKB) return { avatarUrl: null, displayName: 'AI' }
+      if (!messageRespondingKB) return { avatarUrl: null, displayName: 'AI' }
 
-      // For own KBs, use the current user's avatar from profile context
-      if (respondingKB.is_own) {
+      if (messageRespondingKB.is_own) {
         return {
           avatarUrl: profile?.avatar_url || null,
           displayName: profile?.display_name || user?.user_metadata?.display_name || 'You'
         }
       }
 
-      // For shared KBs, use the owner's avatar
       return {
-        avatarUrl: respondingKB.owner_avatar_url || null,
-        displayName: respondingKB.owner_display_name || respondingKB.owner || 'AI'
+        avatarUrl: messageRespondingKB.owner_avatar_url || null,
+        displayName: messageRespondingKB.owner_display_name || messageRespondingKB.owner || 'AI'
       }
     }
 
@@ -140,7 +157,7 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
           <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
         ) : (
           <span className="text-white text-sm font-bold">
-            {respondingKB?.name?.charAt(0).toUpperCase() || 'AI'}
+            {messageRespondingKB?.name?.charAt(0).toUpperCase() || 'AI'}
           </span>
         )}
       </div>
@@ -185,16 +202,22 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
     )
   }
 
-  // Assistant message - left aligned like iMessage
   if (type === 'assistant') {
-    const respondingKB = availableKBs.find((kb) => selectedKBs.includes(kb.id)) || availableKBs[0]
+    // Use the stored respondingKB from the message, fallback to current selection for backward compatibility
+    const messageRespondingKB = respondingKB
+      ? {
+          id: respondingKB.id,
+          name: respondingKB.name,
+          is_own: respondingKB.is_own,
+          owner_display_name: respondingKB.owner_display_name,
+          owner_avatar_url: respondingKB.owner_avatar_url
+        }
+      : availableKBs.find((kb) => selectedKBs.includes(kb.id)) || availableKBs[0]
 
-    // Get dupe name for display
     const getDupeName = () => {
-      if (!respondingKB) return 'Assistant'
+      if (!messageRespondingKB) return 'Assistant'
 
-      // For own KBs, show the actual dupe name
-      if (respondingKB.is_own) {
+      if (messageRespondingKB.is_own) {
         return (
           dupe?.display_name ||
           profile?.display_name ||
@@ -203,8 +226,7 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
         )
       }
 
-      // For shared KBs, show the owner's name
-      return respondingKB.owner_display_name || respondingKB.owner || 'Assistant'
+      return messageRespondingKB.owner_display_name || messageRespondingKB.owner || 'Assistant'
     }
 
     return (
@@ -235,46 +257,151 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
               </div>
 
               {citations && citations.length > 0 && usedCitationNumbers.length > 0 && (
-                <div className="flex items-center gap-2 mt-3 pt-2 border-t border-stone-200/50">
-                  <div className="w-1.5 h-1.5 rounded-full bg-stone-800"></div>
-                  <span className="text-xs text-stone-500">
-                    {usedCitationNumbers.length} source{usedCitationNumbers.length !== 1 ? 's' : ''}
-                  </span>
+                <div
+                  className="flex items-center justify-between mt-3 pt-2 border-t border-stone-200/50 cursor-pointer hover:bg-stone-50/60 -mx-4 px-4 py-2 rounded-lg transition-all duration-200 group"
+                  onClick={() => {
+                    if (expandedCitation === 'all') {
+                      setExpandedCitation(null) // Collapse if all are already shown
+                    } else {
+                      setExpandedCitation('all') // Show all citations
+                    }
+                  }}
+                  title={
+                    expandedCitation === 'all'
+                      ? 'Click to hide sources'
+                      : 'Click to view all sources'
+                  }
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-stone-800"></div>
+                    <span className="text-xs text-stone-500 group-hover:text-stone-700 transition-colors duration-200">
+                      {usedCitationNumbers.length} source
+                      {usedCitationNumbers.length !== 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  <div className="text-xs text-stone-500 group-hover:text-stone-700 transition-colors duration-200 flex items-center gap-1">
+                    {expandedCitation === 'all' ? (
+                      <>
+                        Hide{' '}
+                        <motion.div
+                          animate={{ rotate: 0 }}
+                          initial={{ rotate: 180 }}
+                          transition={{ duration: 0.2 }}
+                        >
+                          <FiChevronUp size={12} />
+                        </motion.div>
+                      </>
+                    ) : (
+                      <>
+                        Show all{' '}
+                        <motion.div
+                          animate={{ rotate: 0 }}
+                          initial={{ rotate: -180 }}
+                          transition={{ duration: 0.2 }}
+                        >
+                          <FiChevronDown size={12} />
+                        </motion.div>
+                      </>
+                    )}
+                  </div>
                 </div>
               )}
 
-              {expandedCitations.size > 0 && (
-                <div className="mt-4 space-y-3">
-                  {Array.from(expandedCitations).map((citeId) => {
-                    const citation = citations[citeId - 1]
-                    if (!citation) return null
+              <AnimatePresence mode="wait">
+                {expandedCitation && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.3, ease: 'easeInOut' }}
+                    className="mt-4 overflow-hidden"
+                  >
+                    <div className="space-y-3">
+                      {expandedCitation === 'all'
+                        ? // Show all citations with staggered animation
+                          usedCitationNumbers.map((citeId, index) => {
+                            const citation = citations[citeId - 1]
+                            if (!citation) return null
 
-                    const citationText =
-                      citation.pineconeData?.snippet || citation.snippet || 'No text available'
-                    const citationTitle =
-                      citation.pineconeData?.title || citation.title || `Source ${citeId}`
+                            const citationText =
+                              citation.pineconeData?.snippet ||
+                              citation.snippet ||
+                              'No text available'
+                            const citationTitle =
+                              citation.pineconeData?.title || citation.title || `Source ${citeId}`
 
-                    return (
-                      <div
-                        key={citeId}
-                        className="p-4 bg-stone-50/80 backdrop-blur border border-stone-200/60 rounded-xl shadow-sm"
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm bg-stone-800">
-                            <span className="text-white text-xs font-medium">{citeId}</span>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h4 className="font-medium text-stone-900 text-sm mb-2 leading-snug">
-                              {citationTitle}
-                            </h4>
-                            <p className="text-sm text-stone-700 leading-relaxed">{citationText}</p>
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
+                            return (
+                              <motion.div
+                                key={citeId}
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{
+                                  duration: 0.2,
+                                  delay: index * 0.05,
+                                  ease: 'easeOut'
+                                }}
+                                className="p-4 bg-stone-50/80 backdrop-blur border border-stone-200/60 rounded-xl shadow-sm"
+                              >
+                                <div className="flex items-start gap-3">
+                                  <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm bg-stone-800">
+                                    <span className="text-white text-xs font-medium">{citeId}</span>
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <h4 className="font-medium text-stone-900 text-sm mb-2 leading-snug">
+                                      {citationTitle}
+                                    </h4>
+                                    <p className="text-sm text-stone-700 leading-relaxed">
+                                      {citationText}
+                                    </p>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )
+                          })
+                        : // Show single citation with smooth entry
+                          (() => {
+                            const citation = citations[expandedCitation - 1]
+                            if (!citation) return null
+
+                            const citationText =
+                              citation.pineconeData?.snippet ||
+                              citation.snippet ||
+                              'No text available'
+                            const citationTitle =
+                              citation.pineconeData?.title ||
+                              citation.title ||
+                              `Source ${expandedCitation}`
+
+                            return (
+                              <motion.div
+                                key={expandedCitation}
+                                initial={{ opacity: 0, y: 10 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ duration: 0.2, ease: 'easeOut' }}
+                                className="p-4 bg-stone-50/80 backdrop-blur border border-stone-200/60 rounded-xl shadow-sm"
+                              >
+                                <div className="flex items-start gap-3">
+                                  <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm bg-stone-800">
+                                    <span className="text-white text-xs font-medium">
+                                      {expandedCitation}
+                                    </span>
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <h4 className="font-medium text-stone-900 text-sm mb-2 leading-snug">
+                                      {citationTitle}
+                                    </h4>
+                                    <p className="text-sm text-stone-700 leading-relaxed">
+                                      {citationText}
+                                    </p>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )
+                          })()}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
 
@@ -294,7 +421,15 @@ ChatMessage.propTypes = {
     content: PropTypes.string.isRequired,
     citations: PropTypes.array,
     isStreaming: PropTypes.bool,
-    timestamp: PropTypes.instanceOf(Date).isRequired
+    timestamp: PropTypes.instanceOf(Date).isRequired,
+    respondingKB: PropTypes.shape({
+      id: PropTypes.string,
+      name: PropTypes.string,
+      is_own: PropTypes.bool,
+      owner_display_name: PropTypes.string,
+      owner_avatar_url: PropTypes.string,
+      selectedKBs: PropTypes.arrayOf(PropTypes.string)
+    })
   }).isRequired,
 
   availableKBs: PropTypes.array.isRequired,

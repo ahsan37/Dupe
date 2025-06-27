@@ -21,7 +21,6 @@ export default function Ask() {
   // Chat state - array of messages
   const [messages, setMessages] = useState([])
 
-
   const [error, setError] = useState(null)
   const [hasStartedChat, setHasStartedChat] = useState(false)
   const [isStreaming, setIsStreaming] = useState(false)
@@ -39,7 +38,7 @@ export default function Ask() {
   useEffect(() => {
     if (!kbLoading && knowledgeBases.length > 0 && selectedKBs.length === 0) {
       // Find the first KB that belongs to the user (is_own: true)
-      const firstOwnKB = knowledgeBases.find(kb => kb.is_own)
+      const firstOwnKB = knowledgeBases.find((kb) => kb.is_own)
       if (firstOwnKB) {
         setSelectedKBs([firstOwnKB.id])
       } else {
@@ -80,14 +79,30 @@ export default function Ask() {
     // Create placeholder assistant message for streaming
     const assistantMessageId = Date.now() + 1
     setStreamingMessageId(assistantMessageId)
-    
+
+    // Capture the responding KB information at the time of message creation
+    const respondingKBInfo = (() => {
+      const respondingKB = availableKBs.find((kb) => selectedKBs.includes(kb.id)) || availableKBs[0]
+      if (!respondingKB) return null
+
+      return {
+        id: respondingKB.id,
+        name: respondingKB.name,
+        is_own: respondingKB.is_own,
+        owner_display_name: respondingKB.owner_display_name,
+        owner_avatar_url: respondingKB.owner_avatar_url,
+        selectedKBs: [...selectedKBs] // Snapshot of selected KBs at this moment
+      }
+    })()
+
     const assistantMessage = {
       id: assistantMessageId,
       type: 'assistant',
       content: '',
       citations: [],
       isStreaming: true,
-      timestamp: new Date()
+      timestamp: new Date(),
+      respondingKB: respondingKBInfo // Store the KB that's responding to this message
     }
     setMessages((prev) => [...prev, assistantMessage])
 
@@ -96,8 +111,8 @@ export default function Ask() {
 
       // Use streaming API
       await pineconeAPI.queryStreaming(
-        selectedKBs, 
-        currentQuery, 
+        selectedKBs,
+        currentQuery,
         {
           top_k: 5,
           min_score: 0.008 // Optimized for RRF scores
@@ -107,11 +122,11 @@ export default function Ask() {
           switch (chunk.type) {
             case 'metadata':
               // Update message with citations and metadata
-              setMessages((prev) => 
-                prev.map((msg) => 
-                  msg.id === assistantMessageId 
-                    ? { 
-                        ...msg, 
+              setMessages((prev) =>
+                prev.map((msg) =>
+                  msg.id === assistantMessageId
+                    ? {
+                        ...msg,
                         citations: pineconeAPI.formatCitations(chunk.citations),
                         metadata: chunk.metadata
                       }
@@ -122,22 +137,20 @@ export default function Ask() {
 
             case 'chunk':
               // Update message content incrementally
-              setMessages((prev) => 
-                prev.map((msg) => 
-                  msg.id === assistantMessageId 
-                    ? { ...msg, content: chunk.fullText }
-                    : msg
+              setMessages((prev) =>
+                prev.map((msg) =>
+                  msg.id === assistantMessageId ? { ...msg, content: chunk.fullText } : msg
                 )
               )
               break
 
             case 'complete':
               // Final content update
-              setMessages((prev) => 
-                prev.map((msg) => 
-                  msg.id === assistantMessageId 
-                    ? { 
-                        ...msg, 
+              setMessages((prev) =>
+                prev.map((msg) =>
+                  msg.id === assistantMessageId
+                    ? {
+                        ...msg,
                         content: chunk.content,
                         isStreaming: false,
                         ...(chunk.metadata && {
@@ -168,13 +181,14 @@ export default function Ask() {
       setError(err.message || 'An error occurred while getting your answer. Please try again.')
 
       // Replace streaming message with error
-      setMessages((prev) => 
-        prev.map((msg) => 
-          msg.id === assistantMessageId 
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === assistantMessageId
             ? {
                 id: Date.now() + 2,
                 type: 'error',
-                content: err.message || 'An error occurred while getting your answer. Please try again.',
+                content:
+                  err.message || 'An error occurred while getting your answer. Please try again.',
                 timestamp: new Date()
               }
             : msg
@@ -274,7 +288,7 @@ export default function Ask() {
               ease: 'easeOut',
               delay: 0.3
             }}
-            className="flex-1 px-8 pb-24 overflow-hidden"
+            className="flex-1 px-8 pb-20 overflow-hidden"
           >
             <div className="w-full max-w-3xl mx-auto h-full">
               <div className="h-full overflow-y-auto space-y-4 scrollbar-hide">
@@ -286,8 +300,6 @@ export default function Ask() {
                     selectedKBs={selectedKBs}
                   />
                 ))}
-
-
 
                 <div ref={messagesEndRef} />
               </div>
@@ -307,15 +319,13 @@ export default function Ask() {
             mass: 1,
             duration: 0.8
           }}
-          className="fixed bottom-6 left-6 z-10 transition-all duration-700 ease-out"
-          // style={{ right: allCitations.length > 0 ? '350px' : '24px' }}
-          style={{ right: '24px' }}
+          className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-10 transition-all duration-700 ease-out w-full max-w-2xl px-6"
         >
           <AskCard
             query={query}
             onQueryChange={setQuery}
             onSearch={streamingMessageId ? null : handleAsk}
-            placeholder={isStreaming ? "Streaming response..." : "Ask a follow-up…"}
+            placeholder={isStreaming ? 'Streaming response...' : 'Ask a follow-up…'}
             showSuggestions={false}
           />
         </motion.div>

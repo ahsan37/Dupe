@@ -13,10 +13,13 @@
     "@pinecone-database/pinecone": "^6.1.0",
     "@supabase/supabase-js": "^2.49.8",
     "dotenv": "^16.5.0",
+    "googleapis": "^118.0.0",
     "graphlit-client": "^1.0.20250531005",
     "jsonwebtoken": "^9.0.2",
     "langchain": "^0.3.28",
     "next": "15.3.3",
+    "open": "^10.1.2",
+    "@google-cloud/local-auth": "^2.1.0",
     "openai": "^4.67.1"
   },
   "devDependencies": {
