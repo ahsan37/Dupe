@@ -358,8 +358,7 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
                               </motion.div>
                             )
                           })
-                        : // Show single citation with smooth entry
-                          (() => {
+                        : (() => {
                             const citation = citations[expandedCitation - 1]
                             if (!citation) return null
 

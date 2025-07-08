@@ -326,6 +326,92 @@ export class GmailService {
   }
 
   /**
+   * Clean extracted email text by removing tracking URLs and marketing junk
+   */
+  private cleanEmailText(rawText: string): string {
+    console.log(`[Gmail] Starting to clean email. Original length: ${rawText.length}`);
+    let cleanedText = rawText;
+
+    // 1. Fix URL encoding issues (Gmail-specific patterns)
+    cleanedText = cleanedText
+      .replace(/-2F/g, '/')     // Forward slash
+      .replace(/-2B/g, '+')     // Plus sign
+      .replace(/-3D/g, '=')     // Equals sign
+      .replace(/-2C/g, ',')     // Comma
+      .replace(/-20/g, ' ')     // Space
+      .replace(/-26/g, '&')     // Ampersand
+      .replace(/=\r\n/g, '')    // Soft line breaks
+      .replace(/\r\n/g, '\n')   // Convert CRLF to LF
+      .replace(/\r/g, '\n');    // Convert lone CR to LF
+
+    console.log(`[Gmail] After URL decoding: ${cleanedText.length} chars`);
+
+    // 2. Remove very long tracking URLs (over 80 chars) but keep shorter URLs
+    cleanedText = cleanedText.replace(
+      /https?:\/\/[^\s\)\]]{80,}/g, 
+      '[TRACKING_URL_REMOVED]'
+    );
+
+    console.log(`[Gmail] After URL removal: ${cleanedText.length} chars`);
+
+    // 3. Remove base64-looking tracking parameters (60+ chars) but be more selective
+    cleanedText = cleanedText.replace(
+      /[A-Za-z0-9_-]{60,}/g, 
+      (match) => {
+        // Keep normal words and shorter identifiers
+        if (match.match(/^[A-Z][a-z]+$/) || match.includes(' ') || match.length < 100) {
+          return match; // Keep normal words and shorter strings
+        }
+        return '[TRACKING_ID_REMOVED]';
+      }
+    );
+
+    console.log(`[Gmail] After base64 removal: ${cleanedText.length} chars`);
+
+    // 4. Remove email tracking patterns but keep important content
+    const trackingPatterns = [
+      /\( https?:\/\/[^)]{50,}\)/g,               // Only very long links in parentheses
+      /Get (iPhone|Android) app\s*\([^)]+\)/g,   // App download links
+      /FAQ & Support\s*\([^)]+\)/g,              // Support links
+      /unsubscribe[^.\n]*\)/gi,                  // Unsubscribe links
+      /View this email in your browser[^.\n]*/gi, // Web view links
+      /This email was sent to[^.\n]*/gi,         // Email footers
+    ];
+
+    trackingPatterns.forEach(pattern => {
+      cleanedText = cleanedText.replace(pattern, '');
+    });
+
+    console.log(`[Gmail] After pattern removal: ${cleanedText.length} chars`);
+
+    // 5. Clean up common email footer junk - be more specific
+    cleanedText = cleanedText.replace(
+      /©\s*\d{4}\s+[^.\n]*\d{5}[\s\S]*$/m, 
+      '' // Remove copyright footers and everything after (single line mode)
+    );
+
+    console.log(`[Gmail] After footer removal: ${cleanedText.length} chars`);
+
+    // 6. Remove excessive whitespace and empty lines
+    cleanedText = cleanedText
+      .replace(/\n\s*\n\s*\n/g, '\n\n')  // Max 2 consecutive newlines
+      .replace(/[ \t]+/g, ' ')           // Multiple spaces to single space
+      .replace(/^\s+|\s+$/gm, '')        // Trim each line
+      .trim();                           // Trim whole text
+
+    console.log(`[Gmail] After whitespace cleanup: ${cleanedText.length} chars`);
+
+    // 7. More lenient fallback - only if cleaning removed 90%+ of content or left very little
+    if (cleanedText.length < rawText.length * 0.1 || cleanedText.length < 50) {
+      console.log(`[Gmail] Cleaning removed too much content (${cleanedText.length}/${rawText.length}), using original`);
+      return rawText.replace(/\r\n/g, '\n').trim();
+    }
+
+    console.log(`[Gmail] Cleaning successful: ${rawText.length} → ${cleanedText.length} chars (${Math.round((1 - cleanedText.length/rawText.length) * 100)}% reduction)`);
+    return cleanedText;
+  }
+
+  /**
    * Extract text content from Gmail email
    */
   extractEmailText(email: GmailEmail): ExtractedEmailContent {
@@ -351,10 +437,13 @@ export class GmailService {
       text = email.snippet;
     }
 
+    // Clean the extracted text to remove tracking junk
+    const cleanedText = this.cleanEmailText(text);
+
     return {
       subject,
       from,
-      text: text.trim(),
+      text: cleanedText,
       date
     };
   }
@@ -526,7 +615,6 @@ export class GmailService {
     lastEmailDate: string;
   }>> {
     try {
-      // Set up credentials
       oauth2Client.setCredentials({ 
         access_token: accessToken,
         refresh_token: refreshToken 
@@ -534,7 +622,6 @@ export class GmailService {
 
       const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
 
-      // Search last 60 days for conversations only (threads with multiple emails)
       const startDate = new Date();
       startDate.setDate(startDate.getDate() - 60);
       
@@ -558,7 +645,7 @@ export class GmailService {
           const listResponse: gmail_v1.Schema$ListThreadsResponse = (await gmail.users.threads.list({
             userId: 'me',
             q: query,
-            maxResults: 500, // Maximum allowed per page
+            maxResults: 500, 
             pageToken: pageToken
           })).data;
 
@@ -578,7 +665,7 @@ export class GmailService {
       const threadData = [];
 
       // Fetch threads in parallel batches for 10x speed improvement
-      const BATCH_SIZE = 15; // Process 15 threads simultaneously
+      const BATCH_SIZE = 15; 
       
       for (let i = 0; i < allThreads.length; i += BATCH_SIZE) {
         const batch = allThreads.slice(i, i + BATCH_SIZE);
@@ -597,7 +684,6 @@ export class GmailService {
             const firstEmail = emails[0];
             const lastEmail = emails[emails.length - 1];
             
-            // Only include conversation threads (more than 1 email)
             // This check should now catch fewer single-email threads due to better search query
             if (emails.length > 1 && firstEmail?.payload?.headers && lastEmail) {
               const headers = firstEmail.payload.headers;
@@ -647,5 +733,4 @@ export class GmailService {
   }
 }
 
-// Export singleton instance
 export const gmailService = new GmailService(); 

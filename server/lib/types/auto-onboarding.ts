@@ -1,0 +1,118 @@
+import type { ClusteringPipeline, ClusterResult } from './clustering';
+
+// Service connection types
+export type ServiceType = 'gmail' | 'notion' | 'gdrive' | 'slack' | 'dropbox' | 'linear' | 'github';
+
+export interface ServiceConnection {
+  userId: string;
+  dupeId: string;
+  serviceType: ServiceType;
+  connectionId: string;
+  connectedAt: string;
+  isFirstConnection: boolean;
+  dataAvailable: boolean;
+}
+
+// Onboarding trigger types
+export interface OnboardingTrigger {
+  userId: string;
+  dupeId: string;
+  triggerType: 'service_connection' | 'manual' | 'bulk_import';
+  serviceConnections: ServiceConnection[];
+  estimatedDataSize: number;
+  priority: 'low' | 'medium' | 'high';
+  scheduledAt?: string;
+}
+
+// Data extraction types
+export interface ExtractedContent {
+  id: string;
+  userId: string;
+  dupeId: string;
+  serviceType: ServiceType;
+  sourceId: string;
+  content: string;
+  title?: string;
+  metadata: {
+    extractedAt: string;
+    contentType: string;
+    size: number;
+    confidence: number;
+    [key: string]: string | number | boolean | Date;
+  };
+}
+
+// Knowledge space creation types
+export interface KnowledgeSpaceSpec {
+  suggestedName: string;
+  description: string;
+  cluster: ClusterResult;
+  contentItems: ExtractedContent[];
+  confidence: number;
+  tags: string[];
+  visibility: 'private' | 'org' | 'public';
+}
+
+export interface CreatedKnowledgeSpace {
+  kbId: string;
+  name: string;
+  dupeId: string;
+  contentCount: number;
+  embeddingCount: number;
+  createdAt: string;
+  spec: KnowledgeSpaceSpec;
+}
+
+// Pipeline execution types
+export interface OnboardingPipelineConfig {
+  batchSize: number;
+  maxConcurrency: number;
+  embeddingConfig: {
+    model: string;
+    dimensions: number;
+    batchSize: number;
+  };
+  clusteringConfig: {
+    minClusterSize: number;
+    minSamples: number;
+    umapComponents: number;
+  };
+  knowledgeSpaceConfig: {
+    minContentPerSpace: number;
+    maxSpacesPerUser: number;
+    defaultVisibility: 'private' | 'org' | 'public';
+  };
+}
+
+export interface OnboardingPipelineResult {
+  userId: string;
+  dupeId: string;
+  trigger: OnboardingTrigger;
+  extractedContent: ExtractedContent[];
+  clusteringPipeline: ClusteringPipeline;
+  knowledgeSpaces: CreatedKnowledgeSpace[];
+  stats: {
+    totalContent: number;
+    successfulEmbeddings: number;
+    clustersFound: number;
+    spacesCreated: number;
+    processingTime: number;
+    errorCount: number;
+  };
+  errors: string[];
+  completedAt: string;
+}
+
+// Status tracking types
+export interface OnboardingStatus {
+  userId: string;
+  dupeId: string;
+  status: 'pending' | 'extracting' | 'embedding' | 'clustering' | 'creating_spaces' | 'completed' | 'failed';
+  progress: number; // 0-100
+  currentStep: string;
+  estimatedTimeRemaining?: number;
+  startedAt: string;
+  updatedAt: string;
+  result?: OnboardingPipelineResult;
+  error?: string;
+} 

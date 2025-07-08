@@ -58,9 +58,9 @@ export async function extractAndValidateTextData(req: Request): Promise<Validate
         throw new Error('text must be a non-empty string');
     }
 
-    if (text.length > 100000) { // 100k character limit for text
-        throw new Error('text must be 100,000 characters or less');
-    }
+    // if (text.length > 100000) { 
+    //     throw new Error('text must be 100,000 characters or less');
+    // }
 
     if (!Array.isArray(kb_ids) || kb_ids.length === 0) {
         throw new Error('kb_ids must be a non-empty array');
@@ -75,9 +75,9 @@ export async function extractAndValidateTextData(req: Request): Promise<Validate
         throw new Error('title must be a non-empty string if provided');
     }
 
-    if (title && title.length > 500) {
-        throw new Error('title must be 500 characters or less');
-    }
+    // if (title && title.length > 500) {
+    //     throw new Error('title must be 500 characters or less');
+    // }
 
     return {
         text: text.trim(),

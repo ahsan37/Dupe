@@ -16,7 +16,6 @@ export async function OPTIONS() {
  */
 export async function GET(req: NextRequest) {
   try {
-    // Extract and validate auth token
     const authToken = extractAuthToken(req);
     if (!authToken) {
       return NextResponse.json(
@@ -25,7 +24,6 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Authenticate user with Supabase
     const { user } = await authenticateUserAndGetClient(authToken);
     if (!user) {
       return NextResponse.json(
@@ -38,7 +36,6 @@ export async function GET(req: NextRequest) {
 
     const gmailService = new GmailService();
     
-    // Check if user has Gmail connected
     const hasConnection = await gmailService.hasGmailConnected(user.id);
     if (!hasConnection) {
       return NextResponse.json(
@@ -50,7 +47,6 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Get valid tokens
     const tokens = await gmailService.getValidGmailTokens(user.id);
     if (!tokens) {
       return NextResponse.json(
@@ -62,11 +58,9 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Fetch threads from Gmail
     console.log(`[Gmail Threads] Fetching threads from Gmail API...`);
     const threads = await gmailService.getThreadsFromLastMonth(tokens.accessToken, tokens.refreshToken);
     
-    // Format thread data for response
     const formattedThreads = threads.map(thread => ({
       threadId: thread.threadId,
       subject: thread.subject,

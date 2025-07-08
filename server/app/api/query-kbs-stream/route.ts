@@ -104,7 +104,6 @@ export async function POST(req: NextRequest) {
         const encoder = new TextEncoder();
 
         try {
-          // Send initial metadata with citations
           const metadataEvent = {
             type: 'metadata',
             citations: searchResults.citations.map(citation => ({

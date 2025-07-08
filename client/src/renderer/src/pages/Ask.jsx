@@ -9,16 +9,9 @@ import ChatMessage from '../components/ChatMessage'
 // import SourcesPane from '../components/SourcesPane'
 
 export default function Ask() {
-  // Get real knowledge bases
   const { knowledgeBases, loading: kbLoading } = useKnowledgeBases()
-
-  // Selected KB IDs - start with first KB if available
   const [selectedKBs, setSelectedKBs] = useState([])
-
-  // Query text
   const [query, setQuery] = useState('')
-
-  // Chat state - array of messages
   const [messages, setMessages] = useState([])
 
   const [error, setError] = useState(null)
@@ -28,21 +21,17 @@ export default function Ask() {
 
   const messagesEndRef = useRef(null)
 
-  // Format knowledge bases for KBSelector component
   const availableKBs = knowledgeBases.map((kb) => ({
     ...kb,
     description: kb.description || `Knowledge base containing ${kb.documentCount || 0} items`
   }))
 
-  // Auto-select first KB from user's own collection when KBs load and none are selected
   useEffect(() => {
     if (!kbLoading && knowledgeBases.length > 0 && selectedKBs.length === 0) {
-      // Find the first KB that belongs to the user (is_own: true)
       const firstOwnKB = knowledgeBases.find((kb) => kb.is_own)
       if (firstOwnKB) {
         setSelectedKBs([firstOwnKB.id])
       } else {
-        // Fallback to first KB if user has no own KBs
         setSelectedKBs([knowledgeBases[0].id])
       }
     }
@@ -53,7 +42,6 @@ export default function Ask() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  // Handler: when user asks a question
   async function handleAsk() {
     if (!query.trim()) return
     if (selectedKBs.length === 0) {
@@ -74,13 +62,12 @@ export default function Ask() {
       timestamp: new Date()
     }
     setMessages((prev) => [...prev, userMessage])
-    setQuery('') // Clear input immediately
+    setQuery('')
 
     // Create placeholder assistant message for streaming
     const assistantMessageId = Date.now() + 1
     setStreamingMessageId(assistantMessageId)
 
-    // Capture the responding KB information at the time of message creation
     const respondingKBInfo = (() => {
       const respondingKB = availableKBs.find((kb) => selectedKBs.includes(kb.id)) || availableKBs[0]
       if (!respondingKB) return null
@@ -91,7 +78,7 @@ export default function Ask() {
         is_own: respondingKB.is_own,
         owner_display_name: respondingKB.owner_display_name,
         owner_avatar_url: respondingKB.owner_avatar_url,
-        selectedKBs: [...selectedKBs] // Snapshot of selected KBs at this moment
+        selectedKBs: [...selectedKBs]
       }
     })()
 
@@ -102,14 +89,13 @@ export default function Ask() {
       citations: [],
       isStreaming: true,
       timestamp: new Date(),
-      respondingKB: respondingKBInfo // Store the KB that's responding to this message
+      respondingKB: respondingKBInfo
     }
     setMessages((prev) => [...prev, assistantMessage])
 
     try {
       console.log(`Streaming question: "${currentQuery}" to KBs:`, selectedKBs)
 
-      // Use streaming API
       await pineconeAPI.queryStreaming(
         selectedKBs,
         currentQuery,
@@ -237,13 +223,11 @@ export default function Ask() {
               <h1 className="text-6xl font-extralight tracking-tight bg-gradient-to-r from-stone-700 via-amber-900 to-stone-700 bg-clip-text text-transparent transition-all duration-500 ease-out">
                 Ask
               </h1>
-              <div className="bg-stone-100/80 backdrop-blur-2xl rounded-2xl border border-amber-100/40 shadow-lg shadow-stone-900/10 transition-all duration-500 ease-out">
-                <KBSelector
-                  selectedKBs={selectedKBs}
-                  onSelectKBs={setSelectedKBs}
-                  availableKBs={availableKBs}
-                />
-              </div>
+              <KBSelector
+                selectedKBs={selectedKBs}
+                onSelectKBs={setSelectedKBs}
+                availableKBs={availableKBs}
+              />
             </div>
 
             {!hasStartedChat && (
@@ -310,7 +294,7 @@ export default function Ask() {
 
       {hasStartedChat && (
         <motion.div
-          initial={{ y: 100, opacity: 0 }}
+          initial={{ y: -10, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{
             type: 'spring',

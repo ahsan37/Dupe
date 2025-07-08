@@ -23,22 +23,20 @@ export default function KBSelectorModal({
   const [searchQuery, setSearchQuery] = useState('')
   const [tempSelectedKBs, setTempSelectedKBs] = useState(selectedKBs)
   const [expandedDupes, setExpandedDupes] = useState({}) // Track which dupes are expanded
-  const [isMultiSelectEnabled, setIsMultiSelectEnabled] = useState(selectedKBs.length > 1) // Enable multi-select if multiple are already selected
+  const [isMultiSelectEnabled, setIsMultiSelectEnabled] = useState(selectedKBs.length > 1)
   const searchInputRef = useRef(null)
 
-  // Focus search input when modal opens
   useEffect(() => {
     if (isOpen && searchInputRef.current) {
       searchInputRef.current.focus()
     }
   }, [isOpen])
 
-  // Reset state when modal opens
   useEffect(() => {
     if (isOpen) {
-      setTempSelectedKBs([]) // Start with no selections
+      setTempSelectedKBs([])
       setExpandedDupes({})
-      setIsMultiSelectEnabled(selectedKBs.length > 1) // Enable multi-select if multiple are already selected
+      setIsMultiSelectEnabled(selectedKBs.length > 1)  
       setSearchQuery('')
     }
   }, [isOpen, selectedKBs])
@@ -95,9 +93,7 @@ export default function KBSelectorModal({
     })
   }
 
-  // Add other owners
   Object.entries(kbsByOwner).forEach(([ownerName, kbs]) => {
-    // Get avatar from the first KB in this group (all KBs from same owner will have same avatar)
     const avatarUrl = kbs[0]?.owner_avatar_url || ''
     allDupes.push({
       name: ownerName,
@@ -109,7 +105,6 @@ export default function KBSelectorModal({
     })
   })
 
-  // Filter dupes and their KBs based on search
   const filteredDupes = allDupes
     .filter((dupe) => {
       const dupeMatches = dupe.displayName.toLowerCase().includes(searchQuery.toLowerCase())

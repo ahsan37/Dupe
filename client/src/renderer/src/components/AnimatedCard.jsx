@@ -12,27 +12,26 @@ export default function AnimatedCard({ userName = 'User' }) {
     if (!cardRef.current || !gridRef.current || !bandRef.current || !detailsRef.current) return
 
     const finalText = `Dupe ${userName}`
-    
+
     // Create smooth text appearance effect
     const createTextAppearEffect = (element, finalText) => {
-      const chars = finalText.split('').map((char, i) => {
+      const chars = finalText.split('').map((char) => {
         const span = document.createElement('span')
         span.style.display = 'inline-block'
         span.textContent = char === ' ' ? '\u00A0' : char
-        
+
         if (char === ' ') {
-          span.style.width = '0.5em' // Fixed space width
+          span.style.width = '0.5em'
         }
-        
+
         return span
       })
-      
-      element.innerHTML = ''
-      chars.forEach(span => element.appendChild(span))
 
-      // Set initial state - invisible and slightly scaled down
-      gsap.set(chars, { 
-        opacity: 0, 
+      element.innerHTML = ''
+      chars.forEach((span) => element.appendChild(span))
+
+      gsap.set(chars, {
+        opacity: 0,
         scale: 0.8,
         y: 20
       })
@@ -47,7 +46,7 @@ export default function AnimatedCard({ userName = 'User' }) {
         stagger: 0.05,
         delay: 0.3
       })
-      
+
       return chars
     }
 
@@ -109,18 +108,22 @@ export default function AnimatedCard({ userName = 'User' }) {
 
     // Animate scramble text
     tl.add(() => {
-      const scrambleChars = createTextAppearEffect(bandRef.current, finalText)
-      
+      createTextAppearEffect(bandRef.current, finalText)
+
       // Text appears in place - no upward animation
     }, 0.6)
 
-    tl.to(detailSpans, {
-      duration: 1.2,
-      y: 0,
-      opacity: 1,
-      ease: 'expo.out',
-      stagger: 0.08
-    }, 1.4)
+    tl.to(
+      detailSpans,
+      {
+        duration: 1.2,
+        y: 0,
+        opacity: 1,
+        ease: 'expo.out',
+        stagger: 0.08
+      },
+      1.4
+    )
 
     // Cleanup function
     return () => {
@@ -141,11 +144,11 @@ export default function AnimatedCard({ userName = 'User' }) {
   const generateCircles = () => {
     const circles = []
     const gridSize = 9 // Reduced from 11 to fit in upper area
-    
+
     for (let i = 0; i < gridSize * gridSize; i++) {
       circles.push(
-        <div 
-          key={i} 
+        <div
+          key={i}
           className="circle-set"
           style={{
             position: 'relative',
@@ -157,7 +160,7 @@ export default function AnimatedCard({ userName = 'User' }) {
           }}
         >
           {/* Blue circle */}
-          <div 
+          <div
             style={{
               position: 'absolute',
               width: '30px',
@@ -170,7 +173,7 @@ export default function AnimatedCard({ userName = 'User' }) {
             }}
           />
           {/* Pink circle */}
-          <div 
+          <div
             style={{
               position: 'absolute',
               width: '30px',
@@ -183,7 +186,7 @@ export default function AnimatedCard({ userName = 'User' }) {
             }}
           />
           {/* Yellow circle */}
-          <div 
+          <div
             style={{
               position: 'absolute',
               width: '30px',
@@ -203,7 +206,7 @@ export default function AnimatedCard({ userName = 'User' }) {
 
   return (
     <div className="flex items-center justify-center w-full h-full">
-      <div 
+      <div
         ref={cardRef}
         className="relative"
         style={{
@@ -219,7 +222,7 @@ export default function AnimatedCard({ userName = 'User' }) {
         }}
       >
         {/* Circle Grid Background - Upper section only */}
-        <div 
+        <div
           ref={gridRef}
           style={{
             height: '280px', // Fixed height for upper section
@@ -236,7 +239,7 @@ export default function AnimatedCard({ userName = 'User' }) {
         </div>
 
         {/* Text Content - Lower section */}
-        <div 
+        <div
           style={{
             flex: 1,
             display: 'flex',
@@ -250,7 +253,7 @@ export default function AnimatedCard({ userName = 'User' }) {
           }}
         >
           {/* Main Title */}
-          <h1 
+          <h1
             ref={bandRef}
             style={{
               fontSize: '48px',
@@ -267,7 +270,7 @@ export default function AnimatedCard({ userName = 'User' }) {
           </h1>
 
           {/* Details - Now arranged horizontally */}
-          <div 
+          <div
             ref={detailsRef}
             style={{
               display: 'flex',
@@ -298,4 +301,4 @@ export default function AnimatedCard({ userName = 'User' }) {
 
 AnimatedCard.propTypes = {
   userName: PropTypes.string
-} 
+}
