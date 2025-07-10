@@ -60,3 +60,13 @@ release
 
 # Yarn Integrity file
 .yarn-integrity
+
+
+venv/
+__pycache__/
+*.pyc
+
+# IDE / Editor specific
+.vscode/
+.idea/
+

@@ -234,11 +234,11 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
         <AssistantAvatar size={32} />
         <div className="flex flex-col items-start max-w-[75%]">
           {/* Dupe name - subtle header */}
-          <div className="text-xs text-stone-500 mb-1 px-1">{getDupeName()}</div>
+          <div className="text-xs text-stone-800 mb-1 px-1">{getDupeName()}</div>
 
           <div className="bg-white/90 backdrop-blur border border-stone-200/60 rounded-3xl rounded-bl-md shadow-sm">
             <div className="px-4 py-2">
-              <div className="text-stone-700 leading-relaxed text-sm">
+              <div className="text-stone-800 leading-relaxed text-sm">
                 {content ? (
                   renderMessageWithCitations(content)
                 ) : message.isStreaming ? (
