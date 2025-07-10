@@ -361,8 +361,8 @@ class PineconeService {
    * Ingest text into the shared indexes with user namespace
    */
   async ingestText(
-    dupeId: string, // User's dupe namespace
-    kbId: string,   // Knowledge base ID
+    dupeId: string, 
+    kbId: string,   
     text: string,
     metadata: {
       title?: string;

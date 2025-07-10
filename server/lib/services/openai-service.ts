@@ -199,6 +199,51 @@ Please provide a comprehensive answer based on the context provided above.`;
     }
   }
 
+  /**
+   * NEW: Generate a structured JSON response from a prompt.
+   * This is a general-purpose method for getting structured data from the LLM.
+   * 
+   * @param systemPrompt - The system prompt to guide the model's behavior.
+   * @param userPrompt - The user prompt with the specific request.
+   * @param model - The OpenAI model to use (defaults to gpt-4o).
+   * @returns A promise that resolves to the parsed JSON object.
+   */
+  async generateStructuredResponse<T>(
+    systemPrompt: string, 
+    userPrompt: string,
+    model: string = 'gpt-4o'
+  ): Promise<T> {
+    console.log(`🧠 Generating structured response with model: ${model}`);
+    const startTime = Date.now();
+
+    try {
+      const response = await this.client.chat.completions.create({
+        model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+        response_format: { type: 'json_object' },
+        temperature: 0.2, // Low temperature for reproducibility
+      });
+
+      const generationTime = Date.now() - startTime;
+      const content = response.choices[0].message.content;
+      const tokensUsed = response.usage?.total_tokens || 0;
+
+      console.log(`✅ Structured response generated in ${generationTime}ms, using ${tokensUsed} tokens.`);
+
+      if (!content) {
+        throw new Error('LLM returned empty content.');
+      }
+
+      return JSON.parse(content) as T;
+
+    } catch (error) {
+      console.error('❌ Failed to generate structured response:', error);
+      throw new Error(`Failed to get structured response from LLM: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
  
   private formatCitationsAsContext(citations: Citation[]): string {
     return citations

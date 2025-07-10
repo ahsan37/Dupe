@@ -1,0 +1,102 @@
+import { OpenAIService } from '@/lib/services/openai-service';
+import type { ClusteredPoint, EmbeddingPoint } from '@/lib/types/clustering';
+import { NamedAndSummarizedCluster } from '@/lib/types/auto-onboarding';
+
+interface ReclassificationResult {
+  shouldReclassify: boolean;
+  targetClusterId?: number;
+  reason: string;
+}
+
+export class AnalysisService {
+  private openai: OpenAIService;
+
+  constructor() {
+    this.openai = new OpenAIService();
+  }
+
+  async nameCluster(cluster: ClusteredPoint[]): Promise<string> {
+    const systemPrompt = `
+      You are an expert data analyst. Your task is to provide a short, descriptive name for a cluster of email threads.
+      The name should be detailed and capture the core theme of the content. It should be 4-7 words long.
+      Respond with ONLY the name, and nothing else.
+    `;
+
+    const itemsForPrompt = cluster.slice(0, 10).map(p => ({
+      id: p.point.id,
+      preview: p.point.metadata.content.substring(0, 4000)
+    }));
+
+    const userPrompt = `
+      Based on these email previews, what is a descriptive name for this cluster?
+      
+      Items:
+      ${JSON.stringify(itemsForPrompt, null, 2)}
+    `;
+
+    const response = await this.openai.generateStructuredResponse<{ name: string }>(
+      systemPrompt,
+      `User Prompt: ${userPrompt}\n\nRespond in JSON format: {"name": "Your proposed name"}`
+    );
+    return response.name;
+  }
+
+  async summarizeCluster(cluster: ClusteredPoint[]): Promise<string> {
+    const systemPrompt = `
+      You are an expert data analyst. Your task is to provide a concise, one-sentence summary of a cluster of email threads.
+      The summary should explain the central theme of the documents.
+      Respond with ONLY the summary, and nothing else.
+    `;
+
+    const itemsForPrompt = cluster.slice(0, 5).map(p => ({
+      preview: p.point.metadata.content.substring(0, 1000)
+    }));
+    
+    const userPrompt = `
+      Based on these email previews, what is a one-sentence summary for this cluster?
+      
+      Items:
+      ${JSON.stringify(itemsForPrompt, null, 2)}
+    `;
+    
+    const response = await this.openai.generateStructuredResponse<{ summary: string }>(
+      systemPrompt,
+      `User Prompt: ${userPrompt}\n\nRespond in JSON format: {"summary": "Your proposed summary"}`
+    );
+    return response.summary;
+  }
+
+  async reclassifyNoisePoint(
+    noisePoint: EmbeddingPoint,
+    namedClusters: NamedAndSummarizedCluster[]
+  ): Promise<ReclassificationResult> {
+    const systemPrompt = `
+      You are an expert data analyst. Your task is to determine if a 'noise' email actually belongs in one of the existing, named and summarized clusters.
+      The user will provide the full text of the noise email and a list of the clusters with their names and summaries.
+      
+      You MUST respond in a valid JSON object with the following structure:
+      {
+        "shouldReclassify": true or false,
+        "targetClusterId": The integer ID of the cluster it belongs to (or null if it doesn't belong),
+        "reason": "A brief explanation for your decision."
+      }
+    `;
+
+    const userPrompt = `
+      Here is the full text of a noise email:
+      --- NOISE EMAIL START ---
+      ${noisePoint.metadata.content}
+      --- NOISE EMAIL END ---
+
+      And here are the existing clusters with their summaries:
+      ${JSON.stringify(namedClusters, null, 2)}
+
+      Does this email belong in any of these clusters? Provide your analysis in the specified JSON format.
+    `;
+    
+    return this.openai.generateStructuredResponse<ReclassificationResult>(
+      systemPrompt,
+      userPrompt
+    );
+  }
+} 

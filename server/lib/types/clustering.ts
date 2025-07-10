@@ -3,13 +3,11 @@ export interface EmbeddingPoint {
   id: string;
   vector: number[];
   metadata: {
-    content: string;
-    source: string;
-    sourceType: 'gmail' | 'notion' | 'gdrive' | 'slack' | 'other';
-    userId: string;
-    dupeId: string;
-    timestamp?: string;
-    additionalData?: Record<string, string | number | boolean | Date>;
+    originalId?: string; // Optional field to trace back to source
+    content: string;    
+    source: string;     
+    userId: string;     
+    dupeId: string;    
   };
 }
 
@@ -37,24 +35,40 @@ export interface HDBSCANConfig {
   clusterSelectionMethod: 'eom' | 'leaf';
 }
 
-export interface ClusterResult {
+/**
+ * Individual point with its cluster assignment
+ * clusterId: -1 for noise, 0+ for actual clusters
+ */
+export interface ClusteredPoint {
+  point: EmbeddingPoint;
+  clusterId: number; // -1 for noise, 0+ for actual clusters
+  reducedCoordinates: number[];
+  outlierScore?: number;
+  confidence?: number;
+}
+
+/**
+ * Summary information about a cluster (excludes noise points)
+ */
+export interface ClusterSummary {
   clusterId: number;
-  points: EmbeddingPoint[];
-  centroid: number[];
   size: number;
+  centroid: number[];
   coherenceScore: number;
   topicKeywords: string[];
   suggestedName: string;
   confidence: number;
+  pointIds: string[]; // References to points in this cluster
 }
 
 export interface HDBSCANResult {
-  clusters: ClusterResult[];
-  noisyPoints: EmbeddingPoint[];
+  points: ClusteredPoint[]; // All points with their cluster assignments (-1 for noise)
+  clusterSummaries?: ClusterSummary[]; // Summary info for each cluster (excludes noise)
   config: HDBSCANConfig;
   totalPoints: number;
-  clusteredPoints: number;
-  silhouetteScore: number;
+  clusteredPoints: number; // Points with clusterId >= 0
+  noisePoints: number; // Points with clusterId = -1
+  silhouetteScore?: number;
   processedAt: string;
 }
 

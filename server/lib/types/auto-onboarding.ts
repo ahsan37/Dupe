@@ -1,4 +1,4 @@
-import type { ClusteringPipeline, ClusterResult } from './clustering';
+import type { ClusteringPipeline } from './clustering';
 
 // Service connection types
 export type ServiceType = 'gmail' | 'notion' | 'gdrive' | 'slack' | 'dropbox' | 'linear' | 'github';
@@ -24,29 +24,45 @@ export interface OnboardingTrigger {
   scheduledAt?: string;
 }
 
-// Data extraction types
+/**
+ * Represents a piece of content extracted from a source system (e.g., Gmail)
+ * that is ready to be processed by the auto-onboarding pipeline.
+ */
 export interface ExtractedContent {
   id: string;
   userId: string;
   dupeId: string;
-  serviceType: ServiceType;
+  serviceType: 'gmail' | 'slack' | 'gdrive';
   sourceId: string;
   content: string;
   title?: string;
-  metadata: {
-    extractedAt: string;
-    contentType: string;
-    size: number;
-    confidence: number;
-    [key: string]: string | number | boolean | Date;
-  };
+  metadata?: Record<string, string | number | boolean | Date>;
 }
+
+/**
+ * Represents a cluster that has been given a name and summary by the AI.
+ */
+export interface NamedAndSummarizedCluster {
+  id: number;
+  name: string;
+  summary: string;
+  itemIds: string[];
+}
+
+/**
+ * Represents the AI's decision on whether to reclassify a noise point.
+ */
+export interface ReclassificationResult {
+  shouldReclassify: boolean;
+  targetClusterId?: number;
+  reason: string;
+}
+
 
 // Knowledge space creation types
 export interface KnowledgeSpaceSpec {
   suggestedName: string;
   description: string;
-  cluster: ClusterResult;
   contentItems: ExtractedContent[];
   confidence: number;
   tags: string[];
