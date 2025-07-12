@@ -13,6 +13,7 @@ import UserProfile from './pages/UserProfile'
 import Integrations from './pages/Integrations'
 import Connections from './pages/Connections'
 import ConnectionsTest from './pages/ConnectionsTest'
+import Clustering from './pages/Clustering'
 import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
@@ -48,6 +49,7 @@ export default function App() {
                     <Route path="/integrations" element={<Integrations />} />
                     <Route path="/connections" element={<Connections />} />
                     <Route path="/connections-test" element={<ConnectionsTest />} />
+                    <Route path="/clustering" element={<Clustering />} />
                     <Route path="*" element={<Navigate to="/ask" replace />} />
                   </Routes>
                 </Layout>

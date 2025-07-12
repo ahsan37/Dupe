@@ -1,0 +1,165 @@
+import { supabase } from '../supabaseClient'
+
+const API_BASE_URL = 'http://localhost:3000/api'
+
+/**
+ * API service for clustering operations
+ */
+class ClusteringAPI {
+  /**
+   * Get authentication token from Supabase session
+   * @returns {Promise<string>} Auth token
+   * @throws {Error} If not authenticated
+   */
+  async getAuthToken() {
+    const {
+      data: { session },
+      error: sessionError
+    } = await supabase.auth.getSession()
+
+    if (sessionError || !session?.access_token) {
+      throw new Error('Authentication required. Please log in again.')
+    }
+
+    return session.access_token
+  }
+
+  /**
+   * Run clustering analysis on Gmail or test data
+   * @param {Object} request - Clustering request
+   * @param {string} request.source - Data source ('gmail' or 'test-data')
+   * @param {string} request.dupeId - User's dupe ID
+   * @param {Object} [request.config] - Optional clustering configuration
+   * @returns {Promise<Object>} Clustering results
+   */
+  async runClustering(request) {
+    try {
+      const authToken = await this.getAuthToken()
+      const apiUrl = `${API_BASE_URL}/clustering/run`
+
+      console.log(`Running clustering for source: ${request.source}`)
+      console.log('Request config:', request.config)
+
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
+        body: JSON.stringify(request)
+      })
+
+      console.log(`Response status from ${apiUrl}: ${response.status}`)
+
+      if (!response.ok) {
+        let errorData = {
+          error: `Request failed with status: ${response.status} ${response.statusText}`
+        }
+        try {
+          const text = await response.text()
+          console.log(`Error response text from ${apiUrl}: ${text}`)
+          if (text) {
+            errorData = JSON.parse(text)
+          }
+        } catch (e) {
+          console.error('Failed to parse error response as JSON:', e)
+        }
+        throw new Error(errorData.error || `Request failed with status: ${response.status}`)
+      }
+
+      const result = await response.json()
+      console.log(`Successfully completed clustering with ${result.results?.totalClusters || 0} clusters`)
+
+      return result
+    } catch (error) {
+      console.error('Clustering error:', error)
+      if (error instanceof Error) {
+        throw error
+      } else {
+        throw new Error(String(error))
+      }
+    }
+  }
+
+  /**
+   * Get clustering service status
+   * @returns {Promise<Object>} Service status
+   */
+  async getServiceStatus() {
+    try {
+      const authToken = await this.getAuthToken()
+      const apiUrl = `${API_BASE_URL}/clustering/run`
+
+      const response = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        }
+      })
+
+      if (!response.ok) {
+        throw new Error(`Service unavailable: ${response.status}`)
+      }
+
+      const result = await response.json()
+      return result
+    } catch (error) {
+      console.error('Service status error:', error)
+      throw error
+    }
+  }
+
+  /**
+   * Format clustering results for visualization
+   * @param {Object} results - Raw clustering results
+   * @returns {Object} Formatted data for visualization
+   */
+  formatForVisualization(results) {
+    if (!results || !results.clusters) {
+      return { clusters: [], items: [], stats: {} }
+    }
+
+    // Extract all items with their cluster assignments
+    const items = []
+    const clusterColors = [
+      '#3B82F6', '#10B981', '#F59E0B', '#EF4444',
+      '#8B5CF6', '#06B6D4', '#84CC16', '#F97316'
+    ]
+
+    results.clusters.forEach((cluster, index) => {
+      const color = clusterColors[index % clusterColors.length]
+      
+      cluster.items.forEach(item => {
+        items.push({
+          id: item.id,
+          title: item.title,
+          preview: item.preview,
+          source: item.source,
+          coordinates: item.coordinates,
+          clusterId: cluster.id,
+          clusterName: cluster.name,
+          clusterColor: color,
+          confidence: item.confidence
+        })
+      })
+    })
+
+    return {
+      clusters: results.clusters.map((cluster, index) => ({
+        ...cluster,
+        color: clusterColors[index % clusterColors.length]
+      })),
+      items,
+      stats: {
+        totalItems: results.totalItems,
+        totalClusters: results.totalClusters,
+        noisePoints: results.noisePoints,
+        accuracy: results.accuracy,
+        processingTime: results.processingTime
+      }
+    }
+  }
+}
+
+export default new ClusteringAPI() 

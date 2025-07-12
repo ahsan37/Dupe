@@ -1,7 +1,7 @@
 import { useAuth } from '../hooks/useAuth'
 import { useDupe } from '../hooks/useDupe'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { FiMessageCircle, FiUsers, FiLogOut, FiBox } from 'react-icons/fi'
+import { FiMessageCircle, FiUsers, FiLogOut, FiBox, FiTarget } from 'react-icons/fi'
 import PropTypes from 'prop-types'
 import { supabase } from '../supabaseClient'
 
@@ -29,6 +29,12 @@ export default function Layout({ children }) {
       href: '/connections',
       icon: FiUsers,
       current: location.pathname === '/connections'
+    },
+    {
+      name: 'Clustering',
+      href: '/clustering',
+      icon: FiTarget,
+      current: location.pathname === '/clustering'
     }
   ]
 
