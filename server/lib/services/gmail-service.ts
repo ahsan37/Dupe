@@ -92,7 +92,6 @@ export class GmailService {
     try {
       const expiryDate = new Date(tokens.expiry_date);
 
-      // Store tokens securely in Vault
       const { data: vaultData, error: vaultError } = await this.admin
         .rpc('store_gmail_tokens', {
           p_user_id: userId,
@@ -623,7 +622,7 @@ export class GmailService {
       const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
 
       const startDate = new Date();
-      startDate.setDate(startDate.getDate() - 60);
+      startDate.setDate(startDate.getDate() - 90);
       
       // Use Gmail search operators to find multi-email conversations:
       // - (in:sent OR in:inbox): ensures we get actual conversations
@@ -645,7 +644,7 @@ export class GmailService {
           const listResponse: gmail_v1.Schema$ListThreadsResponse = (await gmail.users.threads.list({
             userId: 'me',
             q: query,
-            maxResults: 500, 
+            maxResults: 1000, 
             pageToken: pageToken
           })).data;
 

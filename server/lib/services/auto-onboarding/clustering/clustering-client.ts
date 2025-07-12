@@ -23,7 +23,6 @@ export interface ClusteringRequest {
   metadata: Array<{
     content: string;
     source: string;
-    userId: string;
     dupeId: string;
   }>;
   config: HDBSCANConfig;
@@ -74,7 +73,7 @@ export class ClusteringClient {
   constructor(config: Partial<ClusteringServiceConfig> = {}) {
     this.config = {
       baseUrl: config.baseUrl || process.env.CLUSTERING_SERVICE_URL || 'http://localhost:8001',
-      timeout: config.timeout || 30000, // 30 seconds
+      timeout: config.timeout || 30000, 
       maxRetries: config.maxRetries || 3
     };
 

@@ -1,0 +1,319 @@
+import { ClusteringDataLoader, type ClusteringDataItem } from './clustering-data-loader';
+import { EmbeddingService } from './auto-onboarding/embedding/embedding-service';
+import { UMAPService } from './auto-onboarding/clustering/umap-service';
+import { hdbscanService } from './auto-onboarding/clustering/hdbscan-service';
+import { AnalysisService } from './auto-onboarding/analysis/analysis-service';
+import type { ClusteringRequest, ClusteringResponse, ClusteringCluster, ClusteringItem, ClusteringStatus } from '@/lib/types/clustering-api';
+import type { ClusteredPoint, EmbeddingPoint, HDBSCANResult } from '@/lib/types/clustering';
+import type { NamedAndSummarizedCluster } from '@/lib/types/auto-onboarding';
+
+export class ClusteringOrchestrator {
+  private dataLoader: ClusteringDataLoader;
+  private embeddingService: EmbeddingService;
+  private umapService: UMAPService;
+  private analysisService: AnalysisService;
+
+  constructor() {
+    this.dataLoader = new ClusteringDataLoader();
+    this.embeddingService = new EmbeddingService();
+    this.umapService = new UMAPService();
+    this.analysisService = new AnalysisService();
+  }
+
+  /**
+   * Run the complete clustering pipeline
+   */
+  async runClusteringPipeline(
+    request: ClusteringRequest,
+    userId: string,
+    statusCallback?: (status: ClusteringStatus) => void
+  ): Promise<ClusteringResponse> {
+    const startTime = Date.now();
+    
+    try {
+      // Stage 1: Load Data
+      statusCallback?.({
+        stage: 'loading',
+        progress: 0,
+        description: `Loading ${request.source} data...`,
+        startTime: new Date(startTime).toISOString(),
+        currentTime: new Date().toISOString()
+      });
+
+      console.log(`[ClusteringOrchestrator] Starting clustering pipeline for ${request.source} data...`);
+      
+      const dataResult = await this.dataLoader.loadData(request.source, userId);
+      if (!dataResult.success) {
+        return {
+          success: false,
+          error: dataResult.error
+        };
+      }
+
+      console.log(`[ClusteringOrchestrator] Loaded ${dataResult.data.length} items from ${request.source}`);
+
+      // Stage 2: Generate Embeddings
+      statusCallback?.({
+        stage: 'embedding',
+        progress: 20,
+        description: `Generating embeddings for ${dataResult.data.length} items...`,
+        startTime: new Date(startTime).toISOString(),
+        currentTime: new Date().toISOString()
+      });
+
+      const contentToEmbed = this.dataLoader.convertToExtractedContent(dataResult.data, request.dupeId);
+      const embeddings = await this.embeddingService.generateEmbeddings(contentToEmbed);
+      
+      console.log(`[ClusteringOrchestrator] Generated ${embeddings.length} embeddings`);
+
+      // Stage 3: Reduce Dimensionality
+      statusCallback?.({
+        stage: 'reducing',
+        progress: 40,
+        description: 'Reducing dimensionality with UMAP...',
+        startTime: new Date(startTime).toISOString(),
+        currentTime: new Date().toISOString()
+      });
+
+      const umapResult = await this.umapService.reduceForClustering(embeddings, request.source);
+      
+      // Re-combine UMAP results with original metadata
+      const reducedEmbeddings: EmbeddingPoint[] = embeddings.map((point, index) => ({
+        ...point,
+        vector: umapResult.reducedEmbeddings[index]
+      }));
+
+      console.log(`[ClusteringOrchestrator] Reduced embeddings to ${umapResult.reducedDimensions} dimensions`);
+
+      // Stage 4: Clustering
+      statusCallback?.({
+        stage: 'clustering',
+        progress: 60,
+        description: 'Clustering with HDBSCAN...',
+        startTime: new Date(startTime).toISOString(),
+        currentTime: new Date().toISOString()
+      });
+
+      // Check if clustering service is available
+      const isServiceHealthy = await hdbscanService.isServiceAvailable();
+      if (!isServiceHealthy) {
+        return {
+          success: false,
+          error: 'HDBSCAN clustering service is not available. Please ensure the Python service is running on port 8001.'
+        };
+      }
+
+      // Get optimal configuration or use provided config
+      const dataType = request.source === 'gmail' ? 'emails' : 'emails';
+      const hdbscanConfig = request.config?.hdbscan 
+        ? { ...hdbscanService.getOptimalConfig(dataType, reducedEmbeddings.length), ...request.config.hdbscan }
+        : hdbscanService.getOptimalConfig(dataType, reducedEmbeddings.length);
+
+      const clusteringResult = await hdbscanService.cluster(reducedEmbeddings, hdbscanConfig);
+      
+      console.log(`[ClusteringOrchestrator] Clustering complete: ${clusteringResult.totalPoints - clusteringResult.noisePoints} clusters, ${clusteringResult.noisePoints} noise points`);
+
+      // Stage 5: AI Analysis
+      const enableAINaming = request.config?.analysis?.enableAINaming ?? true;
+      const enableNoiseReclassification = request.config?.analysis?.enableNoisreclassification ?? true;
+      const maxClustersToName = request.config?.analysis?.maxClustersToName ?? 10;
+
+      if (enableAINaming) {
+        statusCallback?.({
+          stage: 'analyzing',
+          progress: 80,
+          description: 'Analyzing clusters with AI...',
+          startTime: new Date(startTime).toISOString(),
+          currentTime: new Date().toISOString()
+        });
+
+        await this.performAIAnalysis(clusteringResult.points, enableNoiseReclassification, maxClustersToName);
+      }
+
+      // Stage 6: Format Results
+      statusCallback?.({
+        stage: 'complete',
+        progress: 100,
+        description: 'Formatting results...',
+        startTime: new Date(startTime).toISOString(),
+        currentTime: new Date().toISOString()
+      });
+
+      const formattedResults = this.formatClusteringResults(
+        clusteringResult.points, 
+        dataResult.data, 
+        clusteringResult,
+        {
+          hdbscan: hdbscanConfig,
+          umap: umapResult.config,
+          analysis: {
+            enableAINaming,
+            enableNoisreclassification: enableNoiseReclassification,
+            maxClustersToName
+          }
+        }
+      );
+
+      const processingTime = Date.now() - startTime;
+      
+      console.log(`[ClusteringOrchestrator] Pipeline complete in ${processingTime}ms`);
+
+      return {
+        success: true,
+        results: {
+          totalItems: formattedResults.totalItems,
+          totalClusters: formattedResults.totalClusters,
+          noisePoints: formattedResults.noisePoints,
+          accuracy: formattedResults.accuracy,
+          clusters: formattedResults.clusters,
+          configUsed: formattedResults.configUsed,
+          processingTime
+        }
+      };
+
+    } catch (error) {
+      console.error('[ClusteringOrchestrator] Pipeline failed:', error);
+      
+      statusCallback?.({
+        stage: 'error',
+        progress: 0,
+        description: 'Pipeline failed',
+        error: error instanceof Error ? error.message : 'Unknown error',
+        startTime: new Date(startTime).toISOString(),
+        currentTime: new Date().toISOString()
+      });
+
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error occurred during clustering'
+      };
+    }
+  }
+
+  /**
+   * Perform AI analysis on clusters
+   */
+  private async performAIAnalysis(
+    clusteredPoints: ClusteredPoint[], 
+    enableNoiseReclassification: boolean, 
+    maxClustersToName: number
+  ): Promise<void> {
+    const clusters = new Map<number, ClusteredPoint[]>();
+    for (const point of clusteredPoints) {
+      if (!clusters.has(point.clusterId)) {
+        clusters.set(point.clusterId, []);
+      }
+      clusters.get(point.clusterId)!.push(point);
+    }
+
+    const sortedClusters = [...clusters.entries()]
+      .filter(([clusterId]) => clusterId !== -1)
+      .sort((a, b) => b[1].length - a[1].length)
+      .slice(0, maxClustersToName);
+
+    const namedClusters: NamedAndSummarizedCluster[] = [];
+
+    for (const [clusterId, items] of sortedClusters) {
+      try {
+        console.log(`[ClusteringOrchestrator] Analyzing cluster ${clusterId} (${items.length} items)...`);
+        
+        const name = await this.analysisService.nameCluster(items);
+        const summary = await this.analysisService.summarizeCluster(items);
+        
+        namedClusters.push({
+          id: clusterId,
+          name,
+          summary,
+          itemIds: items.map(p => p.point.id)
+        });
+
+        console.log(`[ClusteringOrchestrator] Named cluster ${clusterId}: "${name}"`);
+      } catch (error) {
+        console.error(`[ClusteringOrchestrator] Failed to analyze cluster ${clusterId}:`, error);
+      }
+    }
+
+    if (enableNoiseReclassification && namedClusters.length > 0) {
+      const noisePoints = clusters.get(-1) || [];
+      console.log(`[ClusteringOrchestrator] Reclassifying ${noisePoints.length} noise points...`);
+      
+      for (const noisePoint of noisePoints) {
+        try {
+          const result = await this.analysisService.reclassifyNoisePoint(noisePoint.point, namedClusters);
+          if (result.shouldReclassify && result.targetClusterId !== undefined) {
+            console.log(`[ClusteringOrchestrator] Reclassified noise point ${noisePoint.point.id} to cluster ${result.targetClusterId}`);
+          }
+        } catch (error) {
+          console.error(`[ClusteringOrchestrator] Failed to reclassify noise point ${noisePoint.point.id}:`, error);
+        }
+      }
+    }
+  }
+
+  /**
+   * Format clustering results for API response
+   */
+  private formatClusteringResults(
+    clusteredPoints: ClusteredPoint[],
+    originalData: any[],
+    clusteringResult: any,
+    configUsed: any
+  ): Omit<ClusteringResponse['results'], 'processingTime'> {
+    // Group points by cluster
+    const clusters = new Map<number, ClusteredPoint[]>();
+    for (const point of clusteredPoints) {
+      if (!clusters.has(point.clusterId)) {
+        clusters.set(point.clusterId, []);
+      }
+      clusters.get(point.clusterId)!.push(point);
+    }
+
+    // Create a lookup for original data
+    const dataLookup = new Map(originalData.map(item => [item.id, item]));
+
+    // Convert to API format
+    const formattedClusters: ClusteringCluster[] = [];
+    
+    for (const [clusterId, items] of clusters.entries()) {
+      const clusterItems: ClusteringItem[] = items.map(item => {
+        const originalItem = dataLookup.get(item.point.id);
+        return {
+          id: item.point.id,
+          title: originalItem?.title || item.point.metadata.source,
+          preview: originalItem?.content.substring(0, 200) || item.point.metadata.content,
+          source: originalItem?.source || 'unknown',
+          confidence: item.confidence,
+          coordinates: item.reducedCoordinates
+        };
+      });
+
+      const averageConfidence = items.reduce((sum, item) => sum + (item.confidence || 0), 0) / items.length;
+
+      formattedClusters.push({
+        id: clusterId,
+        size: items.length,
+        items: clusterItems,
+        averageConfidence
+      });
+    }
+
+    formattedClusters.sort((a, b) => {
+      if (a.id === -1) return 1;
+      if (b.id === -1) return -1;
+      return b.size - a.size;
+    });
+
+    const totalClusters = formattedClusters.filter(cluster => cluster.id !== -1).length;
+    const noisePoints = formattedClusters.find(cluster => cluster.id === -1)?.size || 0;
+    const accuracy = ((clusteringResult.totalPoints - noisePoints) / clusteringResult.totalPoints) * 100;
+
+    return {
+      totalItems: clusteringResult.totalPoints,
+      totalClusters,
+      noisePoints,
+      accuracy,
+      clusters: formattedClusters,
+      configUsed
+    };
+  }
+} 

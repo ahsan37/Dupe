@@ -1,106 +1,12 @@
-/**
- * Embedding Service for Auto-Onboarding
- * 
- * Simple approach for Shackleton email testing:
- * - One thread = One chunk
- * - Combine all emails in thread with date, subject, full_text
- * - Generate embeddings using existing Voyage integration
- */
-
 import { pineconeService } from '@/lib/services/pinecone/pinecone-service';
 import type { EmbeddingPoint } from '@/lib/types/clustering';
 import type { ExtractedContent } from '@/lib/types/auto-onboarding';
 
-interface ShackletonEmail {
-  id: string;
-  subject: string;
-  from: string;
-  to?: string[];
-  cc?: string[];
-  date: string;
-  snippet?: string;
-  full_text?: string;
-}
 
-interface ShackletonEmailThread {
-  threadId: string;
-  subject: string;
-  participants: string[];
-  lastEmailDate: string;
-  emails: ShackletonEmail[];
-}
 
 export class EmbeddingService {
   private static readonly DEFAULT_BATCH_SIZE = 100;
   private static readonly MAX_CONCURRENT_BATCHES = 3;
-
-  static chunkShackletonEmailsByThread(
-    emailData: ShackletonEmailThread[], 
-    userId: string, 
-    dupeId: string
-  ): ExtractedContent[] {
-    console.log(`📧 Chunking ${emailData.length} Shackleton email threads...`);
-    
-    const extractedContent: ExtractedContent[] = [];
-    
-    for (const thread of emailData) {
-      const emailSections: string[] = [];
-      
-      // Add each email in chronological order - only subject, date, and full_text
-      const sortedEmails = thread.emails.sort((a, b) => 
-        new Date(a.date).getTime() - new Date(b.date).getTime()
-      );
-      
-      sortedEmails.forEach((email, index) => {
-        if (index > 0) {
-          emailSections.push(''); 
-        }
-        
-        emailSections.push(`SUBJECT: ${email.subject}`);
-        emailSections.push(`DATE: ${email.date}`);
-        emailSections.push(''); 
-        
-        const content = email.full_text || email.snippet || '';
-        emailSections.push(content.trim());
-      });
-      
-      const chunkText = emailSections.join('\n');
-      
-      extractedContent.push({
-        id: `shackleton-thread-${thread.threadId}`,
-        userId,
-        dupeId,
-        serviceType: 'gmail',
-        sourceId: thread.threadId,
-        content: chunkText,
-        title: thread.subject,
-        metadata: {
-          extractedAt: new Date().toISOString(),
-          contentType: 'email_thread',
-          size: chunkText.length,
-          confidence: 1.0,
-          threadId: thread.threadId,
-          emailCount: thread.emails.length,
-          participants: thread.participants.join(', '),
-          lastEmailDate: thread.lastEmailDate
-        }
-      });
-    }
-    
-    console.log(`Created ${extractedContent.length} thread chunks`);
-    
-    const totalEmails = emailData.reduce((sum, thread) => sum + thread.emails.length, 0);
-    const avgEmailsPerThread = totalEmails / emailData.length;
-    const contentLengths = extractedContent.map(item => item.content.length);
-    const avgContentLength = contentLengths.reduce((sum, len) => sum + len, 0) / contentLengths.length;
-    
-    console.log(`Chunking stats:`);
-    console.log(`   • ${emailData.length} threads → ${extractedContent.length} chunks`);
-    console.log(`   • ${totalEmails} total emails (avg ${avgEmailsPerThread.toFixed(1)} per thread)`);
-    console.log(`   • Average chunk length: ${Math.round(avgContentLength)} characters`);
-    
-    return extractedContent;
-  }
 
 
   async generateEmbeddings(
@@ -122,7 +28,6 @@ export class EmbeddingService {
         const embeddings = await this.generateEmbeddingBatch(texts);
         return this.createEmbeddingPoints(content, embeddings);
       }
-
       console.log(`Large dataset detected, processing in batches of ${batchSize}...`);
       
       const batches: string[][] = [];
@@ -131,7 +36,6 @@ export class EmbeddingService {
       }
       
       console.log(`Created ${batches.length} batches`);
-
       const allEmbeddings: number[][] = [];
       
       for (let i = 0; i < batches.length; i += EmbeddingService.MAX_CONCURRENT_BATCHES) {
@@ -164,6 +68,9 @@ export class EmbeddingService {
     }
   }
 
+
+
+
   private async generateEmbeddingBatch(texts: string[], batchNumber?: number): Promise<number[][]> {
     const batchLabel = batchNumber ? ` (batch ${batchNumber})` : '';
     console.log(`   Calling Voyage AI for ${texts.length} texts${batchLabel}...`);
@@ -177,6 +84,8 @@ export class EmbeddingService {
       throw error;
     }
   }
+
+
 
   private createEmbeddingPoints(content: ExtractedContent[], embeddings: number[][]): EmbeddingPoint[] {
     console.log(`Creating EmbeddingPoints from ${content.length} content items and ${embeddings.length} embeddings...`);
@@ -192,7 +101,6 @@ export class EmbeddingService {
             originalId: item.id, // Keep a record of the original ID
             content: item.content.substring(0, 500), 
             source: `Gmail Thread: ${item.title}`,
-            userId: item.userId,
             dupeId: item.dupeId
           }
         };

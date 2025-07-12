@@ -1,0 +1,73 @@
+import type { HDBSCANConfig, UMAPConfig } from './clustering';
+
+export interface ClusteringRequest {
+  source: 'gmail' | 'test-data';
+  dupeId: string;
+  config?: {
+    hdbscan?: Partial<HDBSCANConfig>;
+    umap?: Partial<UMAPConfig>;
+    analysis?: {
+      enableAINaming?: boolean;
+      enableNoisreclassification?: boolean;
+      maxClustersToName?: number;
+    };
+  };
+}
+
+export interface ClusteringCluster {
+  id: number;
+  size: number;
+  name?: string;
+  summary?: string;
+  items: ClusteringItem[];
+  averageConfidence?: number;
+}
+
+export interface ClusteringItem {
+  id: string;
+  title: string;
+  preview: string;
+  source: 'gmail' | 'test-data';
+  confidence?: number;
+  coordinates?: number[];
+}
+
+export interface ClusteringResponse {
+  success: boolean;
+  error?: string;
+
+  results?: {
+    totalItems: number;
+    totalClusters: number;
+    noisePoints: number;
+    accuracy: number;
+    clusters: ClusteringCluster[];
+    processingTime: number;
+     configUsed: {
+       hdbscan: HDBSCANConfig;
+       umap: UMAPConfig;
+       analysis: {
+         enableAINaming: boolean;
+         enableNoisreclassification: boolean;
+         maxClustersToName: number;
+       };
+     };
+  };
+}
+
+export interface ClusteringStatus {
+  stage: 'loading' | 'embedding' | 'reducing' | 'clustering' | 'analyzing' | 'complete' | 'error';
+  progress: number;
+  description: string;
+  error?: string;
+  startTime: string;
+  currentTime: string;
+}
+
+export interface ClusteringJobInfo {
+  jobId: string;
+  userId: string;
+  source: 'gmail' | 'test-data';
+  status: ClusteringStatus;
+  results?: ClusteringResponse['results'];
+} 

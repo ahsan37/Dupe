@@ -8,6 +8,13 @@
     "start": "next start",
     "lint": "next lint",
     "test:onboarding-pipeline": "dotenv -e .env.local -- tsx scripts/auto-onboarding/test-full-pipeline.ts",
+    "test:gmail-clustering": "dotenv -e .env.local -- tsx scripts/auto-onboarding/test-gmail-pipeline.ts",
+    "test:kmeans": "dotenv -e .env.local -- tsx scripts/auto-onboarding/test-kmeans-clustering.ts",
+    "debug:clustering": "dotenv -e .env.local -- tsx scripts/auto-onboarding/debug-clustering.ts",
+    "check:gmail": "dotenv -e .env.local -- tsx scripts/auto-onboarding/check-gmail-connection.ts",
+    "setup:gmail-auth": "dotenv -e .env.local -- tsx scripts/auto-onboarding/setup-gmail-auth.ts",
+    "cleanup:gmail": "dotenv -e .env.local -- tsx scripts/auto-onboarding/cleanup-gmail-connection.ts",
+    "setup:clustering": "dotenv -e .env.local -- tsx scripts/auto-onboarding/setup-clustering-service.ts",
     "setup": "node setup.js"
   },
   "dependencies": {

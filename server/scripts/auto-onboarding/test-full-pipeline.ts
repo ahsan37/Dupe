@@ -41,35 +41,26 @@ function loadShackletonData(): { id: string, text: string }[] {
       id: thread.threadId,
       text: combinedText,
     };
-  }).slice(0, 100); // Use the first 100 threads for a reasonably sized test
+  });
 }
 
 
 async function runTest() {
-  console.log('🚀 Starting auto-onboarding pipeline test with Shackleton data...');
+  console.log('Starting auto-onboarding pipeline test with Shackleton data...');
   const realData = loadShackletonData();
-  console.log(`   • Loaded ${realData.length} email threads.`);
+  console.log(` Loaded ${realData.length} email threads.`);
 
   try {
-    // --- 1. Embedding Generation ---
     console.log('\n--- Step 1: Generating Embeddings ---');
     const embeddingService = new EmbeddingService();
     const contentToEmbed = realData.map(item => ({
       id: item.id,
       content: item.text,
-      userId: 'test-user',
       dupeId: 'test-dupe-shackleton',
-      serviceType: 'gmail' as const,
-      sourceId: `shackleton-thread-${item.id}`,
-      metadata: {
-        extractedAt: new Date().toISOString(),
-        contentType: 'text/plain',
-        size: item.text.length,
-        confidence: 0.99
-      }
+      serviceType: 'gmail' as const 
     }));
     const originalEmbeddings: EmbeddingPoint[] = await embeddingService.generateEmbeddings(contentToEmbed);
-    console.log(`✅ Generated ${originalEmbeddings.length} embeddings.`);
+    console.log(` Generated ${originalEmbeddings.length} embeddings.`);
     console.log(`   • Embedding dimension: ${originalEmbeddings[0]?.vector.length}`);
 
     // --- 2. Dimensionality Reduction with UMAP ---

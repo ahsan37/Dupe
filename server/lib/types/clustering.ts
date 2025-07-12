@@ -3,10 +3,9 @@ export interface EmbeddingPoint {
   id: string;
   vector: number[];
   metadata: {
-    originalId?: string; // Optional field to trace back to source
+    originalId?: string; 
     content: string;    
     source: string;     
-    userId: string;     
     dupeId: string;    
   };
 }

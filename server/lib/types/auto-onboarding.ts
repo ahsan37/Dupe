@@ -1,4 +1,3 @@
-import type { ClusteringPipeline } from './clustering';
 
 // Service connection types
 export type ServiceType = 'gmail' | 'notion' | 'gdrive' | 'slack' | 'dropbox' | 'linear' | 'github';
@@ -14,15 +13,15 @@ export interface ServiceConnection {
 }
 
 // Onboarding trigger types
-export interface OnboardingTrigger {
-  userId: string;
-  dupeId: string;
-  triggerType: 'service_connection' | 'manual' | 'bulk_import';
-  serviceConnections: ServiceConnection[];
-  estimatedDataSize: number;
-  priority: 'low' | 'medium' | 'high';
-  scheduledAt?: string;
-}
+// export interface OnboardingTrigger {
+//   userId: string;
+//   dupeId: string;
+//   triggerType: 'service_connection' | 'manual' | 'bulk_import';
+//   serviceConnections: ServiceConnection[];
+//   estimatedDataSize: number;
+//   priority: 'low' | 'medium' | 'high';
+//   scheduledAt?: string;
+// }
 
 /**
  * Represents a piece of content extracted from a source system (e.g., Gmail)
@@ -30,10 +29,8 @@ export interface OnboardingTrigger {
  */
 export interface ExtractedContent {
   id: string;
-  userId: string;
   dupeId: string;
   serviceType: 'gmail' | 'slack' | 'gdrive';
-  sourceId: string;
   content: string;
   title?: string;
   metadata?: Record<string, string | number | boolean | Date>;
@@ -100,35 +97,35 @@ export interface OnboardingPipelineConfig {
   };
 }
 
-export interface OnboardingPipelineResult {
-  userId: string;
-  dupeId: string;
-  trigger: OnboardingTrigger;
-  extractedContent: ExtractedContent[];
-  clusteringPipeline: ClusteringPipeline;
-  knowledgeSpaces: CreatedKnowledgeSpace[];
-  stats: {
-    totalContent: number;
-    successfulEmbeddings: number;
-    clustersFound: number;
-    spacesCreated: number;
-    processingTime: number;
-    errorCount: number;
-  };
-  errors: string[];
-  completedAt: string;
-}
+// export interface OnboardingPipelineResult {
+//   userId: string;
+//   dupeId: string;
+//   trigger: OnboardingTrigger;
+//   extractedContent: ExtractedContent[];
+//   clusteringPipeline: ClusteringPipeline;
+//   knowledgeSpaces: CreatedKnowledgeSpace[];
+//   stats: {
+//     totalContent: number;
+//     successfulEmbeddings: number;
+//     clustersFound: number;
+//     spacesCreated: number;
+//     processingTime: number;
+//     errorCount: number;
+//   };
+//   errors: string[];
+//   completedAt: string;
+// }
 
 // Status tracking types
-export interface OnboardingStatus {
-  userId: string;
-  dupeId: string;
-  status: 'pending' | 'extracting' | 'embedding' | 'clustering' | 'creating_spaces' | 'completed' | 'failed';
-  progress: number; // 0-100
-  currentStep: string;
-  estimatedTimeRemaining?: number;
-  startedAt: string;
-  updatedAt: string;
-  result?: OnboardingPipelineResult;
-  error?: string;
-} 
+// export interface OnboardingStatus {
+//   userId: string;
+//   dupeId: string;
+//   status: 'pending' | 'extracting' | 'embedding' | 'clustering' | 'creating_spaces' | 'completed' | 'failed';
+//   progress: number; // 0-100
+//   currentStep: string;
+//   estimatedTimeRemaining?: number;
+//   startedAt: string;
+//   updatedAt: string;
+//   result?: OnboardingPipelineResult;
+//   error?: string;
+// } 
