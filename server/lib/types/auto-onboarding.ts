@@ -87,7 +87,7 @@ export interface OnboardingPipelineConfig {
   };
   clusteringConfig: {
     minClusterSize: number;
-    minSamples: number;
+    min_samples: number;
     umapComponents: number;
   };
   knowledgeSpaceConfig: {

@@ -11,34 +11,15 @@ export interface AuthenticatedRequest {
  * Supports both user JWT tokens and service role keys (for testing)
  */
 export async function authenticateUserAndGetClient(authToken: string): Promise<AuthenticatedRequest> {
-    console.log('🔍 Backend auth debug:', {
-        tokenLength: authToken.length,
-        tokenPreview: authToken.substring(0, 30) + '...',
-        hasBearer: authToken.startsWith('Bearer '),
-        envUrl: process.env.SUPABASE_URL?.substring(0, 30) + '...',
-        hasAnonKey: !!process.env.SUPABASE_ANON_KEY,
-        hasServiceKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY
-    })
-
     // Check if this is a service role key (for testing)
     if (isServiceRoleKey(authToken)) {
-        console.log('Using service role key for admin access');
         const supabaseClient = createSupabaseAdminClient();
         return { supabaseClient }; // No user for service role
     }
 
     // Regular user authentication
     const supabaseClient = createSupabaseClient(authToken);
-    console.log('📞 Calling supabase.auth.getUser()...')
     const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
-
-    console.log('👤 Auth result:', {
-        hasUser: !!user,
-        userId: user?.id,
-        userEmail: user?.email,
-        errorMessage: userError?.message,
-        errorCode: userError?.code
-    })
 
     if (userError || !user) {
         console.error('User not authenticated:', userError);
@@ -59,11 +40,9 @@ function isServiceRoleKey(authToken: string): boolean {
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     
     if (serviceRoleKey && token === serviceRoleKey) {
-        console.log('✅ Exact service role key match found');
         return true;
     }
     
-    console.log('🔑 User JWT token detected (not service role)');
     return false;
 }
 

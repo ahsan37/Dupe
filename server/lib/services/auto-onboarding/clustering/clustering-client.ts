@@ -85,25 +85,18 @@ export class ClusteringClient {
       },
     });
 
-    // Add request/response interceptors for logging
     this.client.interceptors.request.use(
-      (config) => {
-        console.log(`[ClusteringClient] ${config.method?.toUpperCase()} ${config.url}`);
-        return config;
-      },
+      (config) => config,
       (error) => {
-        console.error('[ClusteringClient] Request error:', error);
+        console.error('[clustering-client.ts] Request error:', error);
         return Promise.reject(error);
       }
     );
 
     this.client.interceptors.response.use(
-      (response) => {
-        console.log(`[ClusteringClient] Response ${response.status} from ${response.config.url}`);
-        return response;
-      },
+      (response) => response,
       (error) => {
-        console.error('[ClusteringClient] Response error:', error.response?.status, error.message);
+        console.error('[clustering-client.ts] Response error:', error.response?.status, error.message);
         return Promise.reject(error);
       }
     );
@@ -117,8 +110,6 @@ export class ClusteringClient {
     config: HDBSCANConfig
   ): Promise<{ points: ClusteredPoint[], summary: PythonClusteringResponse['cluster_summary'] }> {
     try {
-      console.log(`[ClusteringClient] Clustering ${embeddings.length} points...`);
-
       const embeddingsById = new Map(embeddings.map(p => [p.id, p]));
 
       // Transform embeddings to request format
@@ -141,15 +132,13 @@ export class ClusteringClient {
         reducedCoordinates: point.coordinates
       }));
 
-      console.log(`[ClusteringClient] Clustering complete: ${response.data.cluster_summary.n_clusters} clusters, ${response.data.cluster_summary.n_noise_points} noise points`);
-
       return {
         points: clusteredPoints,
         summary: response.data.cluster_summary
       };
 
     } catch (error) {
-      console.error('[ClusteringClient] Clustering failed:', error);
+      console.error('[clustering-client.ts] Clustering failed:', error);
       throw new Error(`Clustering service failed: ${error}`);
     }
   }
@@ -162,7 +151,7 @@ export class ClusteringClient {
       const response = await this.client.get('/health');
       return response.status === 200 && response.data.status === 'healthy';
     } catch (error) {
-      console.error('[ClusteringClient] Health check failed:', error);
+      console.error('[clustering-client.ts] Health check failed:', error);
       return false;
     }
   }
@@ -175,7 +164,7 @@ export class ClusteringClient {
       const response = await this.client.get<ClusteringServiceStatus>('/hdbscan/status');
       return response.data;
     } catch (error) {
-      console.error('[ClusteringClient] Status check failed:', error);
+      console.error('[clustering-client.ts] Status check failed:', error);
       throw new Error(`Status check failed: ${error}`);
     }
   }
@@ -195,7 +184,7 @@ export class ClusteringClient {
       }
 
       const delay = Math.pow(2, attempt) * 1000; // Exponential backoff
-      console.log(`[ClusteringClient] Retry ${attempt}/${this.config.maxRetries} after ${delay}ms`);
+      console.log(`[clustering-client.ts] Retry ${attempt}/${this.config.maxRetries} after ${delay}ms`);
       
       await new Promise(resolve => setTimeout(resolve, delay));
       return this.retryRequest(requestFn, attempt + 1);

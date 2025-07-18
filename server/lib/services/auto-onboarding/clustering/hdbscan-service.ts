@@ -26,10 +26,9 @@ export class HDBSCANService {
     embeddings: EmbeddingPoint[], 
     config: Partial<HDBSCANConfig> = {}
   ): Promise<HDBSCANResult> {
-    console.log(`🔍 Starting HDBSCAN clustering for ${embeddings.length} points...`);
+    console.log(`[hdbscan-service.ts] Starting HDBSCAN clustering for ${embeddings.length} points...`);
     
     try {
-      // Validate inputs
       if (!embeddings || embeddings.length === 0) {
         throw new Error('No embeddings provided for clustering');
       }
@@ -37,15 +36,12 @@ export class HDBSCANService {
       // Set default configuration optimized for email clustering
       const clusteringConfig: HDBSCANConfig = {
         minClusterSize: config.minClusterSize || 5,
-        minSamples: config.minSamples || 3,
-        clusterSelectionEpsilon: config.clusterSelectionEpsilon || 0.0,
+        min_samples: config.min_samples || 3,
+        cluster_selection_epsilon: config.cluster_selection_epsilon || 0.0,
         metric: config.metric || 'euclidean',
         clusterSelectionMethod: config.clusterSelectionMethod || 'eom'
       };
       
-      console.log('HDBSCAN configuration:', clusteringConfig);
-      
-      // Check if clustering service is available
       const isHealthy = await clusteringClient.healthCheck();
       if (!isHealthy) {
         throw new Error('HDBSCAN clustering service is not available');
@@ -61,18 +57,16 @@ export class HDBSCANService {
         processedAt: new Date().toISOString(),
         totalPoints: summary.n_total_points,
         clusteredPoints: summary.n_total_points - summary.n_noise_points,
-        noisePoints: summary.n_noise_points
+        noisePoints: summary.n_noise_points,
+        clusterCount: summary.n_clusters
       };
       
-      console.log(`✅ HDBSCAN clustering complete:`);
-      console.log(`   • ${summary.n_clusters} clusters found`);
-      console.log(`   • ${summary.n_noise_points} noise points`);
-      console.log(`   • ${summary.noise_ratio.toFixed(2)}% noise ratio`);
+      console.log(`[hdbscan-service.ts] Clustering complete: ${summary.n_clusters} clusters, ${summary.n_noise_points} noise points`);
       
       return result;
       
     } catch (error) {
-      console.error('❌ HDBSCAN clustering failed:', error);
+      console.error('[hdbscan-service.ts] HDBSCAN clustering failed:', error);
       throw new Error(`HDBSCAN clustering failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
@@ -84,32 +78,16 @@ export class HDBSCANService {
     dataType: 'emails' | 'documents' | 'general' = 'emails',
     dataSize: number = 100
   ): HDBSCANConfig {
-    const configs = {
-      emails: {
-        minClusterSize: Math.max(3, Math.floor(dataSize * 0.05)), // 5% of data or min 3
-        minSamples: Math.max(2, Math.floor(dataSize * 0.02)), // 2% of data or min 2
-        clusterSelectionEpsilon: 0.0,
-        metric: 'euclidean' as const, // UMAP output is optimized for Euclidean distance
-        clusterSelectionMethod: 'eom' as const
-      },
-      documents: {
-        minClusterSize: Math.max(5, Math.floor(dataSize * 0.1)), // 10% of data or min 5
-        minSamples: Math.max(3, Math.floor(dataSize * 0.05)), // 5% of data or min 3
-        clusterSelectionEpsilon: 0.1,
-        metric: 'euclidean' as const, // UMAP output is optimized for Euclidean distance
-        clusterSelectionMethod: 'eom' as const
-      },
-      general: {
-        minClusterSize: Math.max(3, Math.floor(dataSize * 0.05)), // 5% of data or min 3
-        minSamples: Math.max(2, Math.floor(dataSize * 0.02)),   // 2% of data or min 2
-        clusterSelectionEpsilon: 0.0,
-        metric: 'euclidean' as const, // Correct metric for UMAP output
-        clusterSelectionMethod: 'eom' as const
-      }
+    // Use truly minimal constraints - let HDBSCAN find natural clusters
+    const config = {
+      minClusterSize: 2, // Absolute minimum (1-point clusters are noise by definition)
+              min_samples: 1,     // Minimum sensitivity to allow small dense regions
+        cluster_selection_epsilon: 0.0,  // No additional merging constraints
+      metric: 'euclidean' as const,   // UMAP output is optimized for Euclidean distance
+      clusterSelectionMethod: 'eom' as const  // Excess of Mass - standard method
     };
     
-    const config = configs[dataType];
-    console.log(`📊 Optimal HDBSCAN config for ${dataType} (${dataSize} points):`, config);
+    console.log(`[hdbscan-service.ts] Using minimal constraints for ${dataType} (${dataSize} points) - let HDBSCAN find natural clusters`);
     
     return config;
   }

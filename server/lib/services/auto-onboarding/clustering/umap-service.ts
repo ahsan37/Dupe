@@ -36,18 +36,13 @@ export class UMAPService {
    * Reduce dimensionality of embeddings using UMAP
    */
   async reduceEmbeddings(embeddings: EmbeddingPoint[], config: UMAPConfig): Promise<UMAPResult> {
-    console.log(`Starting UMAP dimensionality reduction...`);
-    console.log(`   Input: ${embeddings.length} vectors of ${embeddings[0]?.vector.length || 'unknown'} dimensions`);
-    console.log(`   Target: ${config.nComponents} dimensions`);
-    console.log(`   Config:`, config);
+    console.log(`[umap-service.ts] Starting UMAP dimensionality reduction...`);
 
     if (embeddings.length === 0) {
       throw new Error('Cannot reduce embeddings: empty input array');
     }
 
     if (embeddings.length < config.nNeighbors) {
-      console.warn(`  Input size (${embeddings.length}) is smaller than nNeighbors (${config.nNeighbors})`);
-      console.warn(`   Adjusting nNeighbors to ${Math.max(1, embeddings.length - 1)}`);
       config = { ...config, nNeighbors: Math.max(1, embeddings.length - 1) };
     }
 
@@ -57,8 +52,6 @@ export class UMAPService {
       // Convert EmbeddingPoints to matrix format for UMAP
       const vectors = embeddings.map(point => point.vector);
       const originalDimensions = vectors[0].length;
-      
-      console.log(`   Processing ${vectors.length}x${originalDimensions} matrix...`);
 
       // Create and configure UMAP (using only supported parameters)
       const umap = new UMAP({
@@ -68,12 +61,10 @@ export class UMAPService {
       });
 
       // Fit and transform the data
-      console.log(`   Fitting UMAP model...`);
       const reducedVectors = await umap.fitAsync(vectors);
       
       const duration = Date.now() - startTime;
-      console.log(`✅ UMAP reduction completed in ${duration}ms`);
-      console.log(`   Output: ${reducedVectors.length}x${reducedVectors[0].length} matrix`);
+      console.log(`[umap-service.ts] UMAP reduction completed in ${duration}ms`);
       
       if (reducedVectors.length !== embeddings.length) {
         throw new Error(`UMAP output size mismatch: expected ${embeddings.length}, got ${reducedVectors.length}`);
@@ -92,7 +83,7 @@ export class UMAPService {
       };
 
     } catch (error) {
-      console.error('❌ UMAP reduction failed:', error);
+      console.error('[umap-service.ts] UMAP reduction failed:', error);
       throw new Error(`UMAP reduction failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
@@ -102,7 +93,7 @@ export class UMAPService {
    * Preserves more semantic structure than 2D for better clustering
    */
   getOptimalClusteringConfig(dataSize: number, dataType: string): UMAPConfig {
-    console.log(`🎯 Calculating optimal UMAP clustering config for ${dataSize} ${dataType} points...`);
+    console.log(`[umap-service.ts] Calculating optimal UMAP clustering config for ${dataSize} ${dataType} points...`);
 
     // Base configuration optimized for clustering
     const baseConfig: UMAPConfig = {
@@ -164,8 +155,7 @@ export class UMAPService {
       nNeighbors: Math.min(config.nNeighbors, Math.max(2, dataSize - 1))
     };
 
-    console.log(`   Clustering config:`, config);
-    console.log(`   Reasoning: ${dataSize} ${dataType} points → ${config.nComponents}D for clustering`);
+    console.log(`[umap-service.ts] Using ${config.nComponents}D clustering config for ${dataSize} ${dataType} points`);
 
     return config;
   }
@@ -175,7 +165,7 @@ export class UMAPService {
    * Optimized for readability and visual separation
    */
   getOptimalVisualizationConfig(dataSize: number, dataType: string): UMAPConfig {
-    console.log(`🎯 Calculating optimal UMAP visualization config for ${dataSize} ${dataType} points...`);
+    console.log(`[umap-service.ts] Calculating optimal UMAP visualization config for ${dataSize} ${dataType} points...`);
 
     // Base configuration optimized for visualization
     const baseConfig: UMAPConfig = {
@@ -230,8 +220,7 @@ export class UMAPService {
       nNeighbors: Math.min(config.nNeighbors, Math.max(2, dataSize - 1))
     };
 
-    console.log(`   Visualization config:`, config);
-    console.log(`   Reasoning: ${dataSize} ${dataType} points → 2D for visualization`);
+    console.log(`[umap-service.ts] Using 2D visualization config for ${dataSize} ${dataType} points`);
 
     return config;
   }

@@ -28,8 +28,8 @@ export interface UMAPResult {
 
 export interface HDBSCANConfig {
   minClusterSize: number;
-  minSamples: number;
-  clusterSelectionEpsilon: number;
+  min_samples: number;
+  cluster_selection_epsilon: number;
   metric: 'euclidean' | 'cosine' | 'manhattan';
   clusterSelectionMethod: 'eom' | 'leaf';
 }
@@ -67,6 +67,7 @@ export interface HDBSCANResult {
   totalPoints: number;
   clusteredPoints: number; // Points with clusterId >= 0
   noisePoints: number; // Points with clusterId = -1
+  clusterCount: number; // Number of actual clusters found (excluding noise)
   silhouetteScore?: number;
   processedAt: string;
 }

@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    console.log(`[Clustering API] Running clustering for user ${user.id}, source: ${body.source}, dupeId: ${body.dupeId}`);
+    console.log(`[clustering-api.ts] Running clustering for user ${user.id}, source: ${body.source}, dupeId: ${body.dupeId}`);
 
     // Verify user owns the dupe
     try {
@@ -88,25 +88,25 @@ export async function POST(req: NextRequest) {
       user.id,
       // Progress callback (could be used for WebSocket updates in the future)
       (status) => {
-        console.log(`[Clustering API] Status: ${status.stage} - ${status.progress}% - ${status.description}`);
+        console.log(`[clustering-api.ts] Status: ${status.stage} - ${status.progress}% - ${status.description}`);
       }
     );
 
     if (!result.success) {
-      console.error(`[Clustering API] Clustering failed:`, result.error);
+      console.error(`[clustering-api.ts] Clustering failed:`, result.error);
       return NextResponse.json(
         result,
         { status: 500, headers: corsHeaders }
       );
     }
 
-    console.log(`[Clustering API] Clustering completed successfully`);
-    console.log(`[Clustering API] Results: ${result.results?.totalClusters} clusters, ${result.results?.noisePoints} noise points`);
+    console.log(`[clustering-api.ts] Pipeline complete in ${result.results?.processingTime}ms`);
+    console.log(`[clustering-api.ts] Results: ${result.results?.totalClusters} clusters, ${result.results?.noisePoints} noise points, ${(result.results?.totalItems || 0) - (result.results?.noisePoints || 0)} clustered items`);
 
     return NextResponse.json(result, { status: 200, headers: corsHeaders });
 
   } catch (error: unknown) {
-    console.error('[Clustering API] Request failed:', error);
+    console.error('[clustering-api.ts] Request failed:', error);
     return handleApiError(error, 'clustering-run');
   }
 }
@@ -154,7 +154,7 @@ export async function GET(req: NextRequest) {
     );
 
   } catch (error: unknown) {
-    console.error('[Clustering API] Status check failed:', error);
+    console.error('[clustering-api.ts] Status check failed:', error);
     return NextResponse.json(
       { 
         success: false, 

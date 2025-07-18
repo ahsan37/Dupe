@@ -37,7 +37,7 @@ export class ClusteringDataLoader {
 
   async loadGmailData(userId: string): Promise<LoadDataResult> {
     try {
-      console.log(`[ClusteringDataLoader] Loading Gmail data for user ${userId}...`);
+      console.log(`[clustering-data-loader.ts] Loading Gmail data for user ${userId}...`);
             const hasConnection = await this.gmailService.hasGmailConnected(userId);
       if (!hasConnection) {
         return {
@@ -63,7 +63,7 @@ export class ClusteringDataLoader {
         };
       }
 
-      console.log(`[ClusteringDataLoader] Fetching Gmail threads...`);
+      console.log(`[clustering-data-loader.ts] Fetching Gmail threads...`);
       const threads = await this.gmailService.getThreadsFromLastMonth(tokens.accessToken, tokens.refreshToken);
       
       if (threads.length === 0) {
@@ -79,7 +79,7 @@ export class ClusteringDataLoader {
         };
       }
 
-      console.log(`[ClusteringDataLoader] Processing ${threads.length} Gmail threads...`);
+      console.log(`[clustering-data-loader.ts] Processing ${threads.length} Gmail threads...`);
       
       const clusteringData: ClusteringDataItem[] = threads.map(thread => {
         const combinedText = thread.emails
@@ -102,7 +102,7 @@ export class ClusteringDataLoader {
         };
       });
 
-      console.log(`[ClusteringDataLoader] Successfully loaded ${clusteringData.length} Gmail threads`);
+      console.log(`[clustering-data-loader.ts] Successfully loaded ${clusteringData.length} Gmail threads`);
       
       return {
         success: true,
@@ -130,8 +130,8 @@ export class ClusteringDataLoader {
 
   async loadTestData(): Promise<LoadDataResult> {
     try {
-      console.log(`[ClusteringDataLoader] Loading Shackleton test data...`);
-      const testDataPath = path.join(__dirname, '..', 'utils', 'shackleton-s-month-threads.json');
+      console.log(`[clustering-data-loader.ts] Loading Shackleton test data...`);
+              const testDataPath = path.join(process.cwd(), 'lib', 'utils', 'shackleton-s-month-threads.json');
       
       if (!fs.existsSync(testDataPath)) {
         return {
@@ -157,7 +157,7 @@ export class ClusteringDataLoader {
         lastEmailDate: string;
       }>;
 
-      console.log(`[ClusteringDataLoader] Found ${testThreads.length} test threads`);
+      console.log(`[clustering-data-loader.ts] Found ${testThreads.length} test threads`);
 
       const clusteringData: ClusteringDataItem[] = testThreads.map(thread => {
         const combinedText = thread.emails
@@ -177,7 +177,7 @@ export class ClusteringDataLoader {
         };
       });
 
-      console.log(`[ClusteringDataLoader] Successfully loaded ${clusteringData.length} test threads`);
+      console.log(`[clustering-data-loader.ts] Successfully loaded ${clusteringData.length} test threads`);
       
       return {
         success: true,

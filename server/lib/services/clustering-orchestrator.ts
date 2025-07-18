@@ -1,10 +1,10 @@
-import { ClusteringDataLoader, type ClusteringDataItem } from './clustering-data-loader';
+import { ClusteringDataLoader } from './clustering-data-loader';
 import { EmbeddingService } from './auto-onboarding/embedding/embedding-service';
 import { UMAPService } from './auto-onboarding/clustering/umap-service';
 import { hdbscanService } from './auto-onboarding/clustering/hdbscan-service';
 import { AnalysisService } from './auto-onboarding/analysis/analysis-service';
 import type { ClusteringRequest, ClusteringResponse, ClusteringCluster, ClusteringItem, ClusteringStatus } from '@/lib/types/clustering-api';
-import type { ClusteredPoint, EmbeddingPoint, HDBSCANResult } from '@/lib/types/clustering';
+import type { ClusteredPoint, EmbeddingPoint, HDBSCANConfig, UMAPConfig } from '@/lib/types/clustering';
 import type { NamedAndSummarizedCluster } from '@/lib/types/auto-onboarding';
 
 export class ClusteringOrchestrator {
@@ -20,9 +20,7 @@ export class ClusteringOrchestrator {
     this.analysisService = new AnalysisService();
   }
 
-  /**
-   * Run the complete clustering pipeline
-   */
+
   async runClusteringPipeline(
     request: ClusteringRequest,
     userId: string,
@@ -40,7 +38,7 @@ export class ClusteringOrchestrator {
         currentTime: new Date().toISOString()
       });
 
-      console.log(`[ClusteringOrchestrator] Starting clustering pipeline for ${request.source} data...`);
+      console.log(`[clustering-orchestrator.ts] Starting clustering pipeline for ${request.source} data...`);
       
       const dataResult = await this.dataLoader.loadData(request.source, userId);
       if (!dataResult.success) {
@@ -50,7 +48,7 @@ export class ClusteringOrchestrator {
         };
       }
 
-      console.log(`[ClusteringOrchestrator] Loaded ${dataResult.data.length} items from ${request.source}`);
+      console.log(`[clustering-orchestrator.ts] Loaded ${dataResult.data.length} items from ${request.source}`);
 
       // Stage 2: Generate Embeddings
       statusCallback?.({
@@ -64,7 +62,7 @@ export class ClusteringOrchestrator {
       const contentToEmbed = this.dataLoader.convertToExtractedContent(dataResult.data, request.dupeId);
       const embeddings = await this.embeddingService.generateEmbeddings(contentToEmbed);
       
-      console.log(`[ClusteringOrchestrator] Generated ${embeddings.length} embeddings`);
+      console.log(`[clustering-orchestrator.ts] Generated ${embeddings.length} embeddings`);
 
       // Stage 3: Reduce Dimensionality
       statusCallback?.({
@@ -83,7 +81,7 @@ export class ClusteringOrchestrator {
         vector: umapResult.reducedEmbeddings[index]
       }));
 
-      console.log(`[ClusteringOrchestrator] Reduced embeddings to ${umapResult.reducedDimensions} dimensions`);
+      console.log(`[clustering-orchestrator.ts] Reduced embeddings to ${umapResult.reducedDimensions} dimensions`);
 
       // Stage 4: Clustering
       statusCallback?.({
@@ -111,13 +109,14 @@ export class ClusteringOrchestrator {
 
       const clusteringResult = await hdbscanService.cluster(reducedEmbeddings, hdbscanConfig);
       
-      console.log(`[ClusteringOrchestrator] Clustering complete: ${clusteringResult.totalPoints - clusteringResult.noisePoints} clusters, ${clusteringResult.noisePoints} noise points`);
+      console.log(`[clustering-orchestrator.ts] Clustering complete: ${clusteringResult.clusterCount} clusters, ${clusteringResult.noisePoints} noise points`);
 
       // Stage 5: AI Analysis
       const enableAINaming = request.config?.analysis?.enableAINaming ?? true;
       const enableNoiseReclassification = request.config?.analysis?.enableNoisreclassification ?? true;
-      const maxClustersToName = request.config?.analysis?.maxClustersToName ?? 10;
+      const maxClustersToName = request.config?.analysis?.maxClustersToName;
 
+      let namedClusters: NamedAndSummarizedCluster[] = [];
       if (enableAINaming) {
         statusCallback?.({
           stage: 'analyzing',
@@ -127,7 +126,7 @@ export class ClusteringOrchestrator {
           currentTime: new Date().toISOString()
         });
 
-        await this.performAIAnalysis(clusteringResult.points, enableNoiseReclassification, maxClustersToName);
+        namedClusters = await this.performAIAnalysis(clusteringResult.points, enableNoiseReclassification, maxClustersToName);
       }
 
       // Stage 6: Format Results
@@ -143,6 +142,7 @@ export class ClusteringOrchestrator {
         clusteringResult.points, 
         dataResult.data, 
         clusteringResult,
+        namedClusters,
         {
           hdbscan: hdbscanConfig,
           umap: umapResult.config,
@@ -156,7 +156,7 @@ export class ClusteringOrchestrator {
 
       const processingTime = Date.now() - startTime;
       
-      console.log(`[ClusteringOrchestrator] Pipeline complete in ${processingTime}ms`);
+      console.log(`[clustering-orchestrator.ts] Pipeline complete in ${processingTime}ms`);
 
       return {
         success: true,
@@ -172,7 +172,7 @@ export class ClusteringOrchestrator {
       };
 
     } catch (error) {
-      console.error('[ClusteringOrchestrator] Pipeline failed:', error);
+      console.error('[clustering-orchestrator.ts] Pipeline failed:', error);
       
       statusCallback?.({
         stage: 'error',
@@ -196,8 +196,8 @@ export class ClusteringOrchestrator {
   private async performAIAnalysis(
     clusteredPoints: ClusteredPoint[], 
     enableNoiseReclassification: boolean, 
-    maxClustersToName: number
-  ): Promise<void> {
+    maxClustersToName: number | undefined
+  ): Promise<NamedAndSummarizedCluster[]> {
     const clusters = new Map<number, ClusteredPoint[]>();
     for (const point of clusteredPoints) {
       if (!clusters.has(point.clusterId)) {
@@ -206,17 +206,21 @@ export class ClusteringOrchestrator {
       clusters.get(point.clusterId)!.push(point);
     }
 
-    const sortedClusters = [...clusters.entries()]
+    let sortedClusters = [...clusters.entries()]
       .filter(([clusterId]) => clusterId !== -1)
-      .sort((a, b) => b[1].length - a[1].length)
-      .slice(0, maxClustersToName);
+      .sort((a, b) => b[1].length - a[1].length);
+
+    // Apply limit only if maxClustersToName is defined
+    if (maxClustersToName !== undefined) {
+      sortedClusters = sortedClusters.slice(0, maxClustersToName);
+    }
 
     const namedClusters: NamedAndSummarizedCluster[] = [];
 
+    console.log(`[clustering-orchestrator.ts] Analyzing ${sortedClusters.length} clusters with AI${maxClustersToName !== undefined ? ` (limited to ${maxClustersToName})` : ' (no limit)'}...`);
+
     for (const [clusterId, items] of sortedClusters) {
       try {
-        console.log(`[ClusteringOrchestrator] Analyzing cluster ${clusterId} (${items.length} items)...`);
-        
         const name = await this.analysisService.nameCluster(items);
         const summary = await this.analysisService.summarizeCluster(items);
         
@@ -226,28 +230,30 @@ export class ClusteringOrchestrator {
           summary,
           itemIds: items.map(p => p.point.id)
         });
-
-        console.log(`[ClusteringOrchestrator] Named cluster ${clusterId}: "${name}"`);
       } catch (error) {
-        console.error(`[ClusteringOrchestrator] Failed to analyze cluster ${clusterId}:`, error);
+        console.error(`[clustering-orchestrator.ts] Failed to analyze cluster ${clusterId}:`, error);
       }
     }
 
     if (enableNoiseReclassification && namedClusters.length > 0) {
       const noisePoints = clusters.get(-1) || [];
-      console.log(`[ClusteringOrchestrator] Reclassifying ${noisePoints.length} noise points...`);
+      console.log(`[clustering-orchestrator.ts] Reclassifying ${noisePoints.length} noise points...`);
       
+      let reclassified = 0;
       for (const noisePoint of noisePoints) {
         try {
           const result = await this.analysisService.reclassifyNoisePoint(noisePoint.point, namedClusters);
           if (result.shouldReclassify && result.targetClusterId !== undefined) {
-            console.log(`[ClusteringOrchestrator] Reclassified noise point ${noisePoint.point.id} to cluster ${result.targetClusterId}`);
+            reclassified++;
           }
         } catch (error) {
-          console.error(`[ClusteringOrchestrator] Failed to reclassify noise point ${noisePoint.point.id}:`, error);
+          console.error(`[clustering-orchestrator.ts] Failed to reclassify noise point ${noisePoint.point.id}:`, error);
         }
       }
+      console.log(`[clustering-orchestrator.ts] Reclassified ${reclassified} of ${noisePoints.length} noise points`);
     }
+
+    return namedClusters;
   }
 
   /**
@@ -255,10 +261,11 @@ export class ClusteringOrchestrator {
    */
   private formatClusteringResults(
     clusteredPoints: ClusteredPoint[],
-    originalData: any[],
-    clusteringResult: any,
-    configUsed: any
-  ): Omit<ClusteringResponse['results'], 'processingTime'> {
+    originalData: { id: string; title: string; content: string; source: string }[],
+    clusteringResult: { totalPoints: number },
+    namedClusters: NamedAndSummarizedCluster[],
+    configUsed: { hdbscan: HDBSCANConfig; umap: UMAPConfig; analysis: { enableAINaming: boolean; enableNoisreclassification: boolean; maxClustersToName: number | undefined } }
+  ) {
     // Group points by cluster
     const clusters = new Map<number, ClusteredPoint[]>();
     for (const point of clusteredPoints) {
@@ -271,6 +278,8 @@ export class ClusteringOrchestrator {
     // Create a lookup for original data
     const dataLookup = new Map(originalData.map(item => [item.id, item]));
 
+    const namedClustersLookup = new Map(namedClusters.map(cluster => [cluster.id, cluster]));
+
     // Convert to API format
     const formattedClusters: ClusteringCluster[] = [];
     
@@ -280,18 +289,21 @@ export class ClusteringOrchestrator {
         return {
           id: item.point.id,
           title: originalItem?.title || item.point.metadata.source,
-          preview: originalItem?.content.substring(0, 200) || item.point.metadata.content,
-          source: originalItem?.source || 'unknown',
+          preview: originalItem?.content || item.point.metadata.content, 
+          source: (originalItem?.source as 'gmail' | 'test-data') || 'gmail',
           confidence: item.confidence,
           coordinates: item.reducedCoordinates
         };
       });
 
       const averageConfidence = items.reduce((sum, item) => sum + (item.confidence || 0), 0) / items.length;
+      const namedCluster = namedClustersLookup.get(clusterId);
 
       formattedClusters.push({
         id: clusterId,
         size: items.length,
+        name: namedCluster?.name,
+        summary: namedCluster?.summary,
         items: clusterItems,
         averageConfidence
       });

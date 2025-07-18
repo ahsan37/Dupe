@@ -46,8 +46,6 @@ export async function GET(req: NextRequest) {
             );
         }
 
-        console.log(`Fetching knowledge bases for user: ${user.id}`);
-
         // Use RPC function to get all accessible knowledge bases in a single query
         const { data: knowledgeBases, error } = await supabaseClient
             .rpc('get_user_accessible_knowledge_bases', { 
@@ -70,15 +68,11 @@ export async function GET(req: NextRequest) {
             };
         });
 
-        // Debug: Log the final transformed data
-        console.log('Final transformed KB sample:', transformedKBs[0]);
-        console.log('Fields present:', Object.keys(transformedKBs[0] || {}));
-
         // Calculate stats for response
         const ownCount = transformedKBs.filter(kb => kb.is_own).length;
         const connectedCount = transformedKBs.filter(kb => kb.is_connected).length;
 
-        console.log(`Returning ${ownCount} own KBs and ${connectedCount} connected/shared KBs`);
+
 
         return NextResponse.json({ 
             knowledge_bases: transformedKBs,

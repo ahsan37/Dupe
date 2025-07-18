@@ -9,7 +9,7 @@ export interface ClusteringRequest {
     analysis?: {
       enableAINaming?: boolean;
       enableNoisreclassification?: boolean;
-      maxClustersToName?: number;
+      maxClustersToName?: number | undefined;
     };
   };
 }
@@ -49,7 +49,7 @@ export interface ClusteringResponse {
        analysis: {
          enableAINaming: boolean;
          enableNoisreclassification: boolean;
-         maxClustersToName: number;
+         maxClustersToName: number | undefined;
        };
      };
   };

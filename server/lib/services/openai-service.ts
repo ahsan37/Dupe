@@ -213,9 +213,6 @@ Please provide a comprehensive answer based on the context provided above.`;
     userPrompt: string,
     model: string = 'gpt-4o'
   ): Promise<T> {
-    console.log(`🧠 Generating structured response with model: ${model}`);
-    const startTime = Date.now();
-
     try {
       const response = await this.client.chat.completions.create({
         model,
@@ -227,11 +224,7 @@ Please provide a comprehensive answer based on the context provided above.`;
         temperature: 0.2, // Low temperature for reproducibility
       });
 
-      const generationTime = Date.now() - startTime;
       const content = response.choices[0].message.content;
-      const tokensUsed = response.usage?.total_tokens || 0;
-
-      console.log(`✅ Structured response generated in ${generationTime}ms, using ${tokensUsed} tokens.`);
 
       if (!content) {
         throw new Error('LLM returned empty content.');
@@ -240,7 +233,7 @@ Please provide a comprehensive answer based on the context provided above.`;
       return JSON.parse(content) as T;
 
     } catch (error) {
-      console.error('❌ Failed to generate structured response:', error);
+      console.error('[openai-service.ts] Failed to generate structured response:', error);
       throw new Error(`Failed to get structured response from LLM: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
