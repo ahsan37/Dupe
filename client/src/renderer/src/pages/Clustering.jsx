@@ -13,8 +13,9 @@ export default function Clustering() {
   const [config, setConfig] = useState({
     source: 'test-data',
     hdbscan: {
-      minClusterSize: 3,
-      minSamples: 2,
+      minClusterSize: 2, // Minimum possible (1-point clusters are noise by definition)
+      min_samples: undefined, // Let HDBSCAN use its default (typically minClusterSize)
+      cluster_selection_epsilon: 0.0, // No additional merging constraints
       metric: 'euclidean'
     },
     umap: {
@@ -26,12 +27,49 @@ export default function Clustering() {
     analysis: {
       enableAINaming: true,
       enableNoisreclassification: true,
-      maxClustersToName: 10
+      maxClustersToName: undefined // Remove limit entirely
     }
   })
   const [showConfig, setShowConfig] = useState(false)
   const [error, setError] = useState(null)
   const svgRef = useRef(null)
+  const [activeView, setActiveView] = useState('clusters') // 'visualization' or 'clusters'
+  const [expandedClusters, setExpandedClusters] = useState(new Set())
+  const [expandedItems, setExpandedItems] = useState(new Set())
+
+  // Toggle cluster expansion
+  const toggleCluster = (clusterId) => {
+    const newExpanded = new Set(expandedClusters)
+    if (newExpanded.has(clusterId)) {
+      newExpanded.delete(clusterId)
+    } else {
+      newExpanded.add(clusterId)
+    }
+    setExpandedClusters(newExpanded)
+  }
+
+  // Expand all clusters
+  const expandAllClusters = () => {
+    if (results?.clusters) {
+      setExpandedClusters(new Set(results.clusters.map((c) => c.id)))
+    }
+  }
+
+  // Collapse all clusters
+  const collapseAllClusters = () => {
+    setExpandedClusters(new Set())
+  }
+
+  // Toggle item content expansion
+  const toggleItemContent = (itemId) => {
+    const newExpanded = new Set(expandedItems)
+    if (newExpanded.has(itemId)) {
+      newExpanded.delete(itemId)
+    } else {
+      newExpanded.add(itemId)
+    }
+    setExpandedItems(newExpanded)
+  }
 
   // Run clustering analysis
   const runClustering = async () => {
@@ -231,6 +269,27 @@ export default function Clustering() {
                 </>
               )}
             </button>
+
+            <button
+              onClick={() => {
+                runClustering()
+                if (results) {
+                  console.log('Quantitative Results:', {
+                    totalClusters: results.stats.totalClusters,
+                    avgClusterSize:
+                      results.clusters.reduce((sum, c) => sum + c.size, 0) /
+                      results.stats.totalClusters,
+                    noiseRatio: (results.stats.noisePoints / results.stats.totalItems) * 100,
+                    accuracy: results.stats.accuracy,
+                    processingTime: results.stats.processingTime / 1000
+                  })
+                }
+              }}
+              disabled={isLoading}
+              className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+            >
+              <span>Test & Log</span>
+            </button>
           </div>
         </div>
       </div>
@@ -262,12 +321,50 @@ export default function Clustering() {
               <input
                 type="number"
                 min="2"
-                max="20"
                 value={config.hdbscan.minClusterSize}
                 onChange={(e) =>
                   setConfig({
                     ...config,
                     hdbscan: { ...config.hdbscan, minClusterSize: parseInt(e.target.value) }
+                  })
+                }
+                className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-2">
+                Min Samples  // Controls noise sensitivity - higher = more conservative clustering
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="20"
+                value={config.hdbscan.min_samples ?? 1}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    hdbscan: { ...config.hdbscan, min_samples: parseInt(e.target.value) }
+                  })
+                }
+                className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-stone-700 mb-2">
+                Cluster Epsilon  // Higher = less merging, more small clusters
+              </label>
+              <input
+                type="number"
+                min="0.0"
+                max="1.0"
+                step="0.05"
+                value={config.hdbscan.cluster_selection_epsilon ?? 0.0}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    hdbscan: { ...config.hdbscan, cluster_selection_epsilon: parseFloat(e.target.value) }
                   })
                 }
                 className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -361,96 +458,320 @@ export default function Clustering() {
 
       {/* Results */}
       {results && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Visualization */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-lg shadow-sm p-6 border border-stone-200">
-              <h3 className="text-lg font-semibold text-stone-800 mb-4">Cluster Visualization</h3>
-              <div className="overflow-x-auto">
-                <svg ref={svgRef} className="w-full"></svg>
+        <div className="space-y-6">
+          {/* Analysis Summary */}
+          <div className="bg-white rounded-lg shadow-sm p-6 border border-stone-200">
+            <h3 className="text-lg font-semibold text-stone-800 mb-4">Analysis Summary</h3>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-blue-600">{results.stats.totalItems}</div>
+                <div className="text-sm text-stone-500">Total Items</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-green-600">
+                  {results.stats.totalClusters}
+                </div>
+                <div className="text-sm text-stone-500">Clusters</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-orange-600">
+                  {results.stats.noisePoints}
+                </div>
+                <div className="text-sm text-stone-500">Noise Points</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-purple-600">
+                  {results.stats.accuracy?.toFixed(1)}%
+                </div>
+                <div className="text-sm text-stone-500">Accuracy</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-gray-600">
+                  {(results.stats.processingTime / 1000)?.toFixed(1)}s
+                </div>
+                <div className="text-sm text-stone-500">Processing Time</div>
               </div>
             </div>
           </div>
 
-          {/* Cluster Summary */}
-          <div className="space-y-4">
-            {/* Stats */}
-            <div className="bg-white rounded-lg shadow-sm p-6 border border-stone-200">
-              <h3 className="text-lg font-semibold text-stone-800 mb-4">Analysis Summary</h3>
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-stone-600">Total Items:</span>
-                  <span className="font-semibold">{results.stats.totalItems}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-stone-600">Clusters:</span>
-                  <span className="font-semibold">{results.stats.totalClusters}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-stone-600">Noise Points:</span>
-                  <span className="font-semibold">{results.stats.noisePoints}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-stone-600">Accuracy:</span>
-                  <span className="font-semibold">{results.stats.accuracy?.toFixed(1)}%</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-stone-600">Processing Time:</span>
-                  <span className="font-semibold">{results.stats.processingTime?.toFixed(1)}s</span>
-                </div>
-              </div>
+          {/* View Toggle */}
+          <div className="bg-white rounded-lg shadow-sm border border-stone-200">
+            <div className="border-b border-stone-200">
+              <nav className="flex space-x-8 px-6">
+                <button
+                  onClick={() => setActiveView('clusters')}
+                  className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                    activeView === 'clusters'
+                      ? 'border-blue-500 text-blue-600'
+                      : 'border-transparent text-stone-500 hover:text-stone-700 hover:border-stone-300'
+                  }`}
+                >
+                  Cluster Details
+                </button>
+                <button
+                  onClick={() => setActiveView('visualization')}
+                  className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                    activeView === 'visualization'
+                      ? 'border-blue-500 text-blue-600'
+                      : 'border-transparent text-stone-500 hover:text-stone-700 hover:border-stone-300'
+                  }`}
+                >
+                  Visualization
+                </button>
+              </nav>
             </div>
 
-            {/* Cluster List */}
-            <div className="bg-white rounded-lg shadow-sm p-6 border border-stone-200">
-              <h3 className="text-lg font-semibold text-stone-800 mb-4">Clusters by Name</h3>
-              <div className="space-y-3">
-                {results.clusters.map((cluster) => (
-                  <div
-                    key={cluster.id}
-                    className={`p-4 rounded-lg border cursor-pointer transition-colors ${
-                      selectedCluster?.id === cluster.id
-                        ? 'bg-blue-50 border-blue-200'
-                        : 'bg-stone-50 border-stone-200 hover:bg-stone-100'
-                    }`}
-                    onClick={() => setSelectedCluster(cluster)}
-                  >
-                    <div className="flex items-start space-x-3">
-                      <div
-                        className="w-6 h-6 rounded-full flex-shrink-0 mt-0.5 border-2 border-white shadow-sm"
-                        style={{ backgroundColor: cluster.color }}
-                      ></div>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-semibold text-stone-800 text-sm leading-tight">
-                          {cluster.name || `Cluster ${cluster.id}`}
+            {/* Cluster Details View */}
+            {activeView === 'clusters' && (
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="text-lg font-semibold text-stone-800">Cluster Content Analysis</h3>
+                  <div className="flex space-x-2">
+                    <button
+                      onClick={expandAllClusters}
+                      className="px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded-md hover:bg-blue-200"
+                    >
+                      Expand All
+                    </button>
+                    <button
+                      onClick={collapseAllClusters}
+                      className="px-3 py-1 text-sm bg-stone-100 text-stone-700 rounded-md hover:bg-stone-200"
+                    >
+                      Collapse All
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  {results.clusters
+                    .filter((cluster) => cluster.id !== -1) // Hide noise cluster for now
+                    .sort((a, b) => b.size - a.size) // Sort by size
+                    .map((cluster) => {
+                      const isExpanded = expandedClusters.has(cluster.id)
+                      return (
+                        <div key={cluster.id} className="border border-stone-200 rounded-lg">
+                          {/* Cluster Header */}
+                          <div
+                            className="p-4 cursor-pointer hover:bg-stone-50"
+                            onClick={() => toggleCluster(cluster.id)}
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center space-x-3">
+                                <div
+                                  className="w-4 h-4 rounded-full"
+                                  style={{ backgroundColor: cluster.color }}
+                                ></div>
+                                <div>
+                                  <h4 className="font-semibold text-stone-800">
+                                    {cluster.name || `Cluster ${cluster.id}`}
+                                  </h4>
+                                  <p className="text-sm text-stone-600">
+                                    {cluster.size} items •{' '}
+                                    {cluster.summary || 'No summary available'}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                <span className="text-sm font-medium text-stone-500">
+                                  {cluster.size} items
+                                </span>
+                                <span
+                                  className={`transform transition-transform ${isExpanded ? 'rotate-180' : 'rotate-0'}`}
+                                >
+                                  ▼
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Cluster Content */}
+                          {isExpanded && (
+                            <div className="border-t border-stone-200 p-4 bg-stone-50">
+                              <div className="space-y-3">
+                                {cluster.items.map((item, index) => {
+                                  const isItemExpanded = expandedItems.has(item.id)
+                                  const shouldTruncate = item.preview.length > 300
+                                  const displayContent =
+                                    isItemExpanded || !shouldTruncate
+                                      ? item.preview
+                                      : `${item.preview.substring(0, 300)}...`
+
+                                  return (
+                                    <div
+                                      key={item.id}
+                                      className="bg-white p-3 rounded-md border border-stone-200"
+                                    >
+                                      <div className="flex items-start justify-between">
+                                        <div className="flex-1">
+                                          <h5 className="font-medium text-stone-800 mb-1">
+                                            {item.title}
+                                          </h5>
+                                          <p className="text-sm text-stone-600 leading-relaxed whitespace-pre-wrap">
+                                            {displayContent}
+                                          </p>
+                                          {shouldTruncate && (
+                                            <button
+                                              onClick={() => toggleItemContent(item.id)}
+                                              className="text-xs text-blue-600 hover:text-blue-800 mt-1"
+                                            >
+                                              {isItemExpanded ? 'Show less' : 'Show full content'}
+                                            </button>
+                                          )}
+                                          <div className="flex items-center space-x-4 mt-2 text-xs text-stone-500">
+                                            <span>Source: {item.source}</span>
+                                            {item.confidence && (
+                                              <span>
+                                                Confidence: {(item.confidence * 100).toFixed(1)}%
+                                              </span>
+                                            )}
+                                            <span>Length: {item.preview.length} chars</span>
+                                          </div>
+                                        </div>
+                                        <div className="ml-4 text-xs text-stone-400">
+                                          #{index + 1}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            </div>
+                          )}
                         </div>
-                        <div className="text-xs text-stone-500 mt-1">
-                          {cluster.size} items • {cluster.summary || 'No summary available'}
+                      )
+                    })}
+                </div>
+
+                {/* Noise Points Section */}
+                {results.clusters.find((c) => c.id === -1) && (
+                  <div className="mt-8 border border-red-200 rounded-lg">
+                    <div
+                      className="p-4 cursor-pointer hover:bg-red-50"
+                      onClick={() => toggleCluster(-1)}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-4 h-4 rounded-full bg-red-400"></div>
+                          <div>
+                            <h4 className="font-semibold text-red-800">
+                              Noise Points (Unclustered)
+                            </h4>
+                            <p className="text-sm text-red-600">
+                              Items that didn&apos;t fit into any cluster
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <span className="text-sm font-medium text-red-500">
+                            {results.clusters.find((c) => c.id === -1)?.size || 0} items
+                          </span>
+                          <span
+                            className={`transform transition-transform ${expandedClusters.has(-1) ? 'rotate-180' : 'rotate-0'}`}
+                          >
+                            ▼
+                          </span>
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
 
-              {/* Color Legend */}
-              <div className="mt-6 pt-4 border-t border-stone-200">
-                <h4 className="text-sm font-medium text-stone-700 mb-3">Color Legend</h4>
-                <div className="grid grid-cols-2 gap-2">
-                  {results.clusters.map((cluster) => (
-                    <div key={cluster.id} className="flex items-center space-x-2">
-                      <div
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: cluster.color }}
-                      ></div>
-                      <span className="text-xs text-stone-600 truncate">
-                        {cluster.name || `Cluster ${cluster.id}`}
-                      </span>
+                    {expandedClusters.has(-1) && (
+                      <div className="border-t border-red-200 p-4 bg-red-50">
+                        <div className="space-y-3">
+                          {results.clusters
+                            .find((c) => c.id === -1)
+                            ?.items.map((item, index) => {
+                              const isItemExpanded = expandedItems.has(item.id)
+                              const shouldTruncate = item.preview.length > 300
+                              const displayContent =
+                                isItemExpanded || !shouldTruncate
+                                  ? item.preview
+                                  : `${item.preview.substring(0, 300)}...`
+
+                              return (
+                                <div
+                                  key={item.id}
+                                  className="bg-white p-3 rounded-md border border-red-200"
+                                >
+                                  <div className="flex items-start justify-between">
+                                    <div className="flex-1">
+                                      <h5 className="font-medium text-stone-800 mb-1">
+                                        {item.title}
+                                      </h5>
+                                      <p className="text-sm text-stone-600 leading-relaxed whitespace-pre-wrap">
+                                        {displayContent}
+                                      </p>
+                                      {shouldTruncate && (
+                                        <button
+                                          onClick={() => toggleItemContent(item.id)}
+                                          className="text-xs text-blue-600 hover:text-blue-800 mt-1"
+                                        >
+                                          {isItemExpanded ? 'Show less' : 'Show full content'}
+                                        </button>
+                                      )}
+                                      <div className="flex items-center space-x-4 mt-2 text-xs text-stone-500">
+                                        <span>Source: {item.source}</span>
+                                        <span>Length: {item.preview.length} chars</span>
+                                      </div>
+                                    </div>
+                                    <div className="ml-4 text-xs text-stone-400">#{index + 1}</div>
+                                  </div>
+                                </div>
+                              )
+                            }) || []}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Visualization View */}
+            {activeView === 'visualization' && (
+              <div className="p-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2">
+                    <h3 className="text-lg font-semibold text-stone-800 mb-4">
+                      Cluster Visualization
+                    </h3>
+                    <div className="overflow-x-auto">
+                      <svg ref={svgRef} className="w-full"></svg>
                     </div>
-                  ))}
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-stone-800 mb-4">Quick Overview</h3>
+                    <div className="space-y-3">
+                      {results.clusters.map((cluster) => (
+                        <div
+                          key={cluster.id}
+                          className={`p-4 rounded-lg border cursor-pointer transition-colors ${
+                            selectedCluster?.id === cluster.id
+                              ? 'bg-blue-50 border-blue-200'
+                              : 'bg-stone-50 border-stone-200 hover:bg-stone-100'
+                          }`}
+                          onClick={() => setSelectedCluster(cluster)}
+                        >
+                          <div className="flex items-start space-x-3">
+                            <div
+                              className="w-6 h-6 rounded-full flex-shrink-0 mt-0.5 border-2 border-white shadow-sm"
+                              style={{ backgroundColor: cluster.color }}
+                            ></div>
+                            <div className="flex-1 min-w-0">
+                              <div className="font-semibold text-stone-800 text-sm leading-tight">
+                                {cluster.name || `Cluster ${cluster.id}`}
+                              </div>
+                              <div className="text-xs text-stone-500 mt-1">
+                                {cluster.size} items • {cluster.summary || 'No summary available'}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       )}

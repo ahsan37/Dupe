@@ -68,19 +68,21 @@ export default function Ask() {
     const assistantMessageId = Date.now() + 1
     setStreamingMessageId(assistantMessageId)
 
-    const respondingKBInfo = (() => {
-      const respondingKB = availableKBs.find((kb) => selectedKBs.includes(kb.id)) || availableKBs[0]
-      if (!respondingKB) return null
+    // Store information about all selected KBs
+    const respondingKBsInfo = selectedKBs
+      .map((kbId) => {
+        const kb = availableKBs.find((kb) => kb.id === kbId)
+        if (!kb) return null
 
-      return {
-        id: respondingKB.id,
-        name: respondingKB.name,
-        is_own: respondingKB.is_own,
-        owner_display_name: respondingKB.owner_display_name,
-        owner_avatar_url: respondingKB.owner_avatar_url,
-        selectedKBs: [...selectedKBs]
-      }
-    })()
+        return {
+          id: kb.id,
+          name: kb.name,
+          is_own: kb.is_own,
+          owner_display_name: kb.owner_display_name,
+          owner_avatar_url: kb.owner_avatar_url
+        }
+      })
+      .filter(Boolean)
 
     const assistantMessage = {
       id: assistantMessageId,
@@ -89,7 +91,8 @@ export default function Ask() {
       citations: [],
       isStreaming: true,
       timestamp: new Date(),
-      respondingKB: respondingKBInfo
+      respondingKBs: respondingKBsInfo,
+      selectedKBs: [...selectedKBs]
     }
     setMessages((prev) => [...prev, assistantMessage])
 
@@ -215,11 +218,13 @@ export default function Ask() {
         <div
           className="flex flex-col items-center px-8 pb-8 relative flex-shrink-0 transition-all duration-700 ease-out"
           style={{
-            paddingTop: hasStartedChat ? '4rem' : '13rem'
+            paddingTop: hasStartedChat ? '2.5rem' : '13rem'
           }}
         >
           <div className="w-full max-w-3xl mx-auto">
-            <div className="flex items-center justify-center gap-6 mb-8 transition-all duration-500 ease-out">
+            <div
+              className={`flex items-center justify-center gap-6 transition-all duration-500 ease-out ${hasStartedChat ? '-mb-4' : 'mb-8'}`}
+            >
               <h1 className="text-6xl font-extralight tracking-tight bg-gradient-to-r from-stone-700 via-amber-900 to-stone-700 bg-clip-text text-transparent transition-all duration-500 ease-out">
                 Ask
               </h1>
