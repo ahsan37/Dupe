@@ -9,6 +9,7 @@ export interface ClusteringRequest {
     analysis?: {
       enableAINaming?: boolean;
       enableNoisreclassification?: boolean;
+      enableClusterMerging?: boolean;
       maxClustersToName?: number | undefined;
     };
   };
@@ -49,6 +50,7 @@ export interface ClusteringResponse {
        analysis: {
          enableAINaming: boolean;
          enableNoisreclassification: boolean;
+         enableClusterMerging: boolean;
          maxClustersToName: number | undefined;
        };
      };
@@ -56,7 +58,7 @@ export interface ClusteringResponse {
 }
 
 export interface ClusteringStatus {
-  stage: 'loading' | 'embedding' | 'reducing' | 'clustering' | 'analyzing' | 'complete' | 'error';
+  stage: 'loading' | 'embedding' | 'reducing' | 'clustering' | 'analyzing' | 'merging' | 'complete' | 'error';
   progress: number;
   description: string;
   error?: string;

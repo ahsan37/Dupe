@@ -27,12 +27,12 @@ interface GenerateResponseResult {
 interface StreamChunk {
   type: 'chunk' | 'complete' | 'error';
   content?: string;
-  metadata?: {
-    tokens_used?: number;
-    generation_time_ms?: number;
-    ai_model?: string;
-  };
   error?: string;
+  metadata?: {
+    tokens_used: number;
+    generation_time_ms: number;
+    ai_model: string;
+  };
 }
 
 export class OpenAIService {
@@ -44,7 +44,7 @@ export class OpenAIService {
       apiKey: process.env.OPENAI_API_KEY || '',
       model: config?.model || 'gpt-4o',
       temperature: config?.temperature || 0.3,
-      maxTokens: config?.maxTokens || 2048
+      maxTokens: config?.maxTokens || 4096 // Increased default for modern models
     };
 
     if (!this.config.apiKey) {
@@ -206,12 +206,14 @@ Please provide a comprehensive answer based on the context provided above.`;
    * @param systemPrompt - The system prompt to guide the model's behavior.
    * @param userPrompt - The user prompt with the specific request.
    * @param model - The OpenAI model to use (defaults to gpt-4o).
+   * @param maxTokens - Maximum tokens for the response (defaults to 4096).
    * @returns A promise that resolves to the parsed JSON object.
    */
   async generateStructuredResponse<T>(
     systemPrompt: string, 
     userPrompt: string,
-    model: string = 'gpt-4o'
+    model: string = 'gpt-4o',
+    maxTokens: number = 4096
   ): Promise<T> {
     try {
       const response = await this.client.chat.completions.create({
@@ -222,6 +224,7 @@ Please provide a comprehensive answer based on the context provided above.`;
         ],
         response_format: { type: 'json_object' },
         temperature: 0.2, // Low temperature for reproducibility
+        max_tokens: maxTokens,
       });
 
       const content = response.choices[0].message.content;
@@ -230,10 +233,15 @@ Please provide a comprehensive answer based on the context provided above.`;
         throw new Error('LLM returned empty content.');
       }
 
-      return JSON.parse(content) as T;
+      const parsedResponse = JSON.parse(content) as T;
+      
+      return parsedResponse;
 
     } catch (error) {
       console.error('[openai-service.ts] Failed to generate structured response:', error);
+      if (error instanceof SyntaxError) {
+        console.error('[openai-service.ts] JSON parsing error - OpenAI returned invalid JSON');
+      }
       throw new Error(`Failed to get structured response from LLM: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }

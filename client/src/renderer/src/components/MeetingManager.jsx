@@ -165,7 +165,7 @@ export default function MeetingManager({ dupeId, isVisible, onClose }) {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto scrollbar-hide">
           {/* Schedule Form */}
           {showScheduleForm && (
             <div className="p-8 bg-stone-100/50 border-b border-stone-200/50">

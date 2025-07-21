@@ -34,7 +34,7 @@ export default function Welcome() {
 
     // Create smooth exit animation
     const tl = gsap.timeline({
-      onComplete: () => navigate('/search')
+      onComplete: () => navigate('/onboarding-integrations')
     })
 
     // Fade out the entire container with a smooth scale

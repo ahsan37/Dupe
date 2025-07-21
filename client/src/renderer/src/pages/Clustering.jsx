@@ -11,11 +11,11 @@ export default function Clustering() {
   const [selectedCluster, setSelectedCluster] = useState(null)
   const [selectedItem, setSelectedItem] = useState(null)
   const [config, setConfig] = useState({
-    source: 'test-data',
+    source: 'gmail',
     hdbscan: {
-      minClusterSize: 2, // Minimum possible (1-point clusters are noise by definition)
-      min_samples: undefined, // Let HDBSCAN use its default (typically minClusterSize)
-      cluster_selection_epsilon: 0.0, // No additional merging constraints
+      min_cluster_size: 4, // Require at least 4 items per cluster (bigger clusters)
+      min_samples: 2, // More conservative clustering
+      cluster_selection_epsilon: 0.1, // Allow some cluster merging
       metric: 'euclidean'
     },
     umap: {
@@ -27,13 +27,14 @@ export default function Clustering() {
     analysis: {
       enableAINaming: true,
       enableNoisreclassification: true,
+      enableClusterMerging: true,
       maxClustersToName: undefined // Remove limit entirely
     }
   })
   const [showConfig, setShowConfig] = useState(false)
   const [error, setError] = useState(null)
   const svgRef = useRef(null)
-  const [activeView, setActiveView] = useState('clusters') // 'visualization' or 'clusters'
+  const [activeView, setActiveView] = useState('clusters') // 'clusters', 'visualization', or 'relevance'
   const [expandedClusters, setExpandedClusters] = useState(new Set())
   const [expandedItems, setExpandedItems] = useState(new Set())
 
@@ -321,11 +322,11 @@ export default function Clustering() {
               <input
                 type="number"
                 min="2"
-                value={config.hdbscan.minClusterSize}
+                value={config.hdbscan.min_cluster_size}
                 onChange={(e) =>
                   setConfig({
                     ...config,
-                    hdbscan: { ...config.hdbscan, minClusterSize: parseInt(e.target.value) }
+                    hdbscan: { ...config.hdbscan, min_cluster_size: parseInt(e.target.value) }
                   })
                 }
                 className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -411,8 +412,11 @@ export default function Clustering() {
             </div>
           </div>
 
+
+
           {/* Analysis Options */}
           <div className="mt-4 space-y-3">
+            <h4 className="text-sm font-medium text-stone-700">AI Analysis</h4>
             <label className="flex items-center space-x-3">
               <input
                 type="checkbox"
@@ -441,6 +445,21 @@ export default function Clustering() {
                 className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-stone-300 rounded"
               />
               <span className="text-sm text-stone-700">Enable noise reclassification</span>
+            </label>
+
+            <label className="flex items-center space-x-3">
+              <input
+                type="checkbox"
+                checked={config.analysis.enableClusterMerging}
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    analysis: { ...config.analysis, enableClusterMerging: e.target.checked }
+                  })
+                }
+                className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-stone-300 rounded"
+              />
+              <span className="text-sm text-stone-700">Enable cluster merging</span>
             </label>
           </div>
         </div>
@@ -493,6 +512,8 @@ export default function Clustering() {
               </div>
             </div>
           </div>
+
+
 
           {/* View Toggle */}
           <div className="bg-white rounded-lg shadow-sm border border-stone-200">
@@ -772,6 +793,8 @@ export default function Clustering() {
                 </div>
               </div>
             )}
+
+
           </div>
         </div>
       )}

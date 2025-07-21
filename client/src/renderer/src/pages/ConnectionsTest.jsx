@@ -96,7 +96,7 @@ export default function ConnectionsTest() {
               className={`p-4 rounded-lg ${testResults.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}
             >
               <h3 className="font-medium mb-2">Test Result:</h3>
-              <pre className="text-sm overflow-auto">{JSON.stringify(testResults, null, 2)}</pre>
+              <pre className="text-sm overflow-auto scrollbar-hide">{JSON.stringify(testResults, null, 2)}</pre>
             </div>
           )}
         </div>
@@ -108,7 +108,7 @@ export default function ConnectionsTest() {
             <h2 className="text-xl font-semibold text-stone-900 mb-4">
               All Connections ({connections.length})
             </h2>
-            <div className="space-y-3 max-h-96 overflow-auto">
+            <div className="space-y-3 max-h-96 overflow-auto scrollbar-hide">
               {connections.map((conn) => (
                 <div key={conn.id} className="p-3 bg-stone-50 rounded-lg">
                   <div className="flex justify-between items-start mb-2">
@@ -176,7 +176,7 @@ export default function ConnectionsTest() {
               <h2 className="text-xl font-semibold text-stone-900 mb-4">
                 Pending Requests ({pendingRequests.length})
               </h2>
-              <div className="space-y-2 max-h-48 overflow-auto">
+              <div className="space-y-2 max-h-48 overflow-auto scrollbar-hide">
                 {pendingRequests.map((conn) => (
                   <div key={conn.id} className="p-2 bg-yellow-50 rounded">
                     <p className="font-medium text-sm">

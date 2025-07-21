@@ -27,7 +27,7 @@ export interface UMAPResult {
 }
 
 export interface HDBSCANConfig {
-  minClusterSize: number;
+  min_cluster_size: number;
   min_samples: number;
   cluster_selection_epsilon: number;
   metric: 'euclidean' | 'cosine' | 'manhattan';

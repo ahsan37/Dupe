@@ -22,9 +22,9 @@ export class AnalysisService {
       Respond with ONLY the name, and nothing else.
     `;
 
-    const itemsForPrompt = cluster.slice(0, 10).map(p => ({
+    const itemsForPrompt = cluster.slice(0, 20).map(p => ({
       id: p.point.id,
-      preview: p.point.metadata.content.substring(0, 4000)
+      preview: p.point.metadata.content.substring(0, 12000)
     }));
 
     const userPrompt = `
@@ -36,7 +36,9 @@ export class AnalysisService {
 
     const response = await this.openai.generateStructuredResponse<{ name: string }>(
       systemPrompt,
-      `User Prompt: ${userPrompt}\n\nRespond in JSON format: {"name": "Your proposed name"}`
+      `User Prompt: ${userPrompt}\n\nRespond in JSON format: {"name": "Your proposed name"}`,
+      'gpt-4o',
+      2048 // Higher limit for naming
     );
     return response.name;
   }
@@ -48,8 +50,8 @@ export class AnalysisService {
       Respond with ONLY the summary, and nothing else.
     `;
 
-    const itemsForPrompt = cluster.slice(0, 5).map(p => ({
-      preview: p.point.metadata.content.substring(0, 1000)
+    const itemsForPrompt = cluster.slice(0, 15).map(p => ({
+      preview: p.point.metadata.content.substring(0, 8000)
     }));
     
     const userPrompt = `
@@ -61,7 +63,9 @@ export class AnalysisService {
     
     const response = await this.openai.generateStructuredResponse<{ summary: string }>(
       systemPrompt,
-      `User Prompt: ${userPrompt}\n\nRespond in JSON format: {"summary": "Your proposed summary"}`
+      `User Prompt: ${userPrompt}\n\nRespond in JSON format: {"summary": "Your proposed summary"}`,
+      'gpt-4o',
+      2048 // Higher limit for summarization
     );
     return response.summary;
   }
@@ -94,9 +98,25 @@ export class AnalysisService {
       Does this email belong in any of these clusters? Provide your analysis in the specified JSON format.
     `;
     
-    return this.openai.generateStructuredResponse<ReclassificationResult>(
-      systemPrompt,
-      userPrompt
-    );
+    try {
+      const result = await this.openai.generateStructuredResponse<ReclassificationResult>(
+        systemPrompt,
+        userPrompt,
+        'gpt-4o',
+        3072 // Higher limit for reclassification analysis
+      );
+      
+      if (result.shouldReclassify && result.targetClusterId !== undefined) {
+        console.log(`[analysis-service.ts] Reclassifying ${noisePoint.id} → cluster ${result.targetClusterId}: ${result.reason}`);
+      }
+      
+      return result;
+    } catch (error) {
+      console.error(`[analysis-service.ts] Error reclassifying ${noisePoint.id}:`, error);
+      return {
+        shouldReclassify: false,
+        reason: `Error during reclassification: ${error instanceof Error ? error.message : 'Unknown error'}`
+      };
+    }
   }
 } 

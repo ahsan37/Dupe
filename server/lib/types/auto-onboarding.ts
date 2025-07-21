@@ -56,6 +56,7 @@ export interface ReclassificationResult {
 }
 
 
+
 // Knowledge space creation types
 export interface KnowledgeSpaceSpec {
   suggestedName: string;
@@ -86,7 +87,7 @@ export interface OnboardingPipelineConfig {
     batchSize: number;
   };
   clusteringConfig: {
-    minClusterSize: number;
+    min_cluster_size: number;
     min_samples: number;
     umapComponents: number;
   };

@@ -1,7 +1,7 @@
 import { useAuth } from '../hooks/useAuth'
 import { useDupe } from '../hooks/useDupe'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { FiMessageCircle, FiUsers, FiLogOut, FiBox, FiTarget } from 'react-icons/fi'
+import { FiMessageCircle, FiUsers, FiLogOut, FiTarget } from 'react-icons/fi'
 import PropTypes from 'prop-types'
 import { supabase } from '../supabaseClient'
 
@@ -11,18 +11,12 @@ export default function Layout({ children }) {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const navigationItems = [
+    const navigationItems = [
     {
       name: 'Ask',
       href: '/ask',
       icon: FiMessageCircle,
       current: location.pathname === '/ask'
-    },
-    {
-      name: 'Spaces',
-      href: '/kbmanager',
-      icon: FiBox,
-      current: location.pathname === '/kbmanager'
     },
     {
       name: 'Connections',
@@ -35,6 +29,12 @@ export default function Layout({ children }) {
       href: '/clustering',
       icon: FiTarget,
       current: location.pathname === '/clustering'
+    },
+    {
+      name: 'Onboarding Test',
+      href: '/onboarding-clustering',
+      icon: FiTarget,
+      current: location.pathname === '/onboarding-clustering'
     }
   ]
 
@@ -56,20 +56,31 @@ export default function Layout({ children }) {
       {/* Minimal Sidebar - Fixed position */}
       <div className="fixed left-0 top-0 h-full z-50 group">
         <div className="h-full w-16 hover:w-64 bg-gradient-to-b from-stone-800 to-stone-900 backdrop-blur-xl shadow-xl shadow-stone-900/25 transition-all duration-300 ease-out flex flex-col">
-          {/* Logo section */}
-          <div className="p-4 border-b border-stone-700/60">
-            <div className="flex items-center space-x-3">
-              <div
-                className="h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0 shadow-lg"
-                style={{ backgroundColor: '#62add1' }}
-              >
-                <span className="text-white font-bold text-sm">D</span>
+          {/* My Dupe section */}
+          <div className="p-3 border-b border-stone-700/60">
+            <button
+              onClick={() => navigate('/kbmanager')}
+              className={`w-full flex items-center justify-start space-x-3 px-3 py-3 rounded-xl transition-all duration-200 ${
+                location.pathname === '/kbmanager'
+                  ? 'text-white shadow-sm'
+                  : 'text-stone-300 hover:bg-stone-700/60 hover:text-stone-100'
+              }`}
+              style={location.pathname === '/kbmanager' ? { backgroundColor: 'rgba(98, 173, 209, 0.2)' } : {}}
+              title="My Dupe"
+            >
+              <div className="flex items-center justify-center w-6 h-6 flex-shrink-0">
+                <div 
+                  className="w-6 h-6 rounded-full border-2 shadow-lg shadow-blue-400/50" 
+                  style={{ 
+                    borderColor: '#62add1',
+                    boxShadow: '0 0 8px rgba(98, 173, 209, 0.6)'
+                  }}
+                />
               </div>
               <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
-                <h1 className="font-medium text-lg text-stone-100 tracking-tight">Dupe</h1>
-                <p className="text-xs text-stone-400 font-light">Knowledge Search</p>
+                <h1 className="font-medium text-lg text-stone-100 tracking-tight">My Dupe</h1>
               </div>
-            </div>
+            </button>
           </div>
 
           {/* Navigation */}
@@ -88,10 +99,14 @@ export default function Layout({ children }) {
                   style={item.current ? { backgroundColor: 'rgba(98, 173, 209, 0.2)' } : {}}
                   title={item.name}
                 >
-                  <Icon
-                    size={18}
-                    className={`flex-shrink-0 ${item.current ? 'text-white' : 'text-stone-400'}`}
-                  />
+                  {typeof item.icon === 'function' && item.name === 'My Dupe' ? (
+                    <item.icon />
+                  ) : (
+                    <Icon
+                      size={18}
+                      className={`flex-shrink-0 ${item.current ? 'text-white' : 'text-stone-400'}`}
+                    />
+                  )}
                   <span className="font-light text-base opacity-0 group-hover:opacity-100 transition-opacity duration-300 overflow-hidden whitespace-nowrap">
                     {item.name}
                   </span>
@@ -150,7 +165,7 @@ export default function Layout({ children }) {
       {/* Main content area with dark background */}
       <div className="ml-16 flex-1 h-screen p-3">
         {/* Content container with warm background and curved border */}
-        <div className="h-full bg-gradient-to-br from-amber-50/50 via-stone-50 to-yellow-50/40 rounded-2xl shadow-lg shadow-stone-900/20 overflow-auto">
+        <div className="h-full bg-gradient-to-br from-amber-50/50 via-stone-50 to-yellow-50/40 rounded-2xl shadow-lg shadow-stone-900/20 overflow-auto scrollbar-hide">
           {children}
         </div>
       </div>

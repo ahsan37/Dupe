@@ -35,12 +35,14 @@ export class HDBSCANService {
       
       // Set default configuration optimized for email clustering
       const clusteringConfig: HDBSCANConfig = {
-        minClusterSize: config.minClusterSize || 5,
-        min_samples: config.min_samples || 3,
+        min_cluster_size: config.min_cluster_size || 2,
+        min_samples: config.min_samples || 1,
         cluster_selection_epsilon: config.cluster_selection_epsilon || 0.0,
         metric: config.metric || 'euclidean',
         clusterSelectionMethod: config.clusterSelectionMethod || 'eom'
       };
+
+      console.log('[hdbscan-service.ts] Final HDBSCAN config:', clusteringConfig);
       
       const isHealthy = await clusteringClient.healthCheck();
       if (!isHealthy) {
@@ -80,7 +82,7 @@ export class HDBSCANService {
   ): HDBSCANConfig {
     // Use truly minimal constraints - let HDBSCAN find natural clusters
     const config = {
-      minClusterSize: 2, // Absolute minimum (1-point clusters are noise by definition)
+      min_cluster_size: 2, // Absolute minimum (1-point clusters are noise by definition)
               min_samples: 1,     // Minimum sensitivity to allow small dense regions
         cluster_selection_epsilon: 0.0,  // No additional merging constraints
       metric: 'euclidean' as const,   // UMAP output is optimized for Euclidean distance

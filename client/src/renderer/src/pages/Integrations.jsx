@@ -435,7 +435,7 @@ export default function Integrations() {
 
   return (
     <div className="flex-1 flex flex-col min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
-      <main className="flex-1 overflow-auto">
+              <main className="flex-1 overflow-auto scrollbar-hide">
         <div className="pt-8 pb-12">
           <div className="mx-auto max-w-5xl px-6">
             {/* Header */}

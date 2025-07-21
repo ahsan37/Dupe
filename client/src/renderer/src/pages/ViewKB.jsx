@@ -6,7 +6,6 @@ import { useConnections } from '../hooks/useConnections'
 import { knowledgeBasesAPI } from '../api'
 import {
   FiArrowLeft,
-  FiEdit2,
   FiTrash2,
   FiShare2,
   FiDownload,
@@ -17,7 +16,14 @@ import {
   FiCalendar,
   FiUser,
   FiX,
-  FiMaximize2
+  FiMaximize2,
+  FiTrendingUp,
+  FiZap,
+  FiTarget,
+  FiEye,
+  FiRefreshCw,
+  FiFilter,
+  FiClock
 } from 'react-icons/fi'
 
 export default function ViewKB() {
@@ -26,22 +32,381 @@ export default function ViewKB() {
   const { knowledgeBases, deleteKnowledgeBase, loading: kbLoading } = useKnowledgeBases()
   const { knowledgeItems, loading: itemsLoading } = useKnowledgeItems(id)
   const { shareableConnections, shareKnowledgeBase, isSharing } = useConnections()
-  const [activeTab, setActiveTab] = useState('overview')
+  const [activeTab, setActiveTab] = useState('intelligence')
   const [selectedItem, setSelectedItem] = useState(null)
   const [showContentModal, setShowContentModal] = useState(false)
-  
+
   // Share modal state
   const [showShareModal, setShowShareModal] = useState(false)
   const [selectedConnection, setSelectedConnection] = useState('')
   const [sharePermission, setSharePermission] = useState('read')
-  
+
   // Sharing info state
   const [sharingInfo, setSharingInfo] = useState(null)
   const [loadingSharingInfo, setLoadingSharingInfo] = useState(false)
 
   // Find the current KB from the list
-  const kb = knowledgeBases.find(kb => kb.id === id)
+  const kb = knowledgeBases.find((kb) => kb.id === id)
   const loading = kbLoading || itemsLoading
+
+  // Intelligent content analysis
+  const contentIntelligence = {
+    // Extract key topics from content
+    topTopics: getTopTopics(knowledgeItems),
+
+    // Content health metrics
+    health: {
+      freshness: getContentFreshness(knowledgeItems),
+      duplicates: findPotentialDuplicates(knowledgeItems),
+      completeness: calculateCompleteness(knowledgeItems),
+      quality: assessContentQuality(knowledgeItems)
+    },
+
+    // Content distribution
+    distribution: {
+      bySource: getSourceDistribution(knowledgeItems),
+      byDate: getDateDistribution(knowledgeItems),
+      byLength: getLengthDistribution(knowledgeItems)
+    },
+
+    // Insights and recommendations
+    insights: generateInsights(knowledgeItems),
+
+    // Most valuable content
+    topContent: getMostValuableContent(knowledgeItems)
+  }
+
+  // Helper functions for content analysis
+  function getTopTopics(items) {
+    const topicMap = new Map()
+
+    items.forEach((item) => {
+      const text = (item.raw_text || '').toLowerCase()
+      const title = (item.title || '').toLowerCase()
+      const allText = `${title} ${text}`
+
+      // Extract key terms (simplified NLP)
+      const words = allText.match(/\b[a-z]{4,}\b/g) || []
+      words.forEach((word) => {
+        if (isSignificantWord(word)) {
+          topicMap.set(word, (topicMap.get(word) || 0) + 1)
+        }
+      })
+    })
+
+    return Array.from(topicMap.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 12)
+      .map(([topic, count]) => ({ topic, count, percentage: (count / items.length) * 100 }))
+  }
+
+  function isSignificantWord(word) {
+    const stopWords = [
+      'this',
+      'that',
+      'with',
+      'have',
+      'will',
+      'been',
+      'from',
+      'they',
+      'know',
+      'want',
+      'were',
+      'said',
+      'each',
+      'which',
+      'their',
+      'time',
+      'would',
+      'there',
+      'what',
+      'about',
+      'when',
+      'them',
+      'some',
+      'could',
+      'other',
+      'after',
+      'first',
+      'well',
+      'water',
+      'very',
+      'these',
+      'call',
+      'where',
+      'much',
+      'find',
+      'right',
+      'still',
+      'move',
+      'every',
+      'came',
+      'work',
+      'just',
+      'should',
+      'those',
+      'before',
+      'going',
+      'think',
+      'even',
+      'through',
+      'being',
+      'here',
+      'only',
+      'see',
+      'also',
+      'back',
+      'after',
+      'use',
+      'two',
+      'how',
+      'our',
+      'work',
+      'out',
+      'day',
+      'get',
+      'has',
+      'him',
+      'his',
+      'had',
+      'let',
+      'put',
+      'too',
+      'old',
+      'any',
+      'may',
+      'say',
+      'she',
+      'its',
+      'our',
+      'out',
+      'day',
+      'get',
+      'use',
+      'man',
+      'new',
+      'now',
+      'way',
+      'may',
+      'say'
+    ]
+    return !stopWords.includes(word) && word.length > 3
+  }
+
+  function getContentFreshness(items) {
+    const now = new Date()
+    const fresh = items.filter((item) => {
+      const age = now - new Date(item.created_at || item.ingested_at)
+      return age < 30 * 24 * 60 * 60 * 1000 // 30 days
+    }).length
+
+    const stale = items.filter((item) => {
+      const age = now - new Date(item.created_at || item.ingested_at)
+      return age > 180 * 24 * 60 * 60 * 1000 // 180 days
+    }).length
+
+    return {
+      fresh: fresh,
+      recent: items.length - fresh - stale,
+      stale: stale,
+      freshScore: items.length > 0 ? Math.round((fresh / items.length) * 100) : 0
+    }
+  }
+
+  function findPotentialDuplicates(items) {
+    const duplicates = []
+
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const similarity = calculateSimilarity(items[i], items[j])
+        if (similarity > 0.7) {
+          duplicates.push({
+            items: [items[i], items[j]],
+            similarity: Math.round(similarity * 100)
+          })
+        }
+      }
+    }
+
+    return duplicates.slice(0, 5) // Top 5 potential duplicates
+  }
+
+  function calculateSimilarity(item1, item2) {
+    const title1 = (item1.title || '').toLowerCase()
+    const title2 = (item2.title || '').toLowerCase()
+
+    // Simple similarity based on title overlap
+    if (title1 === title2) return 1.0
+    if (title1.includes(title2) || title2.includes(title1)) return 0.8
+
+    const words1 = new Set(title1.split(/\s+/))
+    const words2 = new Set(title2.split(/\s+/))
+    const intersection = new Set([...words1].filter((x) => words2.has(x)))
+    const union = new Set([...words1, ...words2])
+
+    return intersection.size / union.size
+  }
+
+  function calculateCompleteness(items) {
+    // Assess how complete the knowledge base is
+    const topics = getTopTopics(items)
+    const coverage = topics.length > 8 ? 'comprehensive' : topics.length > 4 ? 'moderate' : 'basic'
+    const score = Math.min(100, (topics.length / 10) * 100)
+
+    return { coverage, score: Math.round(score), topicCount: topics.length }
+  }
+
+  function assessContentQuality(items) {
+    let qualityScore = 0
+    let factors = []
+
+    // Factor 1: Content with titles vs without
+    const titledContent = items.filter((item) => item.title && item.title.trim()).length
+    const titleScore = items.length > 0 ? (titledContent / items.length) * 30 : 0
+    qualityScore += titleScore
+    factors.push({ name: 'Titled Content', score: Math.round(titleScore), max: 30 })
+
+    // Factor 2: Content length distribution
+    const avgLength =
+      items.reduce((sum, item) => sum + (item.raw_text?.length || 0), 0) / Math.max(items.length, 1)
+    const lengthScore = Math.min(30, (avgLength / 1000) * 30)
+    qualityScore += lengthScore
+    factors.push({ name: 'Content Depth', score: Math.round(lengthScore), max: 30 })
+
+    // Factor 3: Source diversity
+    const sourceTypes = new Set(items.map((item) => item.source_type)).size
+    const diversityScore = Math.min(40, sourceTypes * 10)
+    qualityScore += diversityScore
+    factors.push({ name: 'Source Diversity', score: Math.round(diversityScore), max: 40 })
+
+    return {
+      overall: Math.round(qualityScore),
+      factors,
+      grade: qualityScore >= 80 ? 'A' : qualityScore >= 60 ? 'B' : qualityScore >= 40 ? 'C' : 'D'
+    }
+  }
+
+  function getSourceDistribution(items) {
+    const distribution = {}
+    items.forEach((item) => {
+      const source = item.source_type || 'unknown'
+      distribution[source] = (distribution[source] || 0) + 1
+    })
+    return Object.entries(distribution).map(([source, count]) => ({ source, count }))
+  }
+
+  function getDateDistribution(items) {
+    const now = new Date()
+    const thisWeek = items.filter((item) => {
+      const age = now - new Date(item.created_at || item.ingested_at)
+      return age < 7 * 24 * 60 * 60 * 1000
+    }).length
+
+    const thisMonth = items.filter((item) => {
+      const age = now - new Date(item.created_at || item.ingested_at)
+      return age < 30 * 24 * 60 * 60 * 1000
+    }).length
+
+    return {
+      thisWeek,
+      thisMonth: thisMonth - thisWeek,
+      older: items.length - thisMonth
+    }
+  }
+
+  function getLengthDistribution(items) {
+    const short = items.filter((item) => (item.raw_text?.length || 0) < 500).length
+    const medium = items.filter((item) => {
+      const len = item.raw_text?.length || 0
+      return len >= 500 && len < 2000
+    }).length
+    const long = items.filter((item) => (item.raw_text?.length || 0) >= 2000).length
+
+    return { short, medium, long }
+  }
+
+  function generateInsights(items) {
+    const insights = []
+
+    if (items.length === 0) {
+      insights.push({
+        type: 'opportunity',
+        icon: FiTarget,
+        title: 'Empty Knowledge Base',
+        description: 'Start building your knowledge by adding your first content.',
+        action: 'Add Content',
+        actionUrl: `/kb/${id}/add-content`
+      })
+      return insights
+    }
+
+    // Freshness insight
+    const freshness = getContentFreshness(items)
+    if (freshness.stale > freshness.fresh) {
+      insights.push({
+        type: 'warning',
+        icon: FiClock,
+        title: 'Content Getting Stale',
+        description: `${freshness.stale} items are over 6 months old. Consider updating or archiving.`,
+        action: 'Review Content'
+      })
+    }
+
+    // Duplicates insight
+    const duplicates = findPotentialDuplicates(items)
+    if (duplicates.length > 0) {
+      insights.push({
+        type: 'improvement',
+        icon: FiRefreshCw,
+        title: 'Potential Duplicates Found',
+        description: `Found ${duplicates.length} potential duplicate pairs. Merging could improve organization.`,
+        action: 'Review Duplicates'
+      })
+    }
+
+    // Growth opportunity
+    const topics = getTopTopics(items)
+    if (topics.length > 0) {
+      insights.push({
+        type: 'opportunity',
+        icon: FiTrendingUp,
+        title: 'Expand Your Knowledge',
+        description: `Strong coverage of "${topics[0].topic}". Consider adding related topics.`,
+        action: 'Explore Topics'
+      })
+    }
+
+    return insights.slice(0, 3)
+  }
+
+  function getMostValuableContent(items) {
+    // Simulate content value based on various factors
+    return items
+      .map((item) => ({
+        ...item,
+        value: calculateContentValue(item)
+      }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 5)
+  }
+
+  function calculateContentValue(item) {
+    let value = 0
+
+    // Length suggests depth
+    value += Math.min(50, (item.raw_text?.length || 0) / 100)
+
+    // Having a title suggests organization
+    if (item.title) value += 20
+
+    // Recency adds value
+    const age = Date.now() - new Date(item.created_at || item.ingested_at)
+    const daysSinceCreation = age / (1000 * 60 * 60 * 24)
+    value += Math.max(0, 30 - daysSinceCreation / 10)
+
+    return Math.round(value)
+  }
 
   const handleDeleteKB = async () => {
     if (
@@ -55,7 +420,6 @@ export default function ViewKB() {
       navigate('/kbmanager')
     } catch (err) {
       console.error('Error deleting KB:', err)
-      // Could add error state here if needed
     }
   }
 
@@ -100,7 +464,7 @@ export default function ViewKB() {
 
   const fetchSharingInfo = async () => {
     if (!kb || !kb.is_own) return
-    
+
     setLoadingSharingInfo(true)
     try {
       const info = await knowledgeBasesAPI.getKnowledgeBaseSharing(kb.id)
@@ -113,7 +477,6 @@ export default function ViewKB() {
     }
   }
 
-  // Load sharing info when settings tab is active and KB is loaded
   useEffect(() => {
     if (activeTab === 'settings' && kb && kb.is_own && !sharingInfo) {
       fetchSharingInfo()
@@ -133,11 +496,11 @@ export default function ViewKB() {
   const getVisibilityIcon = (visibility) => {
     switch (visibility) {
       case 'private':
-        return <FiLock className="w-4 h-4 text-red-500" />
+        return <FiLock className="w-4 h-4 text-stone-500" />
       case 'org':
         return <FiUsers className="w-4 h-4" style={{ color: '#62add1' }} />
       case 'public':
-        return <FiGlobe className="w-4 h-4 text-green-500" />
+        return <FiGlobe className="w-4 h-4 text-stone-500" />
       default:
         return <FiLock className="w-4 h-4 text-stone-500" />
     }
@@ -153,7 +516,7 @@ export default function ViewKB() {
         return '📝'
       case 'files':
         return '📁'
-      case 'text':
+      case 'text_note':
         return '📄'
       default:
         return '📋'
@@ -163,7 +526,10 @@ export default function ViewKB() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-6 w-6 border-b-2" style={{ borderBottomColor: '#62add1' }}></div>
+        <div
+          className="animate-spin rounded-full h-6 w-6 border-b-2"
+          style={{ borderBottomColor: '#62add1' }}
+        ></div>
       </div>
     )
   }
@@ -172,16 +538,14 @@ export default function ViewKB() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
         <div className="max-w-4xl mx-auto px-6 py-8">
-          <div className="bg-red-50/80 backdrop-blur border border-red-200/60 rounded-xl p-6">
-            <h2 className="text-base font-medium text-red-900 mb-2">
-              Knowledge base not found
-            </h2>
-            <p className="text-red-700 text-sm mb-4">
+          <div className="bg-stone-50/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
+            <h2 className="text-base font-medium text-stone-900 mb-2">Knowledge base not found</h2>
+            <p className="text-stone-700 text-sm mb-4">
               The knowledge base you are looking for does not exist or you do not have access to it.
             </p>
             <button
               onClick={() => navigate('/kbmanager')}
-              className="flex items-center space-x-2 text-red-700 hover:text-red-900 text-sm font-medium"
+              className="flex items-center space-x-2 text-stone-700 hover:text-stone-900 text-sm font-medium"
             >
               <FiArrowLeft className="w-4 h-4" />
               <span>Back to Knowledge Bases</span>
@@ -194,7 +558,7 @@ export default function ViewKB() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
-      <div className="max-w-6xl mx-auto px-6 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <button
@@ -205,28 +569,28 @@ export default function ViewKB() {
             <span className="text-sm font-medium">Back to Knowledge Bases</span>
           </button>
 
-          {/* Since all KBs in the list are owned by the current user, we can show controls */}
           {kb && (
             <div className="flex items-center space-x-3">
               <button
-                className="flex items-center space-x-2 px-3 py-2 text-stone-700 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
-                title="Edit"
+                onClick={() => navigate(`/kb/${id}/add-content`)}
+                className="flex items-center space-x-2 px-4 py-2 text-white rounded-lg transition-colors text-sm font-medium"
+                style={{ backgroundColor: '#62add1' }}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
               >
-                <FiEdit2 className="w-4 h-4" />
-                <span>Edit</span>
+                <FiDownload className="w-4 h-4" />
+                <span>Add Content</span>
               </button>
               <button
                 onClick={handleShareKB}
                 className="flex items-center space-x-2 px-3 py-2 text-stone-700 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
-                title="Share"
               >
                 <FiShare2 className="w-4 h-4" />
                 <span>Share</span>
               </button>
               <button
                 onClick={handleDeleteKB}
-                className="flex items-center space-x-2 px-3 py-2 text-red-600 border border-red-300 rounded-lg hover:bg-red-50 transition-colors text-sm font-medium"
-                title="Delete"
+                className="flex items-center space-x-2 px-3 py-2 text-stone-600 border border-stone-300 rounded-lg hover:bg-stone-50 transition-colors text-sm font-medium"
               >
                 <FiTrash2 className="w-4 h-4" />
                 <span>Delete</span>
@@ -235,49 +599,36 @@ export default function ViewKB() {
           )}
         </div>
 
-        {/* Knowledge Base Info */}
+        {/* Knowledge Base Header */}
         <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6 mb-6">
-          <div className="flex items-start space-x-4">
-            <div className="text-2xl">{getSourceTypeIcon(kb.source_type)}</div>
+          <div className="flex items-start">
             <div className="flex-1">
               <div className="flex items-center space-x-3 mb-2">
-                <h1 className="text-xl font-medium text-stone-900">{kb.name}</h1>
-                <div className="flex items-center space-x-2">
-                  {getVisibilityIcon(kb.visibility)}
-                  <span className="text-xs text-stone-500 capitalize">{kb.visibility}</span>
-                </div>
+                <h1 className="text-2xl font-medium text-stone-900">{kb.name}</h1>
               </div>
 
-              {kb.description && <p className="text-stone-600 text-sm mb-4">{kb.description}</p>}
+              {kb.description && <p className="text-stone-600 mb-4">{kb.description}</p>}
 
-              <div className="flex items-center space-x-6 text-xs text-stone-500">
+              <div className="flex items-center space-x-6 text-sm text-stone-500">
                 <div className="flex items-center space-x-2">
-                  <FiUser className="w-3 h-3" />
-                  <span>Created by you</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <FiCalendar className="w-3 h-3" />
-                  <span>{new Date(kb.created_at).toLocaleDateString()}</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <FiFileText className="w-3 h-3" />
+                  <FiFileText className="w-4 h-4" />
                   <span>{knowledgeItems.length} items</span>
                 </div>
-              </div>
-
-              {kb.tags && kb.tags.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {kb.tags.map((tag, index) => (
-                    <span
-                      key={index}
-                      className="inline-block px-2 py-0.5 text-xs rounded-md"
-                      style={{ backgroundColor: 'rgba(98, 173, 209, 0.1)', color: '#62add1' }}
-                    >
-                      {tag}
-                    </span>
-                  ))}
+                <div className="flex items-center space-x-2">
+                  <FiZap className="w-4 h-4" />
+                  <span>Quality: {contentIntelligence.health.quality.grade}</span>
                 </div>
-              )}
+                <div className="flex items-center space-x-2">
+                  <FiTrendingUp className="w-4 h-4" />
+                  <span>{contentIntelligence.health.freshness.freshScore}% fresh</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <FiCalendar className="w-4 h-4" />
+                  <span>
+                    Updated {new Date(kb.updated_at || kb.created_at).toLocaleDateString()}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -286,217 +637,304 @@ export default function ViewKB() {
         <div className="border-b border-stone-200/50 mb-6">
           <nav className="-mb-px flex space-x-6">
             {[
-              { id: 'overview', label: 'Overview' },
-              { id: 'documents', label: `Documents (${knowledgeItems.length})` },
-              { id: 'settings', label: 'Settings' }
+              { id: 'intelligence', label: 'Intelligence', icon: FiZap },
+              { id: 'content', label: `Content (${knowledgeItems.length})`, icon: FiFileText },
+              { id: 'settings', label: 'Settings', icon: FiUser }
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2 text-sm font-medium border-b-2 transition-all duration-200 ${
+                className={`flex items-center space-x-2 px-4 py-3 text-sm font-medium border-b-2 transition-all duration-200 ${
                   activeTab === tab.id
                     ? 'text-white'
                     : 'text-stone-600 border-transparent hover:text-stone-900'
                 }`}
-                style={activeTab === tab.id ? { 
-                  borderColor: '#62add1', 
-                  color: '#62add1' 
-                } : {}}
+                style={
+                  activeTab === tab.id
+                    ? {
+                        borderColor: '#62add1',
+                        color: '#62add1'
+                      }
+                    : {}
+                }
               >
-                {tab.label}
+                <tab.icon className="w-4 h-4" />
+                <span>{tab.label}</span>
               </button>
             ))}
           </nav>
         </div>
 
         {/* Tab Content */}
-        {activeTab === 'overview' && (
-          <div className="space-y-5">
-            {/* Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-medium text-stone-500 uppercase tracking-wider">Total Items</p>
-                    <p className="text-2xl font-light text-stone-900 mt-1">{knowledgeItems.length}</p>
-                  </div>
-                  <FiFileText className="w-8 h-8 text-stone-400" />
-                </div>
-              </div>
-
-              <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-medium text-stone-500 uppercase tracking-wider">Total Words</p>
-                    <p className="text-2xl font-light text-stone-900 mt-1">
-                      {knowledgeItems.reduce((total, item) => {
-                        const wordCount = item.metadata?.word_count || (item.raw_text?.split(' ').length || 0)
-                        return total + wordCount
-                      }, 0).toLocaleString()}
-                    </p>
-                  </div>
-                  <FiEdit2 className="w-8 h-8 text-stone-400" />
-                </div>
-              </div>
-
-              <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-medium text-stone-500 uppercase tracking-wider">Source Types</p>
-                    <p className="text-2xl font-light text-stone-900 mt-1">
-                      {new Set(knowledgeItems.map(item => item.source_type)).size}
-                    </p>
-                  </div>
-                  <FiShare2 className="w-8 h-8 text-stone-400" />
-                </div>
-              </div>
-
-              <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-medium text-stone-500 uppercase tracking-wider">Last Updated</p>
-                    <p className="text-2xl font-light text-stone-900 mt-1">
-                      {knowledgeItems.length > 0 
-                        ? new Date(Math.max(...knowledgeItems.map(item => new Date(item.ingested_at)))).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-                        : 'Never'
-                      }
-                    </p>
-                  </div>
-                  <FiCalendar className="w-8 h-8 text-stone-400" />
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Actions */}
-            <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
-              <h3 className="font-medium text-stone-900 mb-4 text-base">Quick Actions</h3>
-              <div className="flex justify-center">
-                <button 
-                  onClick={() => navigate(`/kb/${id}/add-content`)}
-                  className="flex items-center space-x-3 px-6 py-3 text-white rounded-lg transition-colors"
-                  style={{ backgroundColor: '#62add1' }}
-                  onMouseEnter={(e) => e.target.style.backgroundColor = '#4a8fb8'}
-                  onMouseLeave={(e) => e.target.style.backgroundColor = '#62add1'}
+        {activeTab === 'intelligence' && (
+          <div className="space-y-6">
+            {/* Insights Cards */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {contentIntelligence.insights.map((insight, index) => (
+                <div
+                  key={index}
+                  className={`bg-white/80 backdrop-blur border rounded-xl p-5 ${
+                    insight.type === 'warning'
+                      ? 'border-stone-300'
+                      : insight.type === 'improvement'
+                        ? 'border-blue-200'
+                        : 'border-stone-300'
+                  }`}
                 >
-                  <FiDownload className="w-4 h-4" />
-                  <div className="text-left">
-                    <p className="text-sm font-medium">Add Content</p>
-                    <p className="text-xs opacity-90">Upload or paste new content</p>
+                  <div className="flex items-start space-x-3">
+                    <insight.icon
+                      className={`w-5 h-5 mt-0.5 ${
+                        insight.type === 'warning'
+                          ? 'text-stone-500'
+                          : insight.type === 'improvement'
+                            ? 'text-blue-500'
+                            : 'text-stone-500'
+                      }`}
+                    />
+                    <div className="flex-1">
+                      <h3 className="font-medium text-stone-900 mb-1">{insight.title}</h3>
+                      <p className="text-sm text-stone-600 mb-3">{insight.description}</p>
+                      {insight.action && (
+                        <button
+                          onClick={() => insight.actionUrl && navigate(insight.actionUrl)}
+                          className="text-sm font-medium transition-colors"
+                          style={{ color: '#62add1' }}
+                          onMouseEnter={(e) => (e.target.style.color = '#4a8fb8')}
+                          onMouseLeave={(e) => (e.target.style.color = '#62add1')}
+                        >
+                          {insight.action} →
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </button>
-              </div>
+                </div>
+              ))}
             </div>
 
-            {/* Content Breakdown */}
-            <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
-              <h3 className="font-medium text-stone-900 mb-4 text-base">Content Breakdown</h3>
-              {knowledgeItems.length > 0 ? (
-                <div className="space-y-3">
-                  {Object.entries(
-                    knowledgeItems.reduce((acc, item) => {
-                      const type = item.source_type || 'unknown'
-                      acc[type] = (acc[type] || 0) + 1
-                      return acc
-                    }, {})
-                  ).map(([sourceType, count]) => (
-                    <div key={sourceType} className="flex items-center justify-between">
-                      <div className="flex items-center space-x-3">
-                        <span className="text-lg">{getSourceTypeIcon(sourceType)}</span>
-                        <div>
-                          <p className="text-sm font-medium text-stone-900 capitalize">{sourceType}</p>
-                          <p className="text-xs text-stone-500">{count} item{count !== 1 ? 's' : ''}</p>
+            {/* Knowledge Intelligence Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Content Health Dashboard */}
+              <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
+                <div className="flex items-center space-x-2 mb-4">
+                  <FiZap className="w-5 h-5" style={{ color: '#62add1' }} />
+                  <h3 className="font-medium text-stone-900">Content Health</h3>
+                </div>
+
+                <div className="space-y-4">
+                  {/* Overall Quality Score */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-stone-700">Overall Quality</span>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-16 bg-stone-200 rounded-full h-2">
+                        <div
+                          className="h-2 rounded-full transition-all duration-300"
+                          style={{
+                            backgroundColor: '#62add1',
+                            width: `${contentIntelligence.health.quality.overall}%`
+                          }}
+                        ></div>
+                      </div>
+                      <span className="text-lg font-medium" style={{ color: '#62add1' }}>
+                        {contentIntelligence.health.quality.grade}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Quality Factors */}
+                  <div className="space-y-2">
+                    {contentIntelligence.health.quality.factors.map((factor, index) => (
+                      <div key={index} className="flex items-center justify-between text-sm">
+                        <span className="text-stone-600">{factor.name}</span>
+                        <div className="flex items-center space-x-2">
+                          <div className="w-12 bg-stone-200 rounded-full h-1.5">
+                            <div
+                              className="h-1.5 rounded-full"
+                              style={{
+                                backgroundColor: '#62add1',
+                                width: `${(factor.score / factor.max) * 100}%`
+                              }}
+                            ></div>
+                          </div>
+                          <span className="text-xs text-stone-500 w-8 text-right">
+                            {Math.round((factor.score / factor.max) * 100)}%
+                          </span>
                         </div>
                       </div>
-                      <div className="flex items-center">
-                        <div className="w-24 bg-stone-200 rounded-full h-2 mr-3">
-                          <div 
-                            className="h-2 rounded-full" 
-                            style={{ backgroundColor: '#62add1', width: `${(count / knowledgeItems.length) * 100}%` }}
-                          ></div>
+                    ))}
+                  </div>
+
+                  {/* Freshness Indicator */}
+                  <div className="border-t border-stone-200 pt-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-stone-700">Content Freshness</span>
+                      <span className="text-sm" style={{ color: '#62add1' }}>
+                        {contentIntelligence.health.freshness.freshScore}%
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div className="text-center">
+                        <div className="text-stone-700 font-medium">
+                          {contentIntelligence.health.freshness.fresh}
                         </div>
-                        <span className="text-xs text-stone-500 w-8 text-right">
-                          {Math.round((count / knowledgeItems.length) * 100)}%
-                        </span>
+                        <div className="text-stone-500">Fresh</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-stone-700 font-medium">
+                          {contentIntelligence.health.freshness.recent}
+                        </div>
+                        <div className="text-stone-500">Recent</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-stone-700 font-medium">
+                          {contentIntelligence.health.freshness.stale}
+                        </div>
+                        <div className="text-stone-500">Stale</div>
                       </div>
                     </div>
-                  ))}
+                  </div>
                 </div>
-              ) : (
-                <p className="text-stone-500 text-center py-4 text-sm">
-                  No content to analyze yet.
-                </p>
-              )}
+              </div>
+
+              {/* Topic Intelligence */}
+              <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
+                <div className="flex items-center space-x-2 mb-4">
+                  <FiTarget className="w-5 h-5" style={{ color: '#62add1' }} />
+                  <h3 className="font-medium text-stone-900">Knowledge Topics</h3>
+                </div>
+
+                {contentIntelligence.topTopics.length > 0 ? (
+                  <div className="space-y-3">
+                    {contentIntelligence.topTopics.slice(0, 8).map((topic, index) => (
+                      <div key={index} className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <span
+                            className="px-2 py-1 rounded text-xs font-medium capitalize"
+                            style={{
+                              backgroundColor: 'rgba(98, 173, 209, 0.1)',
+                              color: '#4a8fb8'
+                            }}
+                          >
+                            {topic.topic}
+                          </span>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <div className="w-16 bg-stone-200 rounded-full h-1.5">
+                            <div
+                              className="h-1.5 rounded-full"
+                              style={{
+                                backgroundColor: '#62add1',
+                                width: `${Math.min(100, topic.percentage * 2)}%`
+                              }}
+                            ></div>
+                          </div>
+                          <span className="text-xs text-stone-500 w-6 text-right">
+                            {topic.count}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <FiTarget className="w-8 h-8 text-stone-300 mx-auto mb-2" />
+                    <p className="text-stone-500 text-sm">No topics identified yet</p>
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Recent Activity */}
+            {/* Most Valuable Content */}
             <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
-              <h3 className="font-medium text-stone-900 mb-4 text-base">Recent Activity</h3>
-              {knowledgeItems.length > 0 ? (
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center space-x-2">
+                  <FiTrendingUp className="w-5 h-5" style={{ color: '#62add1' }} />
+                  <h3 className="font-medium text-stone-900">High-Value Content</h3>
+                </div>
+                <button
+                  onClick={() => setActiveTab('content')}
+                  className="text-sm text-stone-500 hover:text-stone-700"
+                >
+                  View All →
+                </button>
+              </div>
+
+              {contentIntelligence.topContent.length > 0 ? (
                 <div className="space-y-3">
-                  {knowledgeItems
-                    .sort((a, b) => new Date(b.ingested_at) - new Date(a.ingested_at))
-                    .slice(0, 5)
-                    .map((item) => (
-                    <div key={item.id} className="flex items-center space-x-3 py-2">
-                      <div className="w-2 h-2 rounded-full" style={{ backgroundColor: '#62add1' }}></div>
-                      <div className="flex-1">
-                        <p className="text-sm text-stone-900">
-                          Added <span className="font-medium">{item.metadata?.title || `${item.source_type} content`}</span>
-                        </p>
-                        <p className="text-xs text-stone-500">
-                          {new Date(item.ingested_at).toLocaleDateString('en-US', { 
-                            month: 'short', 
-                            day: 'numeric',
-                            hour: 'numeric',
-                            minute: '2-digit'
-                          })}
-                        </p>
+                  {contentIntelligence.topContent.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between p-3 border border-stone-200/60 rounded-lg hover:bg-stone-50/40 transition-colors cursor-pointer"
+                      onClick={() => handleViewContent(item)}
+                    >
+                      <div className="flex items-center space-x-3">
+                        <FiFileText className="w-4 h-4 text-stone-400" />
+                        <div>
+                          <p className="font-medium text-stone-900 text-sm">
+                            {item.title || `${item.source_type} Content`}
+                          </p>
+                          <p className="text-xs text-stone-500">
+                            {item.source_type} •{' '}
+                            {new Date(item.created_at || item.ingested_at).toLocaleDateString()}
+                          </p>
+                        </div>
                       </div>
-                      <span className="px-2 py-0.5 bg-stone-100 text-stone-600 rounded text-xs">
-                        {item.source_type}
-                      </span>
+                      <div className="flex items-center space-x-2">
+                        <div className="text-right">
+                          <div className="text-xs font-medium" style={{ color: '#62add1' }}>
+                            Value: {item.value}
+                          </div>
+                        </div>
+                        <FiEye className="w-4 h-4 text-stone-400" />
+                      </div>
                     </div>
                   ))}
                 </div>
               ) : (
                 <div className="text-center py-8">
-                  <div className="w-12 h-12 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-                    <FiFileText className="w-6 h-6 text-stone-400" />
-                  </div>
-                  <p className="text-stone-500 mb-4 text-sm">No content in this knowledge base yet.</p>
-                  <button 
-                    onClick={() => navigate(`/kb/${id}/add-content`)}
-                    className="px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors"
-                    style={{ backgroundColor: '#62add1' }}
-                    onMouseEnter={(e) => e.target.style.backgroundColor = '#4a8fb8'}
-                    onMouseLeave={(e) => e.target.style.backgroundColor = '#62add1'}
-                  >
-                    Add Your First Content
-                  </button>
+                  <FiFileText className="w-8 h-8 text-stone-300 mx-auto mb-2" />
+                  <p className="text-stone-500 text-sm">No content to analyze</p>
                 </div>
               )}
             </div>
           </div>
         )}
 
-        {activeTab === 'documents' && (
+        {activeTab === 'content' && (
           <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl">
             <div className="p-6 border-b border-stone-200/50">
               <div className="flex items-center justify-between">
-                <h3 className="font-medium text-stone-900 text-base">Content</h3>
-                <button 
-                  onClick={() => navigate(`/kb/${id}/add-content`)}
-                  className="flex items-center space-x-2 px-3 py-2 border rounded-lg transition-colors text-sm font-medium"
-                  style={{ 
-                    color: '#62add1', 
-                    borderColor: 'rgba(98, 173, 209, 0.4)' 
-                  }}
-                  onMouseEnter={(e) => e.target.style.backgroundColor = 'rgba(98, 173, 209, 0.1)'}
-                  onMouseLeave={(e) => e.target.style.backgroundColor = 'transparent'}
-                >
-                  <FiDownload className="w-4 h-4" />
-                  <span>Add Content</span>
-                </button>
+                <div className="flex items-center space-x-4">
+                  <h3 className="font-medium text-stone-900 text-base">Content Library</h3>
+                  <div className="flex items-center space-x-2 text-sm text-stone-500">
+                    <span>{knowledgeItems.length} items</span>
+                    <span>•</span>
+                    <span>
+                      {Math.round(
+                        knowledgeItems.reduce(
+                          (sum, item) => sum + (item.raw_text?.length || 0),
+                          0
+                        ) / 1000
+                      )}
+                      k characters
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <button className="flex items-center space-x-2 px-3 py-2 text-stone-600 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm">
+                    <FiFilter className="w-4 h-4" />
+                    <span>Filter</span>
+                  </button>
+                  <button
+                    onClick={() => navigate(`/kb/${id}/add-content`)}
+                    className="flex items-center space-x-2 px-3 py-2 rounded-lg transition-colors text-sm font-medium text-white"
+                    style={{ backgroundColor: '#62add1' }}
+                    onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
+                    onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
+                  >
+                    <FiDownload className="w-4 h-4" />
+                    <span>Add Content</span>
+                  </button>
+                </div>
               </div>
             </div>
             <div className="p-6">
@@ -509,34 +947,35 @@ export default function ViewKB() {
                       onClick={() => handleViewContent(item)}
                     >
                       <div className="flex items-center space-x-3">
-                        <FiFileText className="w-4 h-4 text-stone-400" />
+                        <span className="text-lg">{getSourceTypeIcon(item.source_type)}</span>
                         <div>
                           <p className="font-medium text-stone-900 text-sm">
-                            {item.metadata?.title || `${item.source_type} Content` || 'Untitled Content'}
+                            {item.title || `${item.source_type} Content`}
                           </p>
                           <p className="text-xs text-stone-500">
                             {item.source_type} • Added{' '}
-                            {new Date(item.ingested_at).toLocaleDateString()}
-                            {item.metadata?.word_count && ` • ${item.metadata.word_count} words`}
+                            {new Date(item.created_at || item.ingested_at).toLocaleDateString()}
+                            {item.raw_text &&
+                              ` • ${Math.round(item.raw_text.length / 100) * 100} chars`}
                           </p>
                           {item.raw_text && (
                             <p className="text-xs text-stone-400 mt-1 truncate max-w-md">
-                              {item.raw_text.substring(0, 100)}...
+                              {item.raw_text.substring(0, 120)}...
                             </p>
                           )}
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <span 
+                        <span
                           className="px-2 py-0.5 rounded text-xs"
-                          style={{ 
-                            backgroundColor: 'rgba(98, 173, 209, 0.15)', 
-                            color: '#4a8fb8' 
+                          style={{
+                            backgroundColor: 'rgba(98, 173, 209, 0.15)',
+                            color: '#4a8fb8'
                           }}
                         >
                           {item.source_type}
                         </span>
-                        <button 
+                        <button
                           className="p-2 text-stone-400 hover:text-stone-600 transition-colors"
                           onClick={(e) => {
                             e.stopPropagation()
@@ -550,19 +989,19 @@ export default function ViewKB() {
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-8">
-                  <div className="w-12 h-12 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-                    <FiFileText className="w-6 h-6 text-stone-400" />
+                <div className="text-center py-12">
+                  <div className="w-16 h-16 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+                    <FiFileText className="w-8 h-8 text-stone-400" />
                   </div>
-                  <p className="text-stone-500 mb-4 text-sm">No content in this knowledge base yet.</p>
-                  <button 
+                  <p className="text-stone-500 mb-4">No content in this knowledge base yet.</p>
+                  <button
                     onClick={() => navigate(`/kb/${id}/add-content`)}
                     className="px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors"
                     style={{ backgroundColor: '#62add1' }}
-                    onMouseEnter={(e) => e.target.style.backgroundColor = '#4a8fb8'}
-                    onMouseLeave={(e) => e.target.style.backgroundColor = '#62add1'}
+                    onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
+                    onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
                   >
-                    Add Content
+                    Add Your First Content
                   </button>
                 </div>
               )}
@@ -585,7 +1024,7 @@ export default function ViewKB() {
                 </div>
               </div>
 
-              {/* Sharing Information - only show for owned KBs */}
+              {/* Sharing Information */}
               {kb.is_own && (
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -603,7 +1042,7 @@ export default function ViewKB() {
                   <p className="text-xs text-stone-600 mb-3">
                     Users who have been granted access to this knowledge base
                   </p>
-                  
+
                   {loadingSharingInfo ? (
                     <div className="flex items-center justify-center py-6">
                       <div
@@ -612,10 +1051,12 @@ export default function ViewKB() {
                       ></div>
                     </div>
                   ) : sharingInfo && sharingInfo.error ? (
-                    <div className="p-3 bg-red-50 rounded-lg">
-                      <p className="text-xs text-red-700">{sharingInfo.error}</p>
+                    <div className="p-3 bg-stone-50 rounded-lg">
+                      <p className="text-xs text-stone-700">{sharingInfo.error}</p>
                     </div>
-                  ) : sharingInfo && sharingInfo.shared_with && sharingInfo.shared_with.length > 0 ? (
+                  ) : sharingInfo &&
+                    sharingInfo.shared_with &&
+                    sharingInfo.shared_with.length > 0 ? (
                     <div className="space-y-2">
                       {sharingInfo.shared_with.map((user, index) => (
                         <div
@@ -630,7 +1071,8 @@ export default function ViewKB() {
                               <p className="text-xs text-stone-500">{user.email}</p>
                             )}
                             <p className="text-xs text-stone-500 mt-1">
-                              Shared {new Date(user.shared_at).toLocaleDateString('en-US', {
+                              Shared{' '}
+                              {new Date(user.shared_at).toLocaleDateString('en-US', {
                                 month: 'short',
                                 day: 'numeric',
                                 year: 'numeric'
@@ -641,7 +1083,7 @@ export default function ViewKB() {
                             <span
                               className={`px-2 py-1 rounded text-xs font-medium ${
                                 user.permission === 'write'
-                                  ? 'bg-green-100 text-green-700'
+                                  ? 'bg-stone-100 text-stone-700'
                                   : 'bg-blue-100 text-blue-700'
                               }`}
                             >
@@ -669,7 +1111,9 @@ export default function ViewKB() {
                     </div>
                   ) : (
                     <div className="text-center py-4">
-                      <p className="text-xs text-stone-400">Click refresh to load sharing information</p>
+                      <p className="text-xs text-stone-400">
+                        Click refresh to load sharing information
+                      </p>
                     </div>
                   )}
                 </div>
@@ -686,21 +1130,22 @@ export default function ViewKB() {
         )}
       </div>
 
-      {/* Content Modal */}
+      {/* Content Modal - keeping the existing modal */}
       {showContentModal && selectedItem && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col">
-            {/* Modal Header */}
             <div className="flex items-center justify-between p-6 border-b border-stone-200">
               <div className="flex items-center space-x-3">
                 <span className="text-xl">{getSourceTypeIcon(selectedItem.source_type)}</span>
                 <div>
                   <h2 className="text-lg font-medium text-stone-900">
-                    {selectedItem.metadata?.title || `${selectedItem.source_type} Content` || 'Untitled Content'}
+                    {selectedItem.title || `${selectedItem.source_type} Content`}
                   </h2>
                   <p className="text-sm text-stone-500">
-                    {selectedItem.source_type} • Added {new Date(selectedItem.ingested_at).toLocaleDateString()}
-                    {selectedItem.metadata?.word_count && ` • ${selectedItem.metadata.word_count} words`}
+                    {selectedItem.source_type} • Added{' '}
+                    {new Date(
+                      selectedItem.created_at || selectedItem.ingested_at
+                    ).toLocaleDateString()}
                   </p>
                 </div>
               </div>
@@ -712,43 +1157,10 @@ export default function ViewKB() {
               </button>
             </div>
 
-            {/* Modal Content */}
-            <div className="flex-1 overflow-y-auto p-6">
-              {/* Metadata */}
-              {selectedItem.metadata && Object.keys(selectedItem.metadata).length > 0 && (
-                <div className="mb-6">
-                  <h3 className="text-sm font-medium text-stone-700 mb-3">Metadata</h3>
-                  <div className="bg-stone-50 rounded-lg p-4 space-y-2">
-                    {Object.entries(selectedItem.metadata).map(([key, value]) => (
-                      <div key={key} className="flex justify-between items-start">
-                        <span className="text-xs font-medium text-stone-600 capitalize">
-                          {key.replace(/_/g, ' ')}:
-                        </span>
-                        <span className="text-xs text-stone-800 max-w-md text-right">
-                          {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Source Reference */}
-              {selectedItem.source_ref && (
-                <div className="mb-6">
-                  <h3 className="text-sm font-medium text-stone-700 mb-3">Source Reference</h3>
-                  <div className="bg-stone-50 rounded-lg p-4">
-                    <p className="text-xs text-stone-800 font-mono break-all">
-                      {selectedItem.source_ref}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Raw Text Content */}
+            <div className="flex-1 overflow-y-auto p-6 scrollbar-hide">
               <div>
                 <h3 className="text-sm font-medium text-stone-700 mb-3">Content</h3>
-                <div className="bg-stone-50 rounded-lg p-4 max-h-96 overflow-y-auto">
+                <div className="bg-stone-50 rounded-lg p-4 max-h-96 overflow-y-auto scrollbar-hide">
                   {selectedItem.raw_text ? (
                     <pre className="text-sm text-stone-800 whitespace-pre-wrap font-sans leading-relaxed">
                       {selectedItem.raw_text}
@@ -760,7 +1172,6 @@ export default function ViewKB() {
               </div>
             </div>
 
-            {/* Modal Footer */}
             <div className="flex items-center justify-end space-x-3 p-6 border-t border-stone-200">
               <button
                 onClick={closeContentModal}
@@ -771,12 +1182,11 @@ export default function ViewKB() {
               <button
                 onClick={() => {
                   navigator.clipboard.writeText(selectedItem.raw_text || '')
-                  // Could add a toast notification here
                 }}
                 className="px-4 py-2 text-white rounded-lg transition-colors text-sm font-medium"
                 style={{ backgroundColor: '#62add1' }}
-                onMouseEnter={(e) => e.target.style.backgroundColor = '#4a8fb8'}
-                onMouseLeave={(e) => e.target.style.backgroundColor = '#62add1'}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
               >
                 Copy Content
               </button>
@@ -785,7 +1195,7 @@ export default function ViewKB() {
         </div>
       )}
 
-      {/* Share Modal */}
+      {/* Share Modal - keeping existing */}
       {showShareModal && kb && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-md w-full p-6">

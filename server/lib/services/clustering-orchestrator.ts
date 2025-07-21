@@ -3,6 +3,7 @@ import { EmbeddingService } from './auto-onboarding/embedding/embedding-service'
 import { UMAPService } from './auto-onboarding/clustering/umap-service';
 import { hdbscanService } from './auto-onboarding/clustering/hdbscan-service';
 import { AnalysisService } from './auto-onboarding/analysis/analysis-service';
+import { AiClusteringService } from './auto-onboarding/ai-clustering-service';
 import type { ClusteringRequest, ClusteringResponse, ClusteringCluster, ClusteringItem, ClusteringStatus } from '@/lib/types/clustering-api';
 import type { ClusteredPoint, EmbeddingPoint, HDBSCANConfig, UMAPConfig } from '@/lib/types/clustering';
 import type { NamedAndSummarizedCluster } from '@/lib/types/auto-onboarding';
@@ -12,12 +13,14 @@ export class ClusteringOrchestrator {
   private embeddingService: EmbeddingService;
   private umapService: UMAPService;
   private analysisService: AnalysisService;
+  private aiClusteringService: AiClusteringService;
 
   constructor() {
     this.dataLoader = new ClusteringDataLoader();
     this.embeddingService = new EmbeddingService();
     this.umapService = new UMAPService();
     this.analysisService = new AnalysisService();
+    this.aiClusteringService = new AiClusteringService();
   }
 
 
@@ -114,6 +117,7 @@ export class ClusteringOrchestrator {
       // Stage 5: AI Analysis
       const enableAINaming = request.config?.analysis?.enableAINaming ?? true;
       const enableNoiseReclassification = request.config?.analysis?.enableNoisreclassification ?? true;
+      const enableClusterMerging = request.config?.analysis?.enableClusterMerging ?? true;
       const maxClustersToName = request.config?.analysis?.maxClustersToName;
 
       let namedClusters: NamedAndSummarizedCluster[] = [];
@@ -129,7 +133,28 @@ export class ClusteringOrchestrator {
         namedClusters = await this.performAIAnalysis(clusteringResult.points, enableNoiseReclassification, maxClustersToName);
       }
 
-      // Stage 6: Format Results
+      // Stage 6: Cluster Merging (if enabled)
+      let finalPoints = clusteringResult.points;
+      let finalClusters = namedClusters;
+      if (enableClusterMerging && namedClusters.length > 1) {
+        statusCallback?.({
+          stage: 'merging',
+          progress: 90,
+          description: 'Optimizing clusters with AI merging...',
+          startTime: new Date(startTime).toISOString(),
+          currentTime: new Date().toISOString()
+        });
+
+        const mergeResult = await this.aiClusteringService.executeMergeProcess(finalPoints, finalClusters);
+        finalPoints = mergeResult.updatedPoints;
+        finalClusters = mergeResult.updatedClusters;
+        
+        if (mergeResult.mergeResult.mergesPerformed > 0) {
+          console.log(`[clustering-orchestrator.ts] Cluster merging complete: ${mergeResult.mergeResult.mergesPerformed} merges performed, ${mergeResult.mergeResult.totalEmailsMoved} emails moved`);
+        }
+      }
+
+      // Stage 7: Format Results
       statusCallback?.({
         stage: 'complete',
         progress: 100,
@@ -139,16 +164,17 @@ export class ClusteringOrchestrator {
       });
 
       const formattedResults = this.formatClusteringResults(
-        clusteringResult.points, 
+        finalPoints, 
         dataResult.data, 
         clusteringResult,
-        namedClusters,
+        finalClusters,
         {
           hdbscan: hdbscanConfig,
           umap: umapResult.config,
           analysis: {
             enableAINaming,
             enableNoisreclassification: enableNoiseReclassification,
+            enableClusterMerging,
             maxClustersToName
           }
         }
@@ -240,16 +266,44 @@ export class ClusteringOrchestrator {
       console.log(`[clustering-orchestrator.ts] Reclassifying ${noisePoints.length} noise points...`);
       
       let reclassified = 0;
+      const reclassificationDecisions: Array<{ pointId: string; decision: string; targetCluster?: number }> = [];
+      
       for (const noisePoint of noisePoints) {
         try {
           const result = await this.analysisService.reclassifyNoisePoint(noisePoint.point, namedClusters);
+          
           if (result.shouldReclassify && result.targetClusterId !== undefined) {
+            // Apply the reclassification by moving the point to the target cluster
+            noisePoint.clusterId = result.targetClusterId;
+            
+            // Add to target cluster
+            if (!clusters.has(result.targetClusterId)) {
+              clusters.set(result.targetClusterId, []);
+            }
+            clusters.get(result.targetClusterId)!.push(noisePoint);
+            
             reclassified++;
+            reclassificationDecisions.push({
+              pointId: noisePoint.point.id,
+              decision: 'RECLASSIFY',
+              targetCluster: result.targetClusterId
+            });
           }
         } catch (error) {
           console.error(`[clustering-orchestrator.ts] Failed to reclassify noise point ${noisePoint.point.id}:`, error);
         }
       }
+      
+      // Remove reclassified points from noise cluster
+      if (reclassified > 0) {
+        const remainingNoisePoints = noisePoints.filter(np => 
+          !reclassificationDecisions.some(d => 
+            d.pointId === np.point.id && d.decision === 'RECLASSIFY'
+          )
+        );
+        clusters.set(-1, remainingNoisePoints);
+      }
+      
       console.log(`[clustering-orchestrator.ts] Reclassified ${reclassified} of ${noisePoints.length} noise points`);
     }
 
@@ -264,7 +318,7 @@ export class ClusteringOrchestrator {
     originalData: { id: string; title: string; content: string; source: string }[],
     clusteringResult: { totalPoints: number },
     namedClusters: NamedAndSummarizedCluster[],
-    configUsed: { hdbscan: HDBSCANConfig; umap: UMAPConfig; analysis: { enableAINaming: boolean; enableNoisreclassification: boolean; maxClustersToName: number | undefined } }
+    configUsed: { hdbscan: HDBSCANConfig; umap: UMAPConfig; analysis: { enableAINaming: boolean; enableNoisreclassification: boolean; enableClusterMerging: boolean; maxClustersToName: number | undefined } }
   ) {
     // Group points by cluster
     const clusters = new Map<number, ClusteredPoint[]>();

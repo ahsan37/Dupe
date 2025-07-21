@@ -4,6 +4,7 @@ import { AuthProvider } from './components/AuthProvider'
 import Layout from './components/Layout'
 import Login from './pages/Login'
 import Welcome from './pages/Welcome'
+import OnboardingIntegrations from './pages/OnboardingIntegrations'
 import Ask from './pages/Ask'
 import KBManager from './pages/KBManager'
 import CreateKB from './pages/CreateKB'
@@ -14,6 +15,7 @@ import Integrations from './pages/Integrations'
 import Connections from './pages/Connections'
 import ConnectionsTest from './pages/ConnectionsTest'
 import Clustering from './pages/Clustering'
+import OnboardingClustering from './pages/OnboardingClustering'
 import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
@@ -29,6 +31,26 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Welcome />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Onboarding Integrations - standalone without Layout */}
+          <Route
+            path="/onboarding-integrations"
+            element={
+              <ProtectedRoute>
+                <OnboardingIntegrations />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Onboarding Clustering - standalone without Layout */}
+          <Route
+            path="/onboarding-clustering"
+            element={
+              <ProtectedRoute>
+                <OnboardingClustering />
               </ProtectedRoute>
             }
           />

@@ -245,7 +245,7 @@ export default function KBSelectorModal({
               </div>
 
               {/* Content */}
-              <div className="flex-1 overflow-y-auto px-6 py-4">
+              <div className="flex-1 overflow-y-auto px-6 py-4 scrollbar-hide">
                 {filteredDupes.length === 0 ? (
                   <div className="text-center py-12">
                     <div className="w-12 h-12 bg-stone-700 rounded-xl flex items-center justify-center mx-auto mb-4">
