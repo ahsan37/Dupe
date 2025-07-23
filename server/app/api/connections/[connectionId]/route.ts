@@ -16,7 +16,7 @@ export async function OPTIONS() {
  * Changes the status of the given connectionId from 'pending' → 'accepted' or 'rejected'.
  * RLS "conn_update" ensures only user_a or user_b can perform this update.
  */
-export async function PATCH(req: NextRequest, { params }: { params: { connectionId: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ connectionId: string }> }) {
   try {
     // Await params before using
     const { connectionId } = await params;
@@ -67,7 +67,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { connection
  * 
  * Deletes a connection row entirely (cancel or unfriend). RLS "conn_delete" ensures only participants can delete.
  */
-export async function DELETE(req: NextRequest, { params }: { params: { connectionId: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ connectionId: string }> }) {
   try {
     // Await params before using
     const { connectionId } = await params;

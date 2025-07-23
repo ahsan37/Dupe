@@ -8,7 +8,7 @@ export async function OPTIONS() {
 }
 
 // GET /api/knowledge-bases/[id] - Get knowledge base details
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
         const authToken = extractAuthToken(req);
         if (!authToken) {
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 }
 
 // PATCH /api/knowledge-bases/[id] - Update a knowledge base
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
         const authToken = extractAuthToken(req);
         if (!authToken) {
@@ -118,7 +118,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 // DELETE /api/knowledge-bases/[id] - Delete a knowledge base
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
         const authToken = extractAuthToken(req);
         if (!authToken) {

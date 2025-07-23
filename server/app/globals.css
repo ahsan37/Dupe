@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    @apply max-w-full overflow-x-hidden;
+  }
+
+  body {
+    @apply font-sans bg-gradient-to-br from-indigo-500 via-purple-500 to-purple-700 min-h-screen text-white;
+  }
+} 

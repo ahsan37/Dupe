@@ -9,12 +9,14 @@ import {
   FiCalendar,
   FiSettings,
   FiTrash2,
-  FiMessageSquare
+  FiMessageSquare,
+  FiShare2
 } from 'react-icons/fi'
 import { useUserProfile } from '../hooks/useUserProfile'
 import { useAuth } from '../hooks/useAuth'
 import { supabase } from '../supabaseClient'
 import { useNavigate } from 'react-router-dom'
+import ShareDupeModal from '../components/ShareDupeModal'
 
 export default function UserProfile() {
   const { user } = useAuth() // Auth info (email, real name, etc.)
@@ -22,6 +24,7 @@ export default function UserProfile() {
   const [isEditing, setIsEditing] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [updating, setUpdating] = useState(false)
+  const [showShareModal, setShowShareModal] = useState(false)
   const [formData, setFormData] = useState({
     real_name: '', // User's actual name from auth
     bio: ''
@@ -342,10 +345,18 @@ export default function UserProfile() {
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-sky-200/50">
-                  <p className="text-xs text-sky-700 leading-relaxed">
+                  <p className="text-xs text-sky-700 leading-relaxed mb-3">
                     Your AI duplicate helps you search and organize your knowledge bases with
                     intelligent understanding.
                   </p>
+                  
+                  <button
+                    onClick={() => setShowShareModal(true)}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-sky-400 hover:bg-sky-500 text-white rounded-lg transition-colors text-sm font-medium"
+                  >
+                    <FiShare2 size={14} />
+                    Share Your Dupe
+                  </button>
                 </div>
               </div>
             )}
@@ -392,6 +403,12 @@ export default function UserProfile() {
           </div>
         </div>
       </div>
+      
+      {/* Share Modal */}
+      <ShareDupeModal 
+        isOpen={showShareModal} 
+        onClose={() => setShowShareModal(false)} 
+      />
     </div>
   )
 }

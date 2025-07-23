@@ -11,6 +11,10 @@ dist
 out
 build
 
+# Next.js
+.next/
+.vercel
+
 # Misc
 .DS_Store
 # Environment files: these patterns will ignore these files in the root and any subdirectory.
