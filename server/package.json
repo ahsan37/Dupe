@@ -15,6 +15,7 @@
     "setup:gmail-auth": "dotenv -e .env.local -- tsx scripts/auto-onboarding/setup-gmail-auth.ts",
     "cleanup:gmail": "dotenv -e .env.local -- tsx scripts/auto-onboarding/cleanup-gmail-connection.ts",
     "setup:clustering": "dotenv -e .env.local -- tsx scripts/auto-onboarding/setup-clustering-service.ts",
+    "create:prod-indexes": "dotenv -e .env -- tsx scripts/create-prod-indexes.ts",
     "setup": "node setup.js"
   },
   "dependencies": {
