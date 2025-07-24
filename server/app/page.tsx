@@ -639,6 +639,7 @@ function PageFooter() {
 }
 
 export default function HomePage() {
+
   const mainRef = useRef(null)
   const animatedChatRef = useRef<HTMLDivElement | null>(null)
   const isChatInView = useInView(animatedChatRef, {
