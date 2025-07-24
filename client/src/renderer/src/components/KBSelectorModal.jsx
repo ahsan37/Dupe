@@ -78,6 +78,12 @@ export default function KBSelectorModal({
     }
   })
 
+  // Sort KBs within each group by document count (descending)
+  currentUserKBs.sort((a, b) => (b.documentCount || 0) - (a.documentCount || 0))
+  Object.values(kbsByOwner).forEach(kbs => {
+    kbs.sort((a, b) => (b.documentCount || 0) - (a.documentCount || 0))
+  })
+
   // Create list of all dupes (owners)
   const allDupes = []
 

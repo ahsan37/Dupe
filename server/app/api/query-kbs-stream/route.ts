@@ -16,6 +16,7 @@ export async function OPTIONS() {
  * POST /api/query-kbs-stream
  * 
  * Stream query response from knowledge bases using Server-Sent Events
+ * Now supports cross-dupe querying!
  */
 export async function POST(req: NextRequest) {
   const startTime = Date.now();
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    console.log(`[Query KBs Stream] Starting stream: "${question}" across ${kb_ids.length} KBs for user ${user.id}`);
+    console.log(`[Query KBs Stream] Starting cross-dupe stream: "${question}" across ${kb_ids.length} KBs for user ${user.id}`);
 
     let dupeInfo: { id: string; display_name: string; avatar_url?: string; };
     try {
@@ -82,7 +83,62 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const accessibleKbIds = accessible.map((kb: KnowledgeBaseData) => kb.id);
+    // --- FIX: Patch owner info for user's own KBs ---
+    // The checkKnowledgeBaseAccess function doesn't always return owner info for the user's own KBs.
+    // We'll add it here using the dupeInfo we fetched at the start of the request.
+    accessible.forEach(kb => {
+      if (kb.is_own) {
+        kb.dupe_id = dupeInfo.id;
+        kb.owner_display_name = dupeInfo.display_name;
+      }
+    });
+    // --- END FIX ---
+
+    // --- Log accessible KBs and create a Dupe Name Map ---
+    console.log('[Query KBs Stream] Accessible KBs with owner info (after patching):', 
+      accessible.map(kb => ({
+        kb_id: kb.id,
+        kb_name: kb.name,
+        dupe_id: kb.dupe_id,
+        owner_name: kb.owner_display_name,
+        is_own: kb.is_own
+      }))
+    );
+
+    const dupeNameMap = new Map<string, string>();
+    accessible.forEach(kb => {
+      if (kb.dupe_id && kb.owner_display_name) {
+        dupeNameMap.set(kb.dupe_id, kb.owner_display_name);
+      }
+    });
+
+    console.log('[Query KBs Stream] Created Dupe Name Map from accessible KBs:', Object.fromEntries(dupeNameMap));
+    // --- END NEW ---
+
+    // Build dupeKBPairs for cross-dupe querying
+    // Group accessible KBs by their dupe_id
+    const dupeKBMap = new Map<string, string[]>();
+    
+    accessible.forEach((kb: KnowledgeBaseData) => {
+      const dupeId = kb.dupe_id;
+      if (!dupeKBMap.has(dupeId)) {
+        dupeKBMap.set(dupeId, []);
+      }
+      dupeKBMap.get(dupeId)!.push(kb.id);
+    });
+
+    // Convert to dupeKBPairs array for the service
+    const dupeKBPairs = Array.from(dupeKBMap.entries()).map(([dupeId, kbIds]) => ({
+      dupeId,
+      kbIds
+    }));
+
+    console.log(`[Query KBs Stream] Cross-dupe query setup:`, {
+      totalKBs: accessible.length,
+      dupesInvolved: dupeKBPairs.length,
+      dupeBreakdown: dupeKBPairs.map(p => ({ dupeId: p.dupeId, kbCount: p.kbIds.length }))
+    });
+
     const searchOptions = {
       topK: options.top_k || 10,
       minScore: options.min_score || 0.008,
@@ -90,13 +146,17 @@ export async function POST(req: NextRequest) {
     };
 
     const searchResults: QueryResponse = await pineconeService.queryKnowledgeBases(
-      dupeInfo.id,
-      accessibleKbIds,
+      dupeKBPairs,
       question,
       searchOptions
     );
 
-    console.log(`[Query KBs Stream] Search completed: ${searchResults.citations.length} citations found`);
+    console.log(`[Query KBs Stream] Cross-dupe search completed: ${searchResults.citations.length} citations found`);
+
+    // --- REFACTORED: Get the list of ALL dupes that were queried ---
+    const allQueriedDupeNames = Array.from(dupeNameMap.values());
+    console.log('[Query KBs Stream] All dupe names being passed to LLM:', allQueriedDupeNames);
+    // --- END REFACTORED ---
 
     // Create streaming response
     const stream = new ReadableStream({
@@ -114,6 +174,7 @@ export async function POST(req: NextRequest) {
             metadata: {
               kb_count: kb_ids.length,
               accessible_kb_count: accessible.length,
+              dupes_queried: dupeKBPairs.length,
               citations_found: searchResults.citations.length,
               search_time_ms: Date.now() - startTime
             }
@@ -126,7 +187,7 @@ export async function POST(req: NextRequest) {
           if (searchResults.citations.length === 0) {
             const noResultsEvent = {
               type: 'complete',
-              content: "I couldn't find any relevant information in your knowledge bases to answer this question. Try adding more content or rephrasing your question."
+              content: "I couldn't find any relevant information in your accessible knowledge bases to answer this question. Try adding more content or rephrasing your question."
             };
             const noResultsChunk = `data: ${JSON.stringify(noResultsEvent)}\n\n`;
             controller.enqueue(encoder.encode(noResultsChunk));
@@ -148,7 +209,9 @@ export async function POST(req: NextRequest) {
               model: options.ai_model || 'gpt-4o',
               dupeName: dupeName,
               maxTokens: 1000,
-              temperature: 0.3
+              temperature: 0.3,
+              // --- REFACTORED: Pass the full list of queried dupes ---
+              allQueriedDupeNames
             },
             // Stream callback
             (chunk) => {
@@ -158,7 +221,8 @@ export async function POST(req: NextRequest) {
               } catch (error) {
                 console.error('[Query KBs Stream] Error encoding chunk:', error);
               }
-            }
+            },
+            dupeNameMap
           );
 
           // Send done event

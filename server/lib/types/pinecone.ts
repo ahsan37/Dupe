@@ -17,6 +17,7 @@ export interface VectorRecord {
 
 // Metadata structure for our use case
 export interface VectorMetadata {
+  dupeId: string; // ID of the dupe that owns this content
   kbId: string;
   text: string;
   title?: string;
@@ -54,6 +55,7 @@ export interface Citation {
     fileName?: string;
     kbId: string;
     chunkIndex?: number;
+    dupeId?: string; // Add dupeId for efficient dupe name lookup
   };
   metadata: VectorMetadata;
 }

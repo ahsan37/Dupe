@@ -11,7 +11,7 @@ export default function Layout({ children }) {
   const navigate = useNavigate()
   const location = useLocation()
 
-    const navigationItems = [
+  const navigationItems = [
     {
       name: 'Ask',
       href: '/ask',
@@ -65,13 +65,17 @@ export default function Layout({ children }) {
                   ? 'text-white shadow-sm'
                   : 'text-stone-300 hover:bg-stone-700/60 hover:text-stone-100'
               }`}
-              style={location.pathname === '/kbmanager' ? { backgroundColor: 'rgba(98, 173, 209, 0.2)' } : {}}
+              style={
+                location.pathname === '/kbmanager'
+                  ? { backgroundColor: 'rgba(98, 173, 209, 0.2)' }
+                  : {}
+              }
               title="My Dupe"
             >
               <div className="flex items-center justify-center w-6 h-6 flex-shrink-0">
-                <div 
-                  className="w-6 h-6 rounded-full border-2 shadow-lg shadow-blue-400/50" 
-                  style={{ 
+                <div
+                  className="w-6 h-6 rounded-full border-2 shadow-lg shadow-blue-400/50"
+                  style={{
                     borderColor: '#62add1',
                     boxShadow: '0 0 8px rgba(98, 173, 209, 0.6)'
                   }}

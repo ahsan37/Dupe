@@ -1,7 +1,6 @@
 export const PINECONE_CONFIG = {
   apiKey: process.env.PINECONE_API_KEY!,
   
-  // Environment-based index configuration
   environments: {
     development: {
       dense: 'dupe-dense-dev',
@@ -13,7 +12,7 @@ export const PINECONE_CONFIG = {
     }
   },
 
-  // Dense embedding configuration (using Voyage AI directly)
+  namespace: 'global',
   denseEmbedding: {
     provider: 'voyage' as const,
     model: 'voyage-3-large',
@@ -22,44 +21,37 @@ export const PINECONE_CONFIG = {
     costPer1MTokens: 0.13 
   },
 
-  // Sparse embedding configuration (using Pinecone)
   sparseEmbedding: {
     provider: 'pinecone' as const,
     model: 'pinecone-sparse-english-v0',
     maxTokens: 32000
   },
 
-  // Reranking configuration
   reranking: {
     model: 'bge-reranker-v2-m3',
     topN: 40,
     enabled: true
   },
 
-  // Index creation settings
   index: {
     metric: 'cosine' as const,
     cloud: 'aws' as const,
     region: 'us-east-1' as const,
   },
 
-  
   chunking: {
     maxChunkTokens: 280, // Target 256-300 tokens per chunk
     overlapPercent: 15, // 10-20% overlap 
     minChunkTokens: 50, // Minimum viable chunk size
     preserveStructure: true, // Keep emails, slack threads, H2 sections intact
-
   },
 
-  // Search settings
   search: {
     topK: 20,
     includeMetadata: true,
     includeValues: false,
   },
 
-  // Helper methods
   getIndexNames(): { dense: string; sparse: string } {
     const env = process.env.NODE_ENV === 'production' ? 'production' : 'development';
     return {
@@ -68,15 +60,29 @@ export const PINECONE_CONFIG = {
     };
   },
 
-  getNamespace(dupeId: string): string {
-    return `dupe-${dupeId}`;
+  getNamespace(): string {
+    return this.namespace;
   },
 
-  // Feature flags for gradual rollout
-  features: {
-    hybridSearchEnabled: process.env.HYBRID_SEARCH_ENABLED === 'true',
-    namespaceStructure: process.env.NEW_NAMESPACE_STRUCTURE === 'true',
-    legacyIndexSupport: process.env.LEGACY_INDEX_SUPPORT !== 'false' // Default true for backward compatibility
+  // Build filters for cross-dupe, cross-KB queries
+  buildCrossQueryFilter(dupeKBPairs: Array<{ dupeId: string; kbIds: string[] }>): Record<string, unknown> {
+    if (dupeKBPairs.length === 0) return {};
+    
+    if (dupeKBPairs.length === 1) {
+      const pair = dupeKBPairs[0];
+      return {
+        dupeId: pair.dupeId,
+        ...(pair.kbIds.length > 0 && { kbId: { $in: pair.kbIds } })
+      };
+    }
+
+    // Multiple dupe+KB combinations - build OR filter
+    const orConditions = dupeKBPairs.map(pair => ({
+      dupeId: pair.dupeId,
+      ...(pair.kbIds.length > 0 && { kbId: { $in: pair.kbIds } })
+    }));
+
+    return { $or: orConditions };
   }
 } as const;
 
@@ -84,7 +90,6 @@ if (!PINECONE_CONFIG.apiKey) {
   throw new Error('PINECONE_API_KEY environment variable is required');
 }
 
-// Voyage AI configuration
 export const VOYAGE_CONFIG = {
   apiKey: process.env.VOYAGE_API_KEY!,
   baseUrl: 'https://api.voyageai.com/v1'

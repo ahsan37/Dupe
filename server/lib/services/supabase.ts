@@ -474,4 +474,69 @@ export async function getUserDupeInfo(
         display_name: dupe.display_name || 'My Dupe',
         avatar_url: dupe.avatar_url
     };
+}
+
+/**
+ * Get display names for multiple dupes by their IDs
+ * Returns a map of dupeId -> display name
+ */
+export async function getDupeDisplayNames(
+    dupeIds: string[],
+    supabaseClient: SupabaseClient
+): Promise<Map<string, string>> {
+    if (dupeIds.length === 0) {
+        return new Map();
+    }
+
+    console.log(`[Supabase] Fetching display names for ${dupeIds.length} dupes:`, dupeIds);
+
+    const dupeDisplayNames = new Map<string, string>();
+
+    // Try to get dupe info for each dupe ID using the RPC function
+    // This function checks access permissions (owned, connected, or accessible via KBs)
+    for (const dupeId of dupeIds) {
+        try {
+            // Check if this looks like a test dupe ID (not a UUID)
+            const isTestData = !dupeId.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+            
+            if (isTestData) {
+                // For test data, create a friendly name from the dupe ID
+                const friendlyName = dupeId
+                    .split('-')
+                    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                    .join(' ')
+                    .replace(/\d+$/, '') // Remove trailing numbers
+                    .trim();
+                
+                dupeDisplayNames.set(dupeId, friendlyName || 'Test User');
+                console.log(`[Supabase] Test dupe ${dupeId} mapped to: ${friendlyName}`);
+                continue;
+            }
+
+            const { data: dupeInfo, error } = await supabaseClient
+                .rpc('get_dupe_info', { p_dupe_id: dupeId });
+
+            if (!error && dupeInfo && dupeInfo.length > 0) {
+                const displayName = dupeInfo[0].display_name || 'Unknown User';
+                dupeDisplayNames.set(dupeId, displayName);
+                console.log(`[Supabase] Found dupe ${dupeId}: ${displayName}`);
+            } else {
+                console.warn(`[Supabase] Could not get info for dupe ${dupeId}:`, error?.message || 'No data');
+                // Try to extract a meaningful name from the UUID or provide a fallback
+                const fallbackName = `User ${dupeId.slice(0, 8)}`;
+                dupeDisplayNames.set(dupeId, fallbackName);
+            }
+        } catch (error) {
+            console.error(`[Supabase] Error fetching dupe info for ${dupeId}:`, error);
+            // Provide a reasonable fallback name
+            const fallbackName = dupeId.includes('-') && !dupeId.match(/^[0-9a-f-]+$/) 
+                ? dupeId.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+                : `User ${dupeId.slice(0, 8)}`;
+            dupeDisplayNames.set(dupeId, fallbackName);
+        }
+    }
+
+    console.log(`[Supabase] Retrieved ${dupeDisplayNames.size} dupe display names:`, 
+        Array.from(dupeDisplayNames.entries()));
+    return dupeDisplayNames;
 } 
