@@ -242,7 +242,7 @@ export default function Ask() {
                 transition={{ duration: 0.5, ease: 'easeOut' }}
               >
                 <p className="text-stone-600 text-xl font-light leading-relaxed text-center mb-8 transition-all duration-500 ease-out">
-                  ask anyone, anytime.
+                  anyone, anywhere, anytime.
                 </p>
 
                 <AskCard

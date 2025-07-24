@@ -377,7 +377,7 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
 
           <div className="bg-white/90 backdrop-blur border border-stone-200/60 rounded-3xl rounded-bl-md shadow-sm">
             <div className="px-4 py-2">
-              <div className="text-stone-800 leading-relaxed text-sm">
+              <div className="text-stone-800 leading-relaxed text-sm whitespace-pre-wrap">
                 {content ? (
                   renderMessageWithCitations(content)
                 ) : message.isStreaming ? (

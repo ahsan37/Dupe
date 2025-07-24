@@ -19,6 +19,7 @@ export default function KBManager() {
 
   const [deleteError] = useState('')
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [activeTab, setActiveTab] = useState('all')
 
   const handleRefresh = async () => {
     setIsRefreshing(true)
@@ -28,6 +29,31 @@ export default function KBManager() {
       console.error('Error refreshing:', err)
     } finally {
       setIsRefreshing(false)
+    }
+  }
+
+  const getTabCount = (tab) => {
+    switch (tab) {
+      case 'all':
+        return myKBs.length
+      case 'public':
+        return myKBs.filter(kb => kb.visibility === 'public').length
+      case 'private':
+        return myKBs.filter(kb => kb.visibility === 'private').length
+      default:
+        return 0
+    }
+  }
+
+  const getCurrentTabKBs = () => {
+    switch (activeTab) {
+      case 'public':
+        return myKBs.filter(kb => kb.visibility === 'public')
+      case 'private':
+        return myKBs.filter(kb => kb.visibility === 'private')
+      case 'all':
+      default:
+        return myKBs
     }
   }
 
@@ -108,43 +134,73 @@ export default function KBManager() {
               style={{ borderBottomColor: '#62add1' }}
             ></div>
           </div>
-        ) : myKBs.length === 0 ? (
-          /* Empty State */
-          <div className="text-center py-16">
-            <div className="w-16 h-16 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-6">
-              <FiFileText className="w-8 h-8 text-stone-400" />
-            </div>
-            <h3 className="text-xl font-medium text-stone-900 mb-3">
-              Your knowledge journey begins here
-            </h3>
-            <p className="text-stone-500 mb-8 max-w-md mx-auto">
-              Create your first knowledge space to start organizing and accessing your information intelligently.
-            </p>
-            <button
-              onClick={() => navigate('/create-kb')}
-              className="inline-flex items-center px-6 py-3 text-white rounded-lg text-sm font-medium transition-colors"
-              style={{ backgroundColor: '#62add1' }}
-              onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
-              onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
-            >
-              <FiPlus className="w-4 h-4 mr-2" />
-              Create Your First Space
-            </button>
-          </div>
         ) : (
-          /* Knowledge Spaces Grid */
           <>
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <h2 className="text-lg font-medium text-stone-900">Your Spaces</h2>
-                <span className="px-3 py-1 bg-stone-800 text-white text-sm rounded-full">
-                  {myKBs.length}
-                </span>
-              </div>
+            {/* Tabs - Always show when not loading */}
+            <div className="flex bg-stone-100/60 rounded-2xl p-1 mb-6 w-fit">
+              {[
+                { id: 'all', label: 'All Spaces', icon: FiFileText },
+                { id: 'public', label: 'Public', icon: FiGlobe },
+                { id: 'private', label: 'Private', icon: FiLock }
+              ].map((tab) => {
+                const Icon = tab.icon
+                const count = getTabCount(tab.id)
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+                      activeTab === tab.id
+                        ? 'bg-white text-stone-900 shadow-sm'
+                        : 'text-stone-600 hover:text-stone-800'
+                    }`}
+                  >
+                    <Icon size={14} />
+                    <span>{tab.label}</span>
+                    {count > 0 && (
+                      <span className="ml-1 px-2 py-0.5 bg-stone-800 text-white text-xs rounded-full">
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {myKBs.map((kb) => (
+
+            {/* Content Area */}
+            {getCurrentTabKBs().length === 0 ? (
+              /* Empty State */
+              <div className="text-center py-16">
+                <div className="w-16 h-16 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-6">
+                  <FiFileText className="w-8 h-8 text-stone-400" />
+                </div>
+                <h3 className="text-xl font-medium text-stone-900 mb-3">
+                  {activeTab === 'all' && 'Your knowledge journey begins here'}
+                  {activeTab === 'public' && 'No public spaces yet'}
+                  {activeTab === 'private' && 'No private spaces yet'}
+                </h3>
+                <p className="text-stone-500 mb-8 max-w-md mx-auto">
+                  {activeTab === 'all' && 'Create your first knowledge space to start organizing and accessing your information intelligently.'}
+                  {activeTab === 'public' && 'Public spaces can be accessed by anyone and will appear here.'}
+                  {activeTab === 'private' && 'Private spaces are only accessible to you and certain people you share with.'}
+                </p>
+                {activeTab === 'all' && (
+                  <button
+                    onClick={() => navigate('/create-kb')}
+                    className="inline-flex items-center px-6 py-3 text-white rounded-lg text-sm font-medium transition-colors"
+                    style={{ backgroundColor: '#62add1' }}
+                    onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
+                    onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
+                  >
+                    <FiPlus className="w-4 h-4 mr-2" />
+                    Create Your First Space
+                  </button>
+                )}
+              </div>
+            ) : (
+              /* Knowledge Spaces Grid */
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {getCurrentTabKBs().map((kb) => (
                 <div
                   key={kb.id}
                   className="bg-white/90 backdrop-blur-sm border border-stone-200/60 rounded-2xl p-4 hover:bg-white hover:shadow-lg hover:shadow-stone-900/10 hover:border-stone-300/60 transition-all duration-200 cursor-pointer group"
@@ -214,6 +270,7 @@ export default function KBManager() {
                 </div>
               ))}
             </div>
+            )}
           </>
         )}
       </div>

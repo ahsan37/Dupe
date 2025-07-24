@@ -26,7 +26,6 @@ export async function OPTIONS() {
  */
 export async function POST(req: NextRequest) {
   try {
-    // Authentication
     const authToken = extractAuthToken(req);
     if (!authToken) {
       return NextResponse.json(
@@ -43,11 +42,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Parse request body
     const body = await req.json() as ClusteringRequest;
-    
-    // Validate request
-    if (!body.source || !['gmail', 'test-data'].includes(body.source)) {
+        if (!body.source || !['gmail', 'test-data'].includes(body.source)) {
       return NextResponse.json(
         { success: false, error: 'Invalid source. Must be "gmail" or "test-data"' },
         { status: 400, headers: corsHeaders }
@@ -62,8 +58,6 @@ export async function POST(req: NextRequest) {
     }
 
     console.log(`[clustering-api.ts] Running clustering for user ${user.id}, source: ${body.source}, dupeId: ${body.dupeId}`);
-
-    // Verify user owns the dupe
     try {
       const dupeInfo = await getUserDupeInfo(supabaseClient);
       if (dupeInfo.id !== body.dupeId) {
@@ -79,14 +73,11 @@ export async function POST(req: NextRequest) {
        );
      }
 
-    // Initialize orchestrator and run clustering
     const orchestrator = new ClusteringOrchestrator();
     
-    // For now, we'll run synchronously. In the future, this could be made async with job tracking
     const result = await orchestrator.runClusteringPipeline(
       body,
       user.id,
-      // Progress callback (could be used for WebSocket updates in the future)
       (status) => {
         console.log(`[clustering-api.ts] Status: ${status.stage} - ${status.progress}% - ${status.description}`);
       }
