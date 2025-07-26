@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
-import { FiX, FiShare2, FiLock, FiCopy, FiCheck, FiChevronDown, FiChevronUp } from 'react-icons/fi'
+import { FiX, FiLock, FiCopy, FiCheck, FiChevronDown, FiChevronUp } from 'react-icons/fi'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
+import { useAuth } from '../hooks/useAuth'
 import sharingAPI from '../api/sharing'
 
 export default function ShareDupeModal({ isOpen, onClose }) {
   const { myKBs } = useKnowledgeBases()
+  const { user } = useAuth()
   const [activeTab, setActiveTab] = useState('public-link')
   const [formData, setFormData] = useState({
     password: '',
@@ -93,6 +95,20 @@ export default function ShareDupeModal({ isOpen, onClose }) {
     }))
   }
 
+  const getFirstName = () => {
+    if (user?.user_metadata?.display_name) {
+      const displayName = user.user_metadata.display_name.trim()
+      if (displayName) {
+        const firstName = displayName.split(' ')[0]
+        return firstName || 'user'
+      }
+    }
+    if (user?.email) {
+      return user.email.split('@')[0] || 'user'
+    }
+    return 'user'
+  }
+
   const generateLink = async () => {
     if (formData.selectedKBs.size === 0) {
       alert('Please select at least one knowledge base to share.')
@@ -112,7 +128,7 @@ export default function ShareDupeModal({ isOpen, onClose }) {
       const result = await sharingAPI.createShareGroup(requestBody)
       
       if (result.success && result.data?.link_slug) {
-        setGeneratedLink(`http://localhost:3000/share/${result.data.link_slug}`)
+        setGeneratedLink(`http://localhost:3000/share/${getFirstName().toLowerCase()}/${result.data.link_slug}`)
       } else {
         throw new Error('Failed to generate share link')
       }
@@ -163,10 +179,7 @@ export default function ShareDupeModal({ isOpen, onClose }) {
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-stone-200">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-stone-800 rounded-lg flex items-center justify-center">
-              <FiShare2 className="text-white" size={16} />
-            </div>
-            <h2 className="text-lg font-medium text-stone-900">Share your Dupe</h2>
+            <h2 className="text-xl font-medium text-stone-900">Share your Dupe</h2>
           </div>
           <button
             onClick={handleClose}
@@ -254,12 +267,23 @@ export default function ShareDupeModal({ isOpen, onClose }) {
                           
                           {myKBs.map((kb) => (
                             <label key={kb.id} className="flex items-center gap-3 p-2 hover:bg-stone-50 rounded-lg cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={formData.selectedKBs.has(kb.id)}
-                                onChange={() => handleKBToggle(kb.id)}
-                                className="w-4 h-4 text-stone-800 border-stone-300 rounded focus:ring-stone-800 focus:ring-2"
-                              />
+                              <div className="relative flex items-center">
+                                <input
+                                  type="checkbox"
+                                  checked={formData.selectedKBs.has(kb.id)}
+                                  onChange={() => handleKBToggle(kb.id)}
+                                  className="sr-only"
+                                />
+                                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-all ${
+                                  formData.selectedKBs.has(kb.id)
+                                    ? 'bg-stone-800 border-stone-800'
+                                    : 'border-stone-300 hover:border-stone-400'
+                                }`}>
+                                  {formData.selectedKBs.has(kb.id) && (
+                                    <FiCheck size={10} className="text-white" />
+                                  )}
+                                </div>
+                              </div>
                               <span className="text-sm text-stone-900">{kb.name}</span>
                             </label>
                           ))}
@@ -292,7 +316,7 @@ export default function ShareDupeModal({ isOpen, onClose }) {
                     </label>
                     <div className="flex items-center border border-stone-300 rounded-lg">
                       <span className="px-3 py-2 bg-stone-50 text-stone-600 text-sm border-r border-stone-300">
-                        localhost:3000/share/
+                        askdupe.com/{getFirstName().toLowerCase()}/
                       </span>
                       <input
                         type="text"

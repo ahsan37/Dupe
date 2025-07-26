@@ -42,7 +42,7 @@ export default function IntegrationsPanel() {
 
   return (
     <div>
-      <div className="w-full bg-white border border-stone-800" style={{ borderWidth: '1px' }}>
+      <div className="w-full bg-white border border-stone-800 rounded-lg" style={{ borderWidth: '1px' }}>
         {/* Header */}
         <div className="px-6 py-4 border-b border-stone-800">
           <h2 className="text-lg font-medium text-stone-900">Connected Tools</h2>
@@ -87,12 +87,12 @@ export default function IntegrationsPanel() {
                   {/* Right side - Action Button */}
                   <div className="flex-shrink-0">
                     {integration.connected ? (
-                      <button className="flex items-center space-x-2 text-stone-800 hover:text-stone-600 transition-colors">
+                      <button className="flex items-center space-x-2 px-3 py-1.5 rounded-lg text-stone-800 hover:text-stone-600 hover:bg-stone-100 transition-colors">
                         <FiEdit3 size={14} />
                         <span className="text-sm font-medium">Edit</span>
                       </button>
                     ) : (
-                      <button className="flex items-center space-x-2 text-stone-800 hover:text-stone-600 transition-colors">
+                      <button className="flex items-center space-x-2 px-3 py-1.5 rounded-lg text-stone-800 hover:text-stone-600 hover:bg-stone-100 transition-colors">
                         <FiLink size={14} />
                         <span className="text-sm font-medium">Connect</span>
                       </button>

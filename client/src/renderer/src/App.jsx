@@ -64,7 +64,7 @@ export default function App() {
                 <Layout>
                   <Routes>
                     <Route path="/ask" element={<Ask />} />
-                    <Route path="/kbmanager" element={<KBManager />} />
+                    <Route path="/kbmanager" element={<Dashboard />} />
                     <Route path="/create-kb" element={<CreateKB />} />
                     <Route path="/kb/:id" element={<ViewKB />} />
                     <Route path="/kb/:id/add-content" element={<AddContent />} />

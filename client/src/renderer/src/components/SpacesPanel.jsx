@@ -66,7 +66,7 @@ export default function SpacesPanel() {
 
   return (
     <div>
-      <div className="w-full bg-white border border-stone-800" style={{ borderWidth: '1px' }}>
+      <div className="w-full bg-white border border-stone-800 rounded-lg" style={{ borderWidth: '1px' }}>
         {/* Header */}
         <div className="px-6 py-4 border-b border-stone-800">
           <h2 className="text-lg font-medium text-stone-900">Spaces</h2>
@@ -79,7 +79,7 @@ export default function SpacesPanel() {
               {filteredSpaces.map((kb) => (
                 <div
                   key={kb.id}
-                  className="bg-stone-50/60 border border-stone-200/60 p-4 hover:bg-stone-100/60 hover:shadow-lg hover:shadow-stone-900/10 hover:border-stone-300/60 transition-all duration-200 cursor-pointer group"
+                  className="bg-stone-50/60 border border-stone-200/60 rounded-lg p-4 hover:bg-stone-100/60 hover:shadow-lg hover:shadow-stone-900/10 hover:border-stone-300/60 transition-all duration-200 cursor-pointer group"
                   onClick={() => handleSpaceClick(kb.id)}
                 >
                   {/* KB Header */}
@@ -148,7 +148,7 @@ export default function SpacesPanel() {
             </div>
           ) : (
             <div className="text-center py-8">
-              <div className="w-12 h-12 bg-white border border-stone-800 flex items-center justify-center mx-auto mb-4">
+              <div className="w-12 h-12 bg-white border border-stone-800 rounded-lg flex items-center justify-center mx-auto mb-4">
                 <FiFileText className="w-6 h-6 text-stone-800" />
               </div>
               <h3 className="text-base font-medium text-stone-900 mb-2">

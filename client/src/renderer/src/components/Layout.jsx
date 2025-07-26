@@ -19,12 +19,6 @@ export default function Layout({ children }) {
       current: location.pathname === '/ask'
     },
     {
-      name: 'Dashboard',
-      href: '/dashboard',
-      icon: FiTarget,
-      current: location.pathname === '/dashboard'
-    },
-    {
       name: 'Connections',
       href: '/connections',
       icon: FiUsers,

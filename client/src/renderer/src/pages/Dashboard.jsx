@@ -229,7 +229,7 @@ export default function Dashboard() {
 
             {/* Share Button and Link */}
             <div className="mb-6">
-              <div className="flex border border-stone-800 overflow-hidden max-w-xs">
+              <div className="flex border border-stone-800 rounded-lg overflow-hidden max-w-xs">
                 {/* Share Button */}
                 <button
                   onClick={() => setShowShareModal(true)}
@@ -334,7 +334,7 @@ export default function Dashboard() {
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`px-4 py-2 text-sm font-medium transition-colors ${
+                  className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
                     activeTab === tab
                       ? 'bg-stone-800 text-white'
                       : 'text-stone-600 hover:text-stone-900'

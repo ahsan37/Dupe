@@ -51,7 +51,7 @@ export default function EditableListPanel({
 
   return (
     <div>
-      <div className="w-full bg-white border border-stone-800" style={{ borderWidth: '1px' }}>
+      <div className="w-full bg-white border border-stone-800 rounded-lg" style={{ borderWidth: '1px' }}>
         {/* Header */}
         <div className="px-6 py-4 border-b border-stone-800">
           <h2 className="text-lg font-medium text-stone-900">{title}</h2>
