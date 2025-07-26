@@ -7,6 +7,6 @@
   }
 
   body {
-    @apply font-sans bg-gradient-to-br from-indigo-500 via-purple-500 to-purple-700 min-h-screen text-white;
+    @apply font-sans bg-stone-800 min-h-screen text-white;
   }
 } 
