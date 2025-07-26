@@ -1,12 +1,19 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import { useDupe } from '../hooks/useDupe'
-import { FiLock, FiUsers, FiGlobe, FiFileText, FiInfo } from 'react-icons/fi'
+import { FiLock, FiUsers, FiGlobe, FiFileText, FiInfo, FiPlus } from 'react-icons/fi'
 
 export default function SpacesPanel() {
   const navigate = useNavigate()
   const { myKBs, loading } = useKnowledgeBases()
   const { dupe } = useDupe()
+  const [showPrivateOnly, setShowPrivateOnly] = useState(false)
+
+  // Filter spaces based on the toggle
+  const filteredSpaces = showPrivateOnly 
+    ? myKBs.filter(kb => kb.visibility === 'private')
+    : myKBs
 
   const getVisibilityIcon = (kb) => {
     switch (kb.visibility) {
@@ -38,6 +45,10 @@ export default function SpacesPanel() {
     navigate(`/kb/${kbId}`)
   }
 
+  const handleCreateSpace = () => {
+    navigate('/create-kb')
+  }
+
   if (loading) {
     return (
       <div>
@@ -62,13 +73,13 @@ export default function SpacesPanel() {
         </div>
 
         {/* Spaces Grid */}
-        <div className="p-6">
-          {myKBs.length > 0 ? (
+        <div className="p-6 relative">
+          {filteredSpaces.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {myKBs.map((kb) => (
+              {filteredSpaces.map((kb) => (
                 <div
                   key={kb.id}
-                  className="bg-stone-50/60 border border-stone-200/60 rounded-xl p-4 hover:bg-stone-100/60 hover:shadow-lg hover:shadow-stone-900/10 hover:border-stone-300/60 transition-all duration-200 cursor-pointer group"
+                  className="bg-stone-50/60 border border-stone-200/60 p-4 hover:bg-stone-100/60 hover:shadow-lg hover:shadow-stone-900/10 hover:border-stone-300/60 transition-all duration-200 cursor-pointer group"
                   onClick={() => handleSpaceClick(kb.id)}
                 >
                   {/* KB Header */}
@@ -137,26 +148,74 @@ export default function SpacesPanel() {
             </div>
           ) : (
             <div className="text-center py-8">
-              <div className="w-12 h-12 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-                <FiFileText className="w-6 h-6 text-stone-400" />
+              <div className="w-12 h-12 bg-white border border-stone-800 flex items-center justify-center mx-auto mb-4">
+                <FiFileText className="w-6 h-6 text-stone-800" />
               </div>
               <h3 className="text-base font-medium text-stone-900 mb-2">
-                No spaces yet
+                {showPrivateOnly ? 'No private spaces yet' : 'No spaces yet'}
               </h3>
               <p className="text-sm text-stone-500 mb-4">
-                Create your first knowledge space to start organizing your information.
+                {showPrivateOnly 
+                  ? 'Create your first private knowledge space to start organizing your personal information.'
+                  : 'Create your first knowledge space to start organizing your information.'
+                }
               </p>
-              <button
-                onClick={() => navigate('/create-kb')}
-                className="inline-flex items-center px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors"
-                style={{ backgroundColor: '#62add1' }}
-                onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
-                onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
-              >
-                Create Your First Space
-              </button>
+              {!showPrivateOnly && (
+                <button
+                  onClick={handleCreateSpace}
+                  className="inline-flex items-center px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors"
+                  style={{ backgroundColor: '#62add1' }}
+                  onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
+                  onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
+                >
+                  Create Your First Space
+                </button>
+              )}
             </div>
           )}
+
+          {/* Filter Toggle - moved to Create Space button section */}
+        </div>
+
+        {/* Create Space Button */}
+        <div className="px-6 py-6 relative">
+          <button
+            onClick={handleCreateSpace}
+            className="flex items-center space-x-3 text-stone-800 hover:text-stone-600 transition-colors"
+          >
+            <div className="w-4 h-4 rounded-full bg-stone-800 text-white flex items-center justify-center">
+              <FiPlus size={10} />
+            </div>
+            <span className="text-lg font-medium">Create Space</span>
+          </button>
+
+          {/* Filter Toggle - Bottom Right, aligned with Create Space button */}
+          <div className="absolute right-6 top-1/2 transform -translate-y-1/2">
+            <div className="flex bg-white border border-stone-800 rounded p-0.5">
+              <button
+                onClick={() => setShowPrivateOnly(false)}
+                className={`p-1.5 rounded transition-all duration-200 ${
+                  !showPrivateOnly
+                    ? 'bg-stone-800 text-white'
+                    : 'text-stone-600 hover:text-stone-800'
+                }`}
+                title="All Spaces"
+              >
+                <FiGlobe size={12} />
+              </button>
+              <button
+                onClick={() => setShowPrivateOnly(true)}
+                className={`p-1.5 rounded transition-all duration-200 ${
+                  showPrivateOnly
+                    ? 'bg-stone-800 text-white'
+                    : 'text-stone-600 hover:text-stone-800'
+                }`}
+                title="Private Only"
+              >
+                <FiLock size={12} />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
