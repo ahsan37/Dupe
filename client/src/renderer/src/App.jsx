@@ -6,6 +6,7 @@ import Login from './pages/Login'
 import Welcome from './pages/Welcome'
 import OnboardingIntegrations from './pages/OnboardingIntegrations'
 import Ask from './pages/Ask'
+import Dashboard from './pages/Dashboard'
 import KBManager from './pages/KBManager'
 import CreateKB from './pages/CreateKB'
 import ViewKB from './pages/ViewKB'
@@ -72,6 +73,7 @@ export default function App() {
                     <Route path="/connections" element={<Connections />} />
                     {/* <Route path="/connections-test" element={<ConnectionsTest />} /> */}
                     <Route path="/clustering" element={<Clustering />} />
+                    <Route path="/dashboard" element={<Dashboard />} />
                     <Route path="*" element={<Navigate to="/ask" replace />} />
                   </Routes>
                 </Layout>

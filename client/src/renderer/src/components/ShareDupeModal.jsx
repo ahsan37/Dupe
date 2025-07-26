@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { FiX, FiShare2, FiLock, FiCopy, FiCheck, FiChevronDown, FiChevronUp } from 'react-icons/fi'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import sharingAPI from '../api/sharing'
@@ -15,16 +15,57 @@ export default function ShareDupeModal({ isOpen, onClose }) {
   const [generatedLink, setGeneratedLink] = useState('')
   const [showKBList, setShowKBList] = useState(false)
   const [copied, setCopied] = useState(false)
+  const hasInitialized = useRef(false)
 
-  // Initialize with all KBs selected by default
+  // Initialize with all KBs selected by default - only once when KBs are available
   useEffect(() => {
-    if (myKBs.length > 0) {
+    if (myKBs.length > 0 && !hasInitialized.current) {
       setFormData(prev => ({
         ...prev,
         selectedKBs: new Set(myKBs.map(kb => kb.id))
       }))
+      hasInitialized.current = true
     }
   }, [myKBs])
+
+  const resetForm = () => {
+    setFormData({
+      password: '',
+      customSlug: '',
+      selectedKBs: new Set(myKBs.map(kb => kb.id))
+    })
+    setGeneratedLink('')
+    setShowKBList(false)
+    hasInitialized.current = false
+  }
+
+  const handleClose = () => {
+    resetForm()
+    onClose()
+  }
+
+  // Handle keyboard events
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isOpen) {
+        handleClose()
+      }
+    }
+
+    if (isOpen) {
+      document.addEventListener('keydown', handleKeyDown)
+      // Prevent background scrolling
+      document.body.style.overflow = 'hidden'
+    } else {
+      // Clean up when modal is closed
+      document.body.style.overflow = 'unset'
+    }
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = 'unset'
+    }
+  }, [isOpen]) // Remove handleClose from dependencies
 
   const handleKBToggle = (kbId) => {
     setFormData(prev => {
@@ -102,26 +143,23 @@ export default function ShareDupeModal({ isOpen, onClose }) {
     }
   }
 
-  const resetForm = () => {
-    setFormData({
-      password: '',
-      customSlug: '',
-      selectedKBs: new Set(myKBs.map(kb => kb.id))
-    })
-    setGeneratedLink('')
-    setShowKBList(false)
-  }
-
-  const handleClose = () => {
-    resetForm()
-    onClose()
+  const handleBackdropClick = (e) => {
+    if (e.target === e.currentTarget) {
+      handleClose()
+    }
   }
 
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl border border-stone-200 shadow-xl w-full max-w-lg max-h-[90vh] overflow-hidden">
+    <div 
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      onClick={handleBackdropClick}
+    >
+      <div 
+        className="bg-white rounded-xl border border-stone-200 shadow-xl w-full max-w-lg max-h-[90vh] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-stone-200">
           <div className="flex items-center gap-3">
