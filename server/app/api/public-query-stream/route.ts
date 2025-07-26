@@ -174,19 +174,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 8️⃣ Perform the query
-    const searchOptions = {
-      topK: options.top_k || 10,
-      minScore: options.min_score || 0.008,
-      hybridAlpha: options.hybrid_alpha || 0.5
-    };
 
     const searchResults: QueryResponse = await pineconeService.queryKnowledgeBases(
-      matchingShareGroup.dupe_id,
-      kb_ids,
+      [
+        {
+          dupeId: matchingShareGroup.dupe_id,
+          kbIds: kb_ids
+        }
+      ],
       question,
-      searchOptions
+      {
+        topK:    options.top_k     ?? 10,
+        minScore:options.min_score ?? 0.008,
+        hybridAlpha: options.hybrid_alpha ?? 0.5
+      }
     );
+
 
     console.log(`[Public Query Stream] Search completed: ${searchResults.citations.length} citations found`);
 

@@ -233,7 +233,7 @@ export function KnowledgeWebSection() {
     <div className="relative z-10 text-stone-800 pt-20 pb-55 px-8">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-16">
-          <h2 className="text-4xl lg:text-5xl font-light text-stone-800 mb-6">
+          <h2 className="text-4xl font-light text-stone-800 mb-6">
             Expertise mapped
           </h2>
           <p className="text-lg text-stone-600 font-light leading-relaxed max-w-2xl mx-auto">
