@@ -150,7 +150,7 @@ export class OpenAIService {
 
     console.log(`Processing ${optimizedCitations.length} citations (from ${citations.length} total) for OpenAI`);
 
-    const context = await this.formatCitationsAsContext(optimizedCitations, dupeNameMap);
+    const { contextString: context } = await this.formatCitationsAsContext(optimizedCitations, dupeNameMap);
     
     const cleanedDupeName = this.cleanDupeName(options?.dupeName);
     
@@ -343,20 +343,27 @@ Please provide a comprehensive answer based on the context provided above.`;
     }
   }
  
-  private async formatCitationsAsContext(citations: Citation[], dupeNameMap?: Map<string, string>): Promise<string> {
+  private async formatCitationsAsContext(citations: Citation[], dupeNameMap?: Map<string, string>): Promise<{ contextString: string, contributorNames: string[] }> {
     // --- REFACTORED: Pass the dupeNameMap to the name fetching function ---
     const finalDupeNameMap = await this.getDupeNamesForCitations(citations, dupeNameMap);
     
-    return citations
+    const contributorNamesSet = new Set<string>();
+
+    const contextString = citations
       .map((citation, index) => {
         const dupeId = citation.source?.dupeId;
         // --- REFACTORED: Use the resolved name map ---
         const dupeName = dupeId ? finalDupeNameMap.get(dupeId) || 'Unknown User' : 'Unknown User';
+        if (dupeName && dupeName !== 'Unknown User') {
+          contributorNamesSet.add(dupeName);
+        }
         
         return `[${dupeName}] (${index + 1}):
 ${citation.text.trim()}`;
       })
       .join('\n\n---\n\n');
+
+    return { contextString, contributorNames: Array.from(contributorNamesSet) };
   }
 
 
@@ -413,7 +420,7 @@ ${citation.text.trim()}`;
     console.log(`Processing ${optimizedCitations.length} citations (from ${citations.length} total) for OpenAI streaming`);
 
     // --- REFACTORED: Pass the dupeNameMap to the context formatter ---
-    const context = await this.formatCitationsAsContext(optimizedCitations, dupeNameMap);
+    const { contextString: context, contributorNames } = await this.formatCitationsAsContext(optimizedCitations, dupeNameMap);
     
     // --- PROMPT REFACTOR: New prompt for multi-persona response ---
     const systemPrompt = `You are a helpful AI assistant that synthesizes answers from context provided by different people's knowledge bases (called "Dupes").
@@ -421,12 +428,12 @@ ${citation.text.trim()}`;
 Your task is to answer the user's question by adopting the persona of the people whose information you are using.
 
 CRITICAL INSTRUCTIONS:
-1.  **Attribute Everything**: You MUST attribute every piece of information to the person who provided it. The context is formatted as "[Person's Name] (Source Number): text". You will use the person's name in your response.
+1.  **Attribute Everything**: You MUST attribute every piece of information to the person who provided it. The context is formatted as "[Person's Name] (Source Number): text". You will use the person's name in your response DO NOT USE THE WORD "DUPE" IN YOUR RESPONSE.
 2.  **Adopt Personas**: Speak as if you are relaying information directly from them. Use phrases like "Melissa says...", "John adds...", "According to Yuji...".
 3.  **Synthesize, Don't List**: If multiple people contribute, weave their information together into a coherent answer. Do not just list what each person said.
 4.  **Use Citation Markers**: End each piece of information with a citation marker [1], [2], etc., that corresponds to the source number (1), (2) from the context.
-5.  **Report Non-Contributors**: After your main answer, you MUST insert a blank line, and then on a new line, add a concluding sentence that lists any people from the "Queried People" list who did not provide any information for your answer.
-6.  **No Generic Phrases**: NEVER use phrases like "Based on the context" or "The information provided shows". ALWAYS attribute to a person.
+5.  **Report Non-Contributors**: After your main answer, insert a blank line. Then, check if any names in the "Queried People" list are NOT in the "Contributors" list. If so, add a concluding sentence listing ONLY those non-contributing people.
+6.  **No Generic Phrases**: NEVER use phrases like "Based on the context" or "The information provided shows". ALWAYS attribute to a person and DO NOT USE THE WORD "DUPE" IN YOUR RESPONSE.
 
 EXAMPLE:
 ---
@@ -435,6 +442,7 @@ CONTEXT:
 [Yuji Dupe] (2): The design team needs feedback by Wednesday to stay on schedule.
 
 QUERIED PEOPLE: Melissa Dupe, Yuji Dupe, Carlos Dupe
+CONTRIBUTORS: Melissa Dupe, Yuji Dupe
 
 QUESTION: What's the status of the project?
 
@@ -446,12 +454,13 @@ CORRECT RESPONSE FORMAT:
 CORRECT RESPONSE:
 Melissa says the project deadline is this Friday and all teams are currently on track [1]. Yuji adds that the design team needs feedback by Wednesday to stay on schedule [2].
 
-Carlos Dupe did not have any information about the status of the project.
+Carlos did not have any information about the status of the project.
 ---
 
 Now, answer the user's question based on the following context.
 
 Queried People: ${options?.allQueriedDupeNames?.join(', ') || 'the user'}
+Contributors: ${contributorNames.join(', ') || 'None'}
 
 Context from knowledge bases:
 ${context}`;

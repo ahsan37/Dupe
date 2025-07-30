@@ -71,6 +71,7 @@ export default function OnboardingIntegrations() {
   }
 
   const handleContinue = () => {
+    sessionStorage.setItem('onboarding-integrations-complete', 'true')
     navigate('/onboarding-clustering')
   }
 

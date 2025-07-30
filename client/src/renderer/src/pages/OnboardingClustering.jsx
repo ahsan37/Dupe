@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { FiRefreshCw, FiArrowLeft, FiCheck, FiFileText } from 'react-icons/fi'
+import { FiCheck, FiFileText } from 'react-icons/fi'
 import ClusterFormationCanvas from '../components/clustering/ClusterFormationCanvas'
 import { useDupe } from '../hooks/useDupe'
 import { clusteringAPI } from '../api'
@@ -66,6 +66,13 @@ export default function OnboardingClustering() {
   
   const { dupe } = useDupe()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    const integrationsComplete = sessionStorage.getItem('onboarding-integrations-complete')
+    if (!integrationsComplete) {
+      navigate('/onboarding-integrations', { replace: true })
+    }
+  }, [navigate])
 
   const runRealClustering = useCallback(async () => {
     if (!dupe?.id) {
@@ -244,17 +251,17 @@ export default function OnboardingClustering() {
     }
   }
 
-  const handleRestart = () => {
-    setParticles([])
-    setClusters([])
-    setClusteringResults(null)
-    setError(null)
-    setShowAcceptanceUI(false)
-    setSelectedClusters(new Set())
-    setIsCreatingKBs(false)
-    // Restart: particles start immediately, clustering starts after delay
-    setParticles(generateParticles(200))
-  }
+  // const handleRestart = () => {
+  //   setParticles([])
+  //   setClusters([])
+  //   setClusteringResults(null)
+  //   setError(null)
+  //   setShowAcceptanceUI(false)
+  //   setSelectedClusters(new Set())
+  //   setIsCreatingKBs(false)
+  //   // Restart: particles start immediately, clustering starts after delay
+  //   setParticles(generateParticles(200))
+  // }
 
   // Show error state if clustering failed
   if (error) {
@@ -263,7 +270,7 @@ export default function OnboardingClustering() {
         <div className="text-center">
           <h2 className="text-xl font-semibold mb-4">Clustering Error</h2>
           <p className="text-stone-400 mb-6">{error}</p>
-          <div className="flex gap-4 justify-center">
+          {/* <div className="flex gap-4 justify-center">
             <button
               onClick={handleRestart}
               className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -278,7 +285,7 @@ export default function OnboardingClustering() {
               <FiArrowLeft size={16} />
               <span>Back</span>
             </button>
-          </div>
+          </div> */}
         </div>
       </div>
     )
@@ -371,7 +378,7 @@ export default function OnboardingClustering() {
           {/* Actions */}
           <div className="flex items-center justify-between">
             <div className="flex gap-3">
-              <button
+              {/* <button
                 onClick={() => navigate(-1)}
                 className="flex items-center gap-2 px-4 py-2 bg-stone-600 hover:bg-stone-700 rounded-lg transition-colors"
               >
@@ -384,7 +391,7 @@ export default function OnboardingClustering() {
               >
                 <FiRefreshCw size={16} />
                 Regenerate
-              </button>
+              </button> */}
             </div>
 
             <div className="flex gap-3">
@@ -431,7 +438,7 @@ export default function OnboardingClustering() {
         onSelectCluster={handleSelectCluster}
         stats={{ processed: 0, deduplicated: 0, themes: clusters.length }}
       />
-      <div className="absolute top-4 right-4 z-30 flex gap-2">
+      {/* <div className="absolute top-4 right-4 z-30 flex gap-2">
         <button
           onClick={handleRestart}
           className="flex items-center gap-2 px-3 py-1.5 bg-black/20 text-stone-300 hover:bg-black/40 rounded-lg transition-colors"
@@ -446,7 +453,7 @@ export default function OnboardingClustering() {
           <FiArrowLeft size={14} />
           <span>Back</span>
         </button>
-      </div>
+      </div> */}
 
       {/* Debug info - remove in production */}
       {clusteringResults && (

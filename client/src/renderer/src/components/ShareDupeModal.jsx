@@ -3,6 +3,7 @@ import { FiX, FiLock, FiCopy, FiCheck, FiChevronDown, FiChevronUp } from 'react-
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import { useAuth } from '../hooks/useAuth'
 import sharingAPI from '../api/sharing'
+import PropTypes from 'prop-types'
 
 export default function ShareDupeModal({ isOpen, onClose }) {
   const { myKBs } = useKnowledgeBases()
@@ -128,7 +129,7 @@ export default function ShareDupeModal({ isOpen, onClose }) {
       const result = await sharingAPI.createShareGroup(requestBody)
       
       if (result.success && result.data?.link_slug) {
-        setGeneratedLink(`http://localhost:3000/share/${getFirstName().toLowerCase()}/${result.data.link_slug}`)
+        setGeneratedLink(`http://www.askdupe.com/${getFirstName().toLowerCase()}/${result.data.link_slug}`)
       } else {
         throw new Error('Failed to generate share link')
       }
@@ -405,4 +406,9 @@ export default function ShareDupeModal({ isOpen, onClose }) {
       </div>
     </div>
   )
+}
+
+ShareDupeModal.propTypes = {
+  isOpen: PropTypes.bool.isRequired,
+  onClose: PropTypes.func.isRequired
 } 

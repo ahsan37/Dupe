@@ -175,19 +175,21 @@ export async function POST(req: NextRequest) {
     }
 
 
+    const dupeKBPairs = [{
+      dupeId: matchingShareGroup.dupe_id,
+      kbIds: kb_ids
+    }];
+
+    const searchOptions = {
+      topK:    options.top_k     ?? 10,
+      minScore:options.min_score ?? 0.008,
+      hybridAlpha: options.hybrid_alpha ?? 0.5
+    };
+
     const searchResults: QueryResponse = await pineconeService.queryKnowledgeBases(
-      [
-        {
-          dupeId: matchingShareGroup.dupe_id,
-          kbIds: kb_ids
-        }
-      ],
+      dupeKBPairs,
       question,
-      {
-        topK:    options.top_k     ?? 10,
-        minScore:options.min_score ?? 0.008,
-        hybridAlpha: options.hybrid_alpha ?? 0.5
-      }
+      searchOptions
     );
 
 

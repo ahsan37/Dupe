@@ -527,8 +527,7 @@ export default function ViewKB() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60 flex items-center justify-center">
         <div
-          className="animate-spin rounded-full h-6 w-6 border-b-2"
-          style={{ borderBottomColor: '#62add1' }}
+          className="animate-spin rounded-full h-6 w-6 border-b-2 border-stone-800"
         ></div>
       </div>
     )
@@ -573,10 +572,7 @@ export default function ViewKB() {
             <div className="flex items-center space-x-3">
               <button
                 onClick={() => navigate(`/kb/${id}/add-content`)}
-                className="flex items-center space-x-2 px-4 py-2 text-white rounded-lg transition-colors text-sm font-medium"
-                style={{ backgroundColor: '#62add1' }}
-                onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
-                onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
+                className="flex items-center space-x-2 px-4 py-2 bg-stone-800 text-white rounded-lg hover:bg-stone-900 transition-colors text-sm font-medium"
               >
                 <FiDownload className="w-4 h-4" />
                 <span>Add Content</span>
@@ -646,17 +642,9 @@ export default function ViewKB() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center space-x-2 px-4 py-3 text-sm font-medium border-b-2 transition-all duration-200 ${
                   activeTab === tab.id
-                    ? 'text-white'
+                    ? 'border-stone-800 text-stone-800'
                     : 'text-stone-600 border-transparent hover:text-stone-900'
                 }`}
-                style={
-                  activeTab === tab.id
-                    ? {
-                        borderColor: '#62add1',
-                        color: '#62add1'
-                      }
-                    : {}
-                }
               >
                 <tab.icon className="w-4 h-4" />
                 <span>{tab.label}</span>
@@ -697,10 +685,7 @@ export default function ViewKB() {
                       {insight.action && (
                         <button
                           onClick={() => insight.actionUrl && navigate(insight.actionUrl)}
-                          className="text-sm font-medium transition-colors"
-                          style={{ color: '#62add1' }}
-                          onMouseEnter={(e) => (e.target.style.color = '#4a8fb8')}
-                          onMouseLeave={(e) => (e.target.style.color = '#62add1')}
+                          className="text-sm font-medium text-stone-800 hover:text-stone-900 transition-colors"
                         >
                           {insight.action} →
                         </button>
@@ -716,7 +701,7 @@ export default function ViewKB() {
               {/* Content Health Dashboard */}
               <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
                 <div className="flex items-center space-x-2 mb-4">
-                  <FiZap className="w-5 h-5" style={{ color: '#62add1' }} />
+                  <FiZap className="w-5 h-5 text-stone-800" />
                   <h3 className="font-medium text-stone-900">Content Health</h3>
                 </div>
 
@@ -727,14 +712,13 @@ export default function ViewKB() {
                     <div className="flex items-center space-x-2">
                       <div className="w-16 bg-stone-200 rounded-full h-2">
                         <div
-                          className="h-2 rounded-full transition-all duration-300"
+                          className="bg-stone-800 h-2 rounded-full transition-all duration-300"
                           style={{
-                            backgroundColor: '#62add1',
                             width: `${contentIntelligence.health.quality.overall}%`
                           }}
                         ></div>
                       </div>
-                      <span className="text-lg font-medium" style={{ color: '#62add1' }}>
+                      <span className="text-lg font-medium text-stone-800">
                         {contentIntelligence.health.quality.grade}
                       </span>
                     </div>
@@ -748,9 +732,8 @@ export default function ViewKB() {
                         <div className="flex items-center space-x-2">
                           <div className="w-12 bg-stone-200 rounded-full h-1.5">
                             <div
-                              className="h-1.5 rounded-full"
+                              className="bg-stone-800 h-1.5 rounded-full"
                               style={{
-                                backgroundColor: '#62add1',
                                 width: `${(factor.score / factor.max) * 100}%`
                               }}
                             ></div>
@@ -767,7 +750,7 @@ export default function ViewKB() {
                   <div className="border-t border-stone-200 pt-4">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm font-medium text-stone-700">Content Freshness</span>
-                      <span className="text-sm" style={{ color: '#62add1' }}>
+                      <span className="text-sm text-stone-800">
                         {contentIntelligence.health.freshness.freshScore}%
                       </span>
                     </div>
@@ -798,7 +781,7 @@ export default function ViewKB() {
               {/* Topic Intelligence */}
               <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
                 <div className="flex items-center space-x-2 mb-4">
-                  <FiTarget className="w-5 h-5" style={{ color: '#62add1' }} />
+                  <FiTarget className="w-5 h-5 text-stone-800" />
                   <h3 className="font-medium text-stone-900">Knowledge Topics</h3>
                 </div>
 
@@ -808,11 +791,7 @@ export default function ViewKB() {
                       <div key={index} className="flex items-center justify-between">
                         <div className="flex items-center space-x-3">
                           <span
-                            className="px-2 py-1 rounded text-xs font-medium capitalize"
-                            style={{
-                              backgroundColor: 'rgba(98, 173, 209, 0.1)',
-                              color: '#4a8fb8'
-                            }}
+                            className="px-2 py-1 rounded text-xs font-medium capitalize bg-stone-200 text-stone-800"
                           >
                             {topic.topic}
                           </span>
@@ -820,9 +799,8 @@ export default function ViewKB() {
                         <div className="flex items-center space-x-2">
                           <div className="w-16 bg-stone-200 rounded-full h-1.5">
                             <div
-                              className="h-1.5 rounded-full"
+                              className="bg-stone-800 h-1.5 rounded-full"
                               style={{
-                                backgroundColor: '#62add1',
                                 width: `${Math.min(100, topic.percentage * 2)}%`
                               }}
                             ></div>
@@ -847,7 +825,7 @@ export default function ViewKB() {
             <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-2">
-                  <FiTrendingUp className="w-5 h-5" style={{ color: '#62add1' }} />
+                  <FiTrendingUp className="w-5 h-5 text-stone-800" />
                   <h3 className="font-medium text-stone-900">High-Value Content</h3>
                 </div>
                 <button
@@ -880,7 +858,7 @@ export default function ViewKB() {
                       </div>
                       <div className="flex items-center space-x-2">
                         <div className="text-right">
-                          <div className="text-xs font-medium" style={{ color: '#62add1' }}>
+                          <div className="text-xs font-medium text-stone-800">
                             Value: {item.value}
                           </div>
                         </div>
@@ -926,10 +904,7 @@ export default function ViewKB() {
                   </button>
                   <button
                     onClick={() => navigate(`/kb/${id}/add-content`)}
-                    className="flex items-center space-x-2 px-3 py-2 rounded-lg transition-colors text-sm font-medium text-white"
-                    style={{ backgroundColor: '#62add1' }}
-                    onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
-                    onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
+                    className="flex items-center space-x-2 px-3 py-2 rounded-lg transition-colors text-sm font-medium text-white bg-stone-800 hover:bg-stone-900"
                   >
                     <FiDownload className="w-4 h-4" />
                     <span>Add Content</span>
@@ -967,11 +942,7 @@ export default function ViewKB() {
                       </div>
                       <div className="flex items-center space-x-2">
                         <span
-                          className="px-2 py-0.5 rounded text-xs"
-                          style={{
-                            backgroundColor: 'rgba(98, 173, 209, 0.15)',
-                            color: '#4a8fb8'
-                          }}
+                          className="px-2 py-0.5 rounded text-xs bg-stone-200 text-stone-800"
                         >
                           {item.source_type}
                         </span>
@@ -996,10 +967,7 @@ export default function ViewKB() {
                   <p className="text-stone-500 mb-4">No content in this knowledge base yet.</p>
                   <button
                     onClick={() => navigate(`/kb/${id}/add-content`)}
-                    className="px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors"
-                    style={{ backgroundColor: '#62add1' }}
-                    onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
-                    onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
+                    className="px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors bg-stone-800 hover:bg-stone-900"
                   >
                     Add Your First Content
                   </button>
@@ -1046,8 +1014,7 @@ export default function ViewKB() {
                   {loadingSharingInfo ? (
                     <div className="flex items-center justify-center py-6">
                       <div
-                        className="animate-spin rounded-full h-4 w-4 border-b-2"
-                        style={{ borderBottomColor: '#62add1' }}
+                        className="animate-spin rounded-full h-4 w-4 border-b-2 border-stone-800"
                       ></div>
                     </div>
                   ) : sharingInfo && sharingInfo.error ? (
@@ -1103,8 +1070,7 @@ export default function ViewKB() {
                       </p>
                       <button
                         onClick={handleShareKB}
-                        className="mt-2 text-xs font-medium hover:underline"
-                        style={{ color: '#62add1' }}
+                        className="mt-2 text-xs font-medium text-stone-800 hover:underline"
                       >
                         Share Knowledge Base
                       </button>
@@ -1183,10 +1149,7 @@ export default function ViewKB() {
                 onClick={() => {
                   navigator.clipboard.writeText(selectedItem.raw_text || '')
                 }}
-                className="px-4 py-2 text-white rounded-lg transition-colors text-sm font-medium"
-                style={{ backgroundColor: '#62add1' }}
-                onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
-                onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
+                className="px-4 py-2 text-white rounded-lg transition-colors text-sm font-medium bg-stone-800 hover:bg-stone-900"
               >
                 Copy Content
               </button>

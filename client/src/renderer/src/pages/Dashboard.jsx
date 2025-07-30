@@ -11,7 +11,7 @@ import ShareDupeModal from '../components/ShareDupeModal'
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const { profile, updateProfile } = useUserProfile()
+  const { profile } = useUserProfile()
   const { myKBs } = useKnowledgeBases()
   const { acceptedConnections } = useConnections()
   
@@ -93,9 +93,6 @@ export default function Dashboard() {
     return 'User'
   }
 
-  // Calculate total items across all knowledge bases
-  const totalItems = myKBs.reduce((sum, kb) => sum + (kb.documentCount || 0), 0)
-  
   // Calculate connected integrations (mock data matching IntegrationsPanel)
   const connectedIntegrations = 3 // Gmail: false, Slack: true, Notion: true, GitHub: false, Google Drive: true
 
