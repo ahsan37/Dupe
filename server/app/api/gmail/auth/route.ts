@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
     const { user } = await authenticateUserAndGetClient(authToken);
     if (!user) {
       return NextResponse.json(
-        { error: 'User not authenticated' },
+        { error: 'User is not authenticated' },
         { status: 401, headers: corsHeaders }
       );
     }
