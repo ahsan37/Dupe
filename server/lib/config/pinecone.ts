@@ -53,7 +53,9 @@ export const PINECONE_CONFIG = {
   },
 
   getIndexNames(): { dense: string; sparse: string } {
-    const env = process.env.NODE_ENV === 'production' ? 'production' : 'development';
+    const env = 'development';
+        // const env = process.env.NODE_ENV === 'production' ? 'production' : 'development';
+
     return {
       dense: this.environments[env].dense,
       sparse: this.environments[env].sparse

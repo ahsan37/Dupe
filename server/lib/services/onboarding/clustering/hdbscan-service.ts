@@ -80,16 +80,44 @@ export class HDBSCANService {
     dataType: 'emails' | 'documents' | 'general' = 'emails',
     dataSize: number = 100
   ): HDBSCANConfig {
-    // Use truly minimal constraints - let HDBSCAN find natural clusters
+    let min_cluster_size: number;
+
+    
+    if (dataSize < 50) {
+      // Small datasets: minimum for semantic coherence
+      min_cluster_size = dataType === 'emails' ? 4 : 3;
+    } else if (dataSize < 200) {
+      // Medium datasets: 3% rule
+      min_cluster_size = Math.max(
+        dataType === 'emails' ? 4 : 3, 
+        Math.floor(dataSize * 0.03)
+      );
+    } else if (dataSize < 1000) {
+      // Large datasets: 2% rule  
+      min_cluster_size = Math.max(
+        dataType === 'emails' ? 5 : 4,
+        Math.floor(dataSize * 0.02)
+      );
+    } else {
+      // Very large datasets: 1.5% rule
+      min_cluster_size = Math.max(
+        dataType === 'emails' ? 10 : 8,
+        Math.floor(dataSize * 0.015)
+      );
+    }
+    
+    // Conservative sampling for better topic coherence
+    const min_samples = Math.max(1, Math.floor(min_cluster_size * 0.6));
+    
     const config = {
-      min_cluster_size: 2, // Absolute minimum (1-point clusters are noise by definition)
-              min_samples: 1,     // Minimum sensitivity to allow small dense regions
-        cluster_selection_epsilon: 0.0,  // No additional merging constraints
-      metric: 'euclidean' as const,   // UMAP output is optimized for Euclidean distance
-      clusterSelectionMethod: 'eom' as const  // Excess of Mass - standard method
+      min_cluster_size,
+      min_samples,
+      cluster_selection_epsilon: 0.0,  
+      metric: 'euclidean' as const,     
+      clusterSelectionMethod: 'eom' as const  
     };
     
-    console.log(`[hdbscan-service.ts] Using minimal constraints for ${dataType} (${dataSize} points) - let HDBSCAN find natural clusters`);
+    console.log(`[hdbscan-service.ts] Research-backed config for ${dataType} (${dataSize} points): min_cluster_size=${min_cluster_size}, min_samples=${min_samples}`);
     
     return config;
   }

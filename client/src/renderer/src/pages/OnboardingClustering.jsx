@@ -108,9 +108,7 @@ export default function OnboardingClustering() {
       }
 
       const request = {
-        source: clusteringConfig.source,
-        dupeId: dupe.id,
-        config: clusteringConfig
+        source: clusteringConfig.source
       }
 
       console.log('Running clustering for onboarding with config:', request)
@@ -223,7 +221,7 @@ export default function OnboardingClustering() {
       setCreationProgress(`Creating ${clustersToAccept.length} knowledge bases...`)
 
       // Call the real API
-      const response = await clusteringAPI.acceptClusters(clustersToAccept, dupe.id)
+      const response = await clusteringAPI.acceptClusters(clustersToAccept)
       
       if (!response.success) {
         throw new Error(response.error || 'Failed to create knowledge bases')

@@ -32,97 +32,7 @@ export async function fetchKnowledgeBaseDetails(
     return kbData as KnowledgeBaseData;
 }
 
-/**
- * Fetch dupe details by dupe_id
- */
-// export async function getDupeDetails(
-//     dupe_id: string,
-//     supabaseClient: SupabaseClient
-// ): Promise<{ id: string; display_name: string; avatar_url?: string; } | null> {
-//     if (!dupe_id) return null;
 
-//     const { data: dupeData, error: dupeError } = await supabaseClient
-//         .rpc('get_dupe_info', {
-//             p_dupe_id: dupe_id
-//         });
-
-//     if (dupeError || !dupeData) {
-//         console.error(`Dupe ${dupe_id} not found:`, dupeError);
-//         // We don't throw an error here, as it's not critical for the query to fail
-//         // if the dupe name can't be fetched.
-//         return null;
-//     }
-
-//     // Map the new column names back to the expected format
-//     return {
-//         id: dupeData.dupe_id,
-//         display_name: dupeData.dupe_display_name,
-//         avatar_url: dupeData.dupe_avatar_url
-//     };
-// }
-
-/**
- * Update knowledge base with Graphlit collection ID
- */
-
-// export async function updateKnowledgeBaseWithGraphlitId(
-//     kb_id: string,
-//     graphlitCollectionId: string,
-//     supabaseClient: SupabaseClient
-// ): Promise<void> {
-//     // Try using RPC first, but if it fails with ownership error and we have admin privileges,
-//     // fall back to direct table update
-//     try {
-//         const { error: updateKbError } = await supabaseClient.rpc('update_knowledge_base_with_graphlit_id', {
-//             p_kb_id: kb_id,
-//             p_graphlit_collection_id: graphlitCollectionId
-//         });
-        
-//         if (updateKbError) {
-//             // If it's an ownership error and we have admin privileges, try direct update
-//             if (updateKbError.message?.includes('not_kb_owner') && isAdminClient()) {
-//                 console.log('RPC ownership check failed, using direct update with admin privileges');
-//                 return await updateKbWithDirectQuery(kb_id, graphlitCollectionId, supabaseClient);
-//             }
-            
-//             console.error(`Error updating KB ${kb_id} with Graphlit collection ID:`, updateKbError);
-//             throw new Error(`Failed to update KB with Graphlit ID. ${updateKbError.message}`);
-//         }
-//     } catch (error) {
-//         // If RPC fails and we have admin privileges, try direct update
-//         if (isAdminClient()) {
-//             console.log('RPC failed, using direct update with admin privileges');
-//             return await updateKbWithDirectQuery(kb_id, graphlitCollectionId, supabaseClient);
-//         }
-//         throw error;
-//     }
-// }
-
-
-
-// Direct table update for admin privileges (bypasses RLS and RPC ownership checks)
-// async function updateKbWithDirectQuery(
-//     kb_id: string, 
-//     graphlitCollectionId: string, 
-//     supabaseClient: SupabaseClient
-// ): Promise<void> {
-//     const { error: directUpdateError } = await supabaseClient
-//         .from('knowledge_bases')
-//         .update({ 
-//             graphlit_collection_id: graphlitCollectionId
-//         })
-//         .eq('id', kb_id);
-
-//     if (directUpdateError) {
-//         console.error(`Direct update failed for KB ${kb_id}:`, directUpdateError);
-//         throw new Error(`Failed to update KB with direct query. ${directUpdateError.message}`);
-//     }
-// }
-
-/**
- * Create knowledge item in Supabase database
- * Updated to work with new schema: no raw_text, includes storage_path
- */
 export async function createKnowledgeItem(
     kb_id: string,
     fileUriToIngest: string,
@@ -155,11 +65,7 @@ export async function createKnowledgeItem(
             // If it's an ownership error and we have admin privileges, try direct insert
             if (createItemError.message?.includes('no_write_permission') && isAdminClient()) {
                 console.log('RPC ownership check failed, using direct insert with admin privileges');
-                // return await createKnowledgeItemDirectly(
-                //     kb_id, fileUriToIngest, originalFileName, sanitizedFileName, 
-                //     fileType, fileSize, storageFilePath, graphlitContentId, 
-                //     supabaseClient, sourceType
-                // );
+        
             }
             
             console.error(`Error creating knowledge item for KB ${kb_id}:`, createItemError);
@@ -169,11 +75,7 @@ export async function createKnowledgeItem(
         // If RPC fails and we have admin privileges, try direct insert
         if (isAdminClient()) {
             console.log('RPC failed, using direct insert with admin privileges');
-            // return await createKnowledgeItemDirectly(
-            //     kb_id, fileUriToIngest, originalFileName, sanitizedFileName, 
-            //     fileType, fileSize, storageFilePath, graphlitContentId, 
-            //     supabaseClient, sourceType
-            // );
+      
         }
         throw error;
     }
@@ -215,9 +117,7 @@ export async function createTextKnowledgeItem(
             // If it's an ownership error and we have admin privileges, try direct insert
             if (createItemError.message?.includes('no_write_permission') && isAdminClient()) {
                 console.log('RPC ownership check failed, using direct insert with admin privileges');
-                return await createTextKnowledgeItemDirectly(
-                    kb_id, text, title, graphlitContentId, supabaseClient, sourceType
-                );
+            
             }
             
             console.error(`Error creating text knowledge item for KB ${kb_id}:`, createItemError);
@@ -227,44 +127,12 @@ export async function createTextKnowledgeItem(
         // If RPC fails and we have admin privileges, try direct insert
         if (isAdminClient()) {
             console.log('RPC failed, using direct insert with admin privileges');
-            return await createTextKnowledgeItemDirectly(
-                kb_id, text, title, graphlitContentId, supabaseClient, sourceType
-            );
+         
         }
         throw error;
     }
 }
 
-// Direct table insert for admin privileges for text content
-async function createTextKnowledgeItemDirectly(
-    kb_id: string,
-    text: string,
-    title: string | undefined,
-    graphlitContentId: string,
-    supabaseClient: SupabaseClient,
-    sourceType: string
-): Promise<void> {
-    const { error: directInsertError } = await supabaseClient
-        .from('knowledge_items')
-        .insert({
-            kb_id: kb_id,
-            source_type: sourceType,
-            source_ref: `graphlit:${graphlitContentId}`,
-            storage_path: null,
-            metadata: {
-                text_length: text.length,
-                created_via: 'api'
-            },
-            graphlit_content_id: graphlitContentId,
-            title: title,
-            raw_text: text
-        });
-
-    if (directInsertError) {
-        console.error(`Direct insert failed for text knowledge item in KB ${kb_id}:`, directInsertError);
-        throw new Error(`Failed to create text knowledge item with direct insert. ${directInsertError.message}`);
-    }
-}
 
 /**
  * Check which knowledge bases the user has access to and return their details
@@ -352,32 +220,7 @@ export async function getAccessibleKnowledgeBases(
     return result;
 }
 
-/**
- * Get graphlit collection IDs for knowledge bases that have them
- * Filters out KBs without collection IDs
- */
-export async function getGraphlitCollectionIds(
-    kb_ids: string[],
-    supabaseClient: SupabaseClient
-): Promise<{
-    collectionIds: string[];
-    kbsWithoutCollections: string[];
-}> {
-    const { accessible } = await getAccessibleKnowledgeBases(kb_ids, supabaseClient);
-    
-    const collectionIds: string[] = [];
-    const kbsWithoutCollections: string[] = [];
 
-    for (const kb of accessible) {
-        if (kb.graphlit_collection_id) {
-            collectionIds.push(kb.graphlit_collection_id);
-        } else {
-            kbsWithoutCollections.push(kb.id);
-        }
-    }
-
-    return { collectionIds, kbsWithoutCollections };
-}
 
 /**
  * More efficient: Check access to specific knowledge base IDs

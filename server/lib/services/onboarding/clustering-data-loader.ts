@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { GmailService } from './gmail-service';
+import { GmailService } from '../email/gmail-service';
 import type { ExtractedContent } from '@/lib/types/auto-onboarding';
 
 export interface ClusteringDataItem {
@@ -33,9 +33,45 @@ export class ClusteringDataLoader {
 
   constructor() {
     this.gmailService = new GmailService();
-  }
+}
 
-  async loadGmailData(userId: string): Promise<LoadDataResult> {
+
+async loadData(source: 'gmail' | 'test-data', userId?: string): Promise<LoadDataResult> {
+  switch (source) {
+    case 'gmail':
+      if (!userId) {
+        return {
+          success: false,
+          data: [],
+          error: 'User ID is required for Gmail data loading',
+          sourceInfo: {
+            source: 'gmail',
+            totalItems: 0
+          }
+        };
+      }
+      return this.loadGmailData(userId);
+    
+    case 'test-data':
+      return this.loadTestData();
+    
+    default:
+      return {
+        success: false,
+        data: [],
+        error: `Unknown data source: ${source}`,
+        sourceInfo: {
+          source: source,
+          totalItems: 0
+        }
+      };
+  }
+}
+
+
+
+
+async loadGmailData(userId: string): Promise<LoadDataResult> {
     try {
       console.log(`[clustering-data-loader.ts] Loading Gmail data for user ${userId}...`);
             const hasConnection = await this.gmailService.hasGmailConnected(userId);
@@ -74,7 +110,7 @@ export class ClusteringDataLoader {
           sourceInfo: {
             source: 'gmail',
             totalItems: 0,
-            timeRange: 'last 60 days'
+            timeRange: 'last 90 days'
           }
         };
       }
@@ -110,7 +146,7 @@ export class ClusteringDataLoader {
         sourceInfo: {
           source: 'gmail',
           totalItems: clusteringData.length,
-          timeRange: 'last 60 days'
+          timeRange: 'last 90 days'
         }
       };
 
@@ -127,6 +163,9 @@ export class ClusteringDataLoader {
       };
     }
   }
+
+
+
 
   async loadTestData(): Promise<LoadDataResult> {
     try {
@@ -203,37 +242,6 @@ export class ClusteringDataLoader {
     }
   }
 
-  async loadData(source: 'gmail' | 'test-data', userId?: string): Promise<LoadDataResult> {
-    switch (source) {
-      case 'gmail':
-        if (!userId) {
-          return {
-            success: false,
-            data: [],
-            error: 'User ID is required for Gmail data loading',
-            sourceInfo: {
-              source: 'gmail',
-              totalItems: 0
-            }
-          };
-        }
-        return this.loadGmailData(userId);
-      
-      case 'test-data':
-        return this.loadTestData();
-      
-      default:
-        return {
-          success: false,
-          data: [],
-          error: `Unknown data source: ${source}`,
-          sourceInfo: {
-            source: source,
-            totalItems: 0
-          }
-        };
-    }
-  }
 
  
   convertToExtractedContent(data: ClusteringDataItem[], dupeId: string): ExtractedContent[] {

@@ -4,7 +4,8 @@ export interface EmbeddingPoint {
   vector: number[];
   metadata: {
     originalId?: string; 
-    content: string;    
+    content: string;
+    subjects: string[];   
     source: string;     
     dupeId: string;    
   };

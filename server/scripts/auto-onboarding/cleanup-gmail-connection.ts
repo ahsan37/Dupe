@@ -5,7 +5,7 @@
  * so you can re-authenticate with fresh credentials.
  */
 import 'dotenv/config';
-import { gmailService } from '../../lib/services/gmail-service';
+import { gmailService } from '../../lib/services/email/gmail-service';
 
 const USER_ID = '90ddc40b-adbd-47ca-89f8-5e6e7e9dc6a5';
 

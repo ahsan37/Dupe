@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
-import { fetchKnowledgeBaseDetails } from '@/lib/services/supabase';
+import { fetchKnowledgeBaseDetails } from '@/lib/data/supabase';
 
 export async function OPTIONS() {
     return handleOptionsRequest();

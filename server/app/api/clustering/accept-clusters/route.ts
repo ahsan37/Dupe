@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
-import { getUserDupeInfo } from '@/lib/services/supabase';
-import { pineconeVectorService } from '@/lib/services/pinecone/pinecone-service';
+import { pineconeVectorService } from '@/lib/services/vectorstore/pinecone-service';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import { handleApiError } from '@/lib/utils/api-error-handling';
 
@@ -18,7 +17,6 @@ interface ClusterData {
 
 interface AcceptClustersRequest {
   clusters: ClusterData[];
-  dupeId: string;
 }
 
 interface AcceptClustersResponse {
@@ -51,8 +49,7 @@ export async function OPTIONS() {
  * Convert selected clusters into knowledge bases with embeddings
  * 
  * Body: {
- *   clusters: ClusterData[],
- *   dupeId: string
+ *   clusters: ClusterData[]
  * }
  */
 export async function POST(req: NextRequest) {
@@ -83,30 +80,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!body.dupeId) {
+    // Get the user's dupe ID automatically
+    const { data: dupeData, error: dupeError } = await supabaseClient
+      .from('dupes')
+      .select('id')
+      .eq('user_id', user.id)
+      .single();
+
+    if (dupeError || !dupeData) {
+      console.error('Error fetching user dupe:', dupeError);
       return NextResponse.json(
-        { success: false, error: 'dupeId is required' },
-        { status: 400, headers: corsHeaders }
+        { success: false, error: 'User dupe not found' },
+        { status: 404, headers: corsHeaders }
       );
     }
 
-    // Verify dupe ownership
-    try {
-      const dupeInfo = await getUserDupeInfo(supabaseClient);
-      if (dupeInfo.id !== body.dupeId) {
-        return NextResponse.json(
-          { success: false, error: 'You can only create knowledge bases for your own dupe' },
-          { status: 403, headers: corsHeaders }
-        );
-      }
-    } catch {
-      return NextResponse.json(
-        { success: false, error: 'Could not verify dupe ownership' },
-        { status: 400, headers: corsHeaders }
-      );
-    }
-
-    console.log(`[accept-clusters] Processing ${body.clusters.length} clusters for user ${user.id}, dupe ${body.dupeId}`);
+    const dupeId = dupeData.id;
+    console.log(`[accept-clusters] Processing ${body.clusters.length} clusters for user ${user.id}, dupe ${dupeId}`);
 
     const results: AcceptClustersResponse['results'] = [];
     let totalItemsProcessed = 0;
@@ -118,7 +108,7 @@ export async function POST(req: NextRequest) {
 
                  // Create knowledge base
          const { data: newKB, error: kbError } = await supabaseClient.rpc('create_knowledge_base', {
-           p_dupe_id: body.dupeId,
+           p_dupe_id: dupeId,
            p_name: cluster.name,
            p_visibility: 'public'
          });
@@ -176,7 +166,7 @@ export async function POST(req: NextRequest) {
 
             // Generate embeddings using existing Pinecone pipeline
             const ingestionResult = await pineconeVectorService.ingestText(
-              body.dupeId,
+              dupeId,
               kbId,
               item.preview, // Full content
               {

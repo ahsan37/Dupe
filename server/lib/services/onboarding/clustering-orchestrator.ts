@@ -1,9 +1,9 @@
 import { ClusteringDataLoader } from './clustering-data-loader';
-import { EmbeddingService } from './auto-onboarding/embedding/embedding-service';
-import { UMAPService } from './auto-onboarding/clustering/umap-service';
-import { hdbscanService } from './auto-onboarding/clustering/hdbscan-service';
-import { AnalysisService } from './auto-onboarding/analysis/analysis-service';
-import { AiClusteringService } from './auto-onboarding/ai-clustering-service';
+import { EmbeddingService } from './embedding/embedding-service';
+import { UMAPService } from './clustering/umap-service';
+import { hdbscanService } from './clustering/hdbscan-service';
+import { AnalysisService } from './analysis/analysis-service';
+import { AiClusteringService } from './ai-clustering-service';
 import type { ClusteringRequest, ClusteringResponse, ClusteringCluster, ClusteringItem, ClusteringStatus } from '@/lib/types/clustering-api';
 import type { ClusteredPoint, EmbeddingPoint, HDBSCANConfig, UMAPConfig } from '@/lib/types/clustering';
 import type { NamedAndSummarizedCluster } from '@/lib/types/auto-onboarding';
@@ -32,7 +32,6 @@ export class ClusteringOrchestrator {
     const startTime = Date.now();
     
     try {
-      // Stage 1: Load Data
       statusCallback?.({
         stage: 'loading',
         progress: 0,
@@ -62,6 +61,10 @@ export class ClusteringOrchestrator {
         currentTime: new Date().toISOString()
       });
 
+      
+      if (!request.dupeId) {
+        throw new Error('dupeId is required for clustering pipeline');
+      }
       const contentToEmbed = this.dataLoader.convertToExtractedContent(dataResult.data, request.dupeId);
       const embeddings = await this.embeddingService.generateEmbeddings(contentToEmbed);
       
@@ -104,21 +107,19 @@ export class ClusteringOrchestrator {
         };
       }
 
-      // Get optimal configuration or use provided config
+      // Get optimal configuration
       const dataType = request.source === 'gmail' ? 'emails' : 'emails';
-      const hdbscanConfig = request.config?.hdbscan 
-        ? { ...hdbscanService.getOptimalConfig(dataType, reducedEmbeddings.length), ...request.config.hdbscan }
-        : hdbscanService.getOptimalConfig(dataType, reducedEmbeddings.length);
+      const hdbscanConfig = hdbscanService.getOptimalConfig(dataType, reducedEmbeddings.length);
 
       const clusteringResult = await hdbscanService.cluster(reducedEmbeddings, hdbscanConfig);
       
       console.log(`[clustering-orchestrator.ts] Clustering complete: ${clusteringResult.clusterCount} clusters, ${clusteringResult.noisePoints} noise points`);
 
-      // Stage 5: AI Analysis
-      const enableAINaming = request.config?.analysis?.enableAINaming ?? true;
-      const enableNoiseReclassification = request.config?.analysis?.enableNoisreclassification ?? true;
-      const enableClusterMerging = request.config?.analysis?.enableClusterMerging ?? true;
-      const maxClustersToName = request.config?.analysis?.maxClustersToName;
+      // Stage 5: AI Analysis (using optimal defaults)
+      const enableAINaming = true;
+      const enableNoiseReclassification = true;
+      const enableClusterMerging = true;
+      const maxClustersToName = undefined; // No limit
 
       let namedClusters: NamedAndSummarizedCluster[] = [];
       if (enableAINaming) {
@@ -215,6 +216,13 @@ export class ClusteringOrchestrator {
       };
     }
   }
+
+
+
+
+
+
+
 
   /**
    * Perform AI analysis on clusters
