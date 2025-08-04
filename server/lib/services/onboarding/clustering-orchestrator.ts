@@ -151,7 +151,8 @@ export class ClusteringOrchestrator {
         finalClusters = mergeResult.updatedClusters;
         
         if (mergeResult.mergeResult.mergesPerformed > 0) {
-          console.log(`[clustering-orchestrator.ts] Cluster merging complete: ${mergeResult.mergeResult.mergesPerformed} merges performed, ${mergeResult.mergeResult.totalEmailsMoved} emails moved`);
+          const clustersRemoved = mergeResult.mergeResult.mergeDetails.filter(detail => detail.sourceClusterRemoved).length;
+          console.log(`[clustering-orchestrator.ts] Cluster merging complete: ${mergeResult.mergeResult.mergesPerformed} merges performed, ${mergeResult.mergeResult.totalEmailsMoved} emails moved, ${clustersRemoved} clusters removed`);
         }
       }
 
@@ -163,6 +164,12 @@ export class ClusteringOrchestrator {
         startTime: new Date(startTime).toISOString(),
         currentTime: new Date().toISOString()
       });
+
+      // Debug logging before formatting
+      console.log(`[clustering-orchestrator.ts] Before formatting - finalPoints clusters:`, 
+        Array.from(new Set(finalPoints.map(p => p.clusterId))).sort((a, b) => a - b));
+      console.log(`[clustering-orchestrator.ts] Before formatting - finalClusters:`, 
+        finalClusters.map(c => `Cluster ${c.id}: "${c.name}"`));
 
       const formattedResults = this.formatClusteringResults(
         finalPoints, 
@@ -180,6 +187,11 @@ export class ClusteringOrchestrator {
           }
         }
       );
+
+      // Debug logging after formatting
+      console.log(`[clustering-orchestrator.ts] After formatting - total clusters:`, formattedResults.totalClusters);
+      console.log(`[clustering-orchestrator.ts] After formatting - cluster details:`, 
+        formattedResults.clusters.map(c => `Cluster ${c.id}: "${c.name || 'UNNAMED'}" (${c.size} items)`));
 
       const processingTime = Date.now() - startTime;
       
@@ -244,7 +256,6 @@ export class ClusteringOrchestrator {
       .filter(([clusterId]) => clusterId !== -1)
       .sort((a, b) => b[1].length - a[1].length);
 
-    // Apply limit only if maxClustersToName is defined
     if (maxClustersToName !== undefined) {
       sortedClusters = sortedClusters.slice(0, maxClustersToName);
     }
@@ -268,6 +279,8 @@ export class ClusteringOrchestrator {
         console.error(`[clustering-orchestrator.ts] Failed to analyze cluster ${clusterId}:`, error);
       }
     }
+
+    console.log(`[clustering-orchestrator.ts] Names of clusters: ${namedClusters.map(c => c.name).join(', ')}`);
 
     if (enableNoiseReclassification && namedClusters.length > 0) {
       const noisePoints = clusters.get(-1) || [];

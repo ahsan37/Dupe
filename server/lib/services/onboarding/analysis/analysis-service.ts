@@ -17,7 +17,7 @@ export class AnalysisService {
 
   async nameCluster(cluster: ClusteredPoint[]): Promise<string> {
     const systemPrompt = `
-      You are an expert data analyst. Your task is to provide a short, descriptive name for a cluster of email threads.
+      You are an expert data analyst. Your task is to provide a short, descriptive name for a cluster of email threads that represents a users area of expertise.
       The name should be detailed and capture the core theme of the content. It should be 4-7 words long.
       You will receive both email subjects and content previews to understand the topic.
       Respond with ONLY the name, and nothing else.
@@ -43,6 +43,7 @@ export class AnalysisService {
       'gpt-4o',
       2048 // Higher limit for naming
     );
+    console.log(`[analysis-service.ts] Successfully named cluster: ${JSON.stringify(response)}`);
     return response.name;
   }
 
@@ -113,9 +114,7 @@ export class AnalysisService {
         3072 // Higher limit for reclassification analysis
       );
       
-      if (result.shouldReclassify && result.targetClusterId !== undefined) {
-        console.log(`[analysis-service.ts] Reclassifying ${noisePoint.id} → cluster ${result.targetClusterId}: ${result.reason}`);
-      }
+
       
       return result;
     } catch (error) {
