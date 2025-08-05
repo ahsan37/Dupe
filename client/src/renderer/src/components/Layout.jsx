@@ -1,7 +1,7 @@
 import { useAuth } from '../hooks/useAuth'
 import { useDupe } from '../hooks/useDupe'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { FiMessageCircle, FiUsers, FiLogOut } from 'react-icons/fi'
+import { FiMessageCircle, FiUsers, FiLogOut, FiBell } from 'react-icons/fi'
 import PropTypes from 'prop-types'
 import { supabase } from '../supabaseClient'
 
@@ -17,6 +17,12 @@ export default function Layout({ children }) {
       href: '/ask',
       icon: FiMessageCircle,
       current: location.pathname === '/ask'
+    },
+    {
+      name: 'Updates',
+      href: '/updates',
+      icon: FiBell,
+      current: location.pathname === '/updates'
     },
     {
       name: 'Connections',

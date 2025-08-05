@@ -3,7 +3,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useUserProfile } from '../hooks/useUserProfile'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import { useConnections } from '../hooks/useConnections'
-import { FiUser, FiEdit3, FiSave, FiX } from 'react-icons/fi'
+import { FiUser, FiEdit3, FiSave, FiX, FiPlus } from 'react-icons/fi'
 import IntegrationsPanel from '../components/IntegrationsPanel'
 import EditableListPanel from '../components/EditableListPanel'
 import SpacesPanel from '../components/SpacesPanel'
@@ -142,6 +142,17 @@ export default function Dashboard() {
             <h1 className="text-3xl font-light text-stone-900 tracking-tight">My Dupe</h1>
             <p className="text-stone-600 mt-1">the building blocks of your Dupe</p>
           </div>
+          <button
+            onClick={() => {
+              // TODO: Add content functionality will be implemented later
+            }}
+            className="flex items-center space-x-3 px-4 py-2.5 border border-stone-800 text-stone-800 hover:bg-stone-50 font-medium text-sm rounded-lg transition-colors"
+          >
+            <div className="w-4 h-4 rounded-full bg-stone-800 text-white flex items-center justify-center">
+              <FiPlus size={10} />
+            </div>
+            <span>Add Content to Dupe</span>
+          </button>
         </div>
 
         {/* Main Content Container */}
@@ -230,7 +241,7 @@ export default function Dashboard() {
                 {/* Share Button */}
                 <button
                   onClick={() => setShowShareModal(true)}
-                  className="px-4 py-2 border border-stone-800 text-stone-800 font-medium text-sm hover:bg-stone-800 hover:text-white transition-colors"
+                  className="px-4 py-2 bg-stone-800 hover:bg-stone-900 text-white font-medium text-sm transition-colors"
                   style={{ borderWidth: '0px' }}
                 >
                   Share

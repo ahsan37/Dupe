@@ -17,6 +17,7 @@ import Connections from './pages/Connections'
 // import ConnectionsTest from './pages/ConnectionsTest'
 import Clustering from './pages/Clustering'
 import OnboardingClustering from './pages/OnboardingClustering'
+import Updates from './pages/Updates'
 import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
@@ -64,6 +65,7 @@ export default function App() {
                 <Layout>
                   <Routes>
                     <Route path="/ask" element={<Ask />} />
+                    <Route path="/updates" element={<Updates />} />
                     <Route path="/kbmanager" element={<Dashboard />} />
                     <Route path="/create-kb" element={<CreateKB />} />
                     <Route path="/kb/:id" element={<ViewKB />} />

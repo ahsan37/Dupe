@@ -730,6 +730,185 @@ export class GmailService {
       throw new Error(`Failed to fetch threads: ${(error as Error).message || 'Unknown error'}`);
     }
   }
+
+  /**
+   * Set up Gmail watch request for push notifications
+   */
+  async setupGmailWatch(userId: string, email: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const tokens = await this.getValidGmailTokens(userId);
+      if (!tokens) {
+        return { success: false, error: 'No valid Gmail tokens found' };
+      }
+
+      oauth2Client.setCredentials({ 
+        access_token: tokens.accessToken,
+        refresh_token: tokens.refreshToken 
+      });
+
+      const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
+
+      // Get the topic name from environment variable
+      const topicName = process.env.GOOGLE_PUBSUB_TOPIC;
+      if (!topicName) {
+        return { success: false, error: 'GOOGLE_PUBSUB_TOPIC environment variable not set' };
+      }
+
+      console.log(`[Gmail Watch] Setting up watch for user ${userId}, email: ${email}`);
+
+      // Set up watch request
+      const watchResponse = await gmail.users.watch({
+        userId: 'me',
+        requestBody: {
+          topicName: topicName,
+          labelIds: ['SENT'] // Only watch for sent emails
+        }
+      });
+
+      if (!watchResponse.data.historyId || !watchResponse.data.expiration) {
+        return { success: false, error: 'Invalid watch response from Gmail API' };
+      }
+
+      // Store watch request in database
+      const { data: watchId, error } = await this.admin.rpc('upsert_gmail_watch_request', {
+        p_user_id: userId,
+        p_email: email,
+        p_history_id: parseInt(watchResponse.data.historyId),
+        p_expiration: new Date(parseInt(watchResponse.data.expiration)).toISOString(),
+        p_topic_name: topicName
+      });
+
+      if (error) {
+        console.error('Error storing watch request:', error);
+        return { success: false, error: error.message };
+      }
+
+      console.log(`[Gmail Watch] Successfully set up watch ${watchId} for user ${userId}`);
+      return { success: true };
+
+    } catch (error) {
+      console.error('Error setting up Gmail watch:', error);
+      return { 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Unknown error' 
+      };
+    }
+  }
+
+  /**
+   * Stop Gmail watch for a user
+   */
+  async stopGmailWatch(userId: string, email: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const tokens = await this.getValidGmailTokens(userId);
+      if (!tokens) {
+        return { success: false, error: 'No valid Gmail tokens found' };
+      }
+
+      oauth2Client.setCredentials({ 
+        access_token: tokens.accessToken,
+        refresh_token: tokens.refreshToken 
+      });
+
+      const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
+
+      console.log(`[Gmail Watch] Stopping watch for user ${userId}, email: ${email}`);
+
+      // Stop the watch
+      await gmail.users.stop({
+        userId: 'me'
+      });
+
+      // Deactivate in database
+      const { error } = await this.admin.rpc('deactivate_gmail_watch', {
+        p_user_id: userId,
+        p_email: email
+      });
+
+      if (error) {
+        console.error('Error deactivating watch request:', error);
+        return { success: false, error: error.message };
+      }
+
+      console.log(`[Gmail Watch] Successfully stopped watch for user ${userId}`);
+      return { success: true };
+
+    } catch (error) {
+      console.error('Error stopping Gmail watch:', error);
+      return { 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Unknown error' 
+      };
+    }
+  }
+
+  /**
+   * Renew expiring Gmail watches
+   */
+  async renewExpiringWatches(): Promise<{ renewed: number; errors: string[] }> {
+    try {
+      console.log('[Gmail Watch] Checking for expiring watches...');
+
+      const { data: expiringWatches, error } = await this.admin.rpc('get_expiring_gmail_watches');
+
+      if (error) {
+        console.error('Error getting expiring watches:', error);
+        return { renewed: 0, errors: [error.message] };
+      }
+
+      if (!expiringWatches || expiringWatches.length === 0) {
+        console.log('[Gmail Watch] No expiring watches found');
+        return { renewed: 0, errors: [] };
+      }
+
+      console.log(`[Gmail Watch] Found ${expiringWatches.length} expiring watches`);
+
+      const errors: string[] = [];
+      let renewed = 0;
+
+      for (const watch of expiringWatches) {
+        try {
+          const result = await this.setupGmailWatch(watch.user_id, watch.email);
+          if (result.success) {
+            renewed++;
+          } else {
+            errors.push(`Failed to renew watch for ${watch.email}: ${result.error}`);
+          }
+        } catch (error) {
+          errors.push(`Error renewing watch for ${watch.email}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      }
+
+      console.log(`[Gmail Watch] Renewed ${renewed} watches, ${errors.length} errors`);
+      return { renewed, errors };
+
+    } catch (error) {
+      console.error('Error in renewExpiringWatches:', error);
+      return { 
+        renewed: 0, 
+        errors: [error instanceof Error ? error.message : 'Unknown error'] 
+      };
+    }
+  }
+
+  /**
+   * Auto-setup watch when Gmail is connected
+   */
+  async autoSetupWatchForConnection(userId: string, email: string): Promise<void> {
+    try {
+      console.log(`[Gmail Watch] Auto-setting up watch for new connection: ${email}`);
+      
+      const result = await this.setupGmailWatch(userId, email);
+      
+      if (!result.success) {
+        console.error(`[Gmail Watch] Failed to auto-setup watch for ${email}:`, result.error);
+      } else {
+        console.log(`[Gmail Watch] Successfully auto-setup watch for ${email}`);
+      }
+    } catch (error) {
+      console.error(`[Gmail Watch] Error in auto-setup for ${email}:`, error);
+    }
+  }
 }
 
 export const gmailService = new GmailService(); 

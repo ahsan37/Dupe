@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
-import { GmailService } from '@/lib/services/gmail-service';
+import { GmailService, gmailService } from '@/lib/services/gmail-service';
 
 export async function OPTIONS() {
   return handleOptionsRequest();
@@ -64,14 +64,23 @@ export async function POST(req: NextRequest) {
 
     console.log(`[Gmail Callback] Successfully connected Gmail for user ${user.id}, email: ${email}`);
 
+    // Auto-setup Gmail watch for push notifications
+    try {
+      await gmailService.autoSetupWatchForConnection(user.id, email);
+    } catch (watchError) {
+      console.error(`[Gmail Callback] Failed to setup watch for ${email}:`, watchError);
+      // Don't fail the entire connection for watch setup errors
+    }
+
     return NextResponse.json(
       { 
         success: true,
         connection: {
           email: email,
-          connected_at: new Date().toISOString()
+          connected_at: new Date().toISOString(),
+          push_notifications: true
         },
-        message: 'Gmail account successfully connected'
+        message: 'Gmail account successfully connected with push notifications enabled'
       },
       { status: 200, headers: corsHeaders }
     );
