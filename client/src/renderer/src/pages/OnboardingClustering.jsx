@@ -229,7 +229,7 @@ export default function OnboardingClustering() {
     } finally {
       setIsCreatingKBs(false)
     }
-  })
+  }, [])
 
   // Mock clustering for testing
   const runMockClustering = useCallback(async () => {
@@ -410,9 +410,9 @@ export default function OnboardingClustering() {
       prev.map((kb) => {
         if (kb.id === kbId) {
           const updatedItems = kb.items.filter((item) => item.id !== itemId)
-                      return {
-              ...kb,
-              items: updatedItems,
+          return {
+            ...kb,
+            items: updatedItems,
             itemCount: updatedItems.length
           }
         }
@@ -442,7 +442,6 @@ export default function OnboardingClustering() {
   }
 
   const handleCreateKBFromItems = (items, sourceKbId, customName) => {
-
     const newKB = {
       id: `new-kb-${Date.now()}`,
       name: customName || 'New Knowledge Area',
@@ -501,6 +500,10 @@ export default function OnboardingClustering() {
     } finally {
       setIsCreatingKBs(false)
     }
+  }
+
+  const handleGoBackToStructureReview = () => {
+    setFlowStage('structure-review')
   }
 
   if (error) {
@@ -568,6 +571,7 @@ export default function OnboardingClustering() {
         onMoveItem={handleMoveItem}
         onCreateKBFromItems={handleCreateKBFromItems}
         onFinalize={handleFinalizeContent}
+        onGoBack={handleGoBackToStructureReview}
       />
     )
   }
@@ -593,17 +597,47 @@ export default function OnboardingClustering() {
       {/* Test mode indicator */}
       {isTestMode && (
         <div className="absolute top-4 left-4 z-30 bg-yellow-900/80 text-yellow-300 px-3 py-2 rounded-lg text-sm font-medium border border-yellow-600/50">
-          🧪 TEST MODE
+          TEST MODE
         </div>
       )}
 
-      {clusteringResults && (
-        <div className="absolute bottom-4 left-4 z-30 bg-black/20 text-stone-300 p-2 rounded-lg text-xs">
-          <div>Clusters: {clusteringResults.stats?.totalClusters || 0}</div>
-          <div>Items: {clusteringResults.stats?.totalItems || 0}</div>
-          <div>Processing: {isLoading ? 'Running...' : 'Complete'}</div>
+      {/* Clustering timing notice */}
+      {isLoading && (
+        <div className="absolute top-4 right-4 z-30 bg-stone-900/80 text-stone-200 px-4 py-3 rounded-lg text-sm border border-stone-600/50 backdrop-blur-sm">
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 bg-stone-400 rounded-full animate-pulse"></div>
+            <span className="font-medium">Analyzing your content</span>
+          </div>
+          <div className="text-xs text-stone-300 mt-1">This usually takes 2-5 minutes</div>
         </div>
       )}
+
+      {/* {(clusteringResults || isLoading) && (
+        <div className="absolute bottom-4 left-4 z-30 bg-black/30 text-stone-300 p-3 rounded-lg text-xs backdrop-blur-sm border border-stone-600/30">
+          {clusteringResults && (
+            <>
+              <div>Clusters: {clusteringResults.stats?.totalClusters || 0}</div>
+              <div>Items: {clusteringResults.stats?.totalItems || 0}</div>
+            </>
+          )}
+          <div className="flex items-center gap-2">
+            <span>Status:</span>
+            {isLoading ? (
+              <span className="text-stone-300 flex items-center gap-1">
+                <div className="w-1.5 h-1.5 bg-stone-400 rounded-full animate-pulse"></div>
+                Processing...
+              </span>
+            ) : (
+              <span className="text-green-300">Complete</span>
+            )}
+          </div>
+          {isLoading && (
+            <div className="text-stone-400 text-xs mt-1">
+              Please wait, this may take a few minutes
+            </div>
+          )}
+        </div>
+      )} */}
     </div>
   )
 }

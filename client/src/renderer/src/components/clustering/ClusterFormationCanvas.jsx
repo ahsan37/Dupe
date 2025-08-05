@@ -5,7 +5,6 @@ import { memo } from 'react'
 import ClusterParticle from './ClusterParticle'
 import ClusterNodeCard from './ClusterNodeCard'
 import CognitiveSilhouette from './CognitiveSilhouette'
-import IngestionStatsPanel from './IngestionStatsPanel'
 
 // Separate, memoized particle layer that only re-renders when particles change
 const ParticleLayer = memo(({ particles }) => {
@@ -23,9 +22,8 @@ ParticleLayer.propTypes = {
   particles: PropTypes.array.isRequired
 }
 
-const ClusterFormationCanvas = ({ clusters, particles, stage, onSelectCluster, stats }) => {
+const ClusterFormationCanvas = ({ clusters, particles, stage, onSelectCluster }) => {
   const [selectedClusterId, setSelectedClusterId] = useState(null)
-  const [showStats, setShowStats] = useState(false)
 
   const handleSelect = (clusterId) => {
     setSelectedClusterId(clusterId)
@@ -95,10 +93,10 @@ const ClusterFormationCanvas = ({ clusters, particles, stage, onSelectCluster, s
             onClick={() => handleSelect(cluster.id)}
           />
         ))}
-      </div>
+      </div>c
 
       {/* Ingestion UI */}
-      {stage === 'ingesting' && (
+      {/* {stage === 'ingesting' && (
         <div className="absolute top-8 left-8 z-40">
           <div
             className="text-sm text-stone-300 bg-black/20 backdrop-blur-md p-2 rounded-lg cursor-pointer hover:bg-black/40 transition-colors"
@@ -109,7 +107,7 @@ const ClusterFormationCanvas = ({ clusters, particles, stage, onSelectCluster, s
           </div>
           <IngestionStatsPanel stats={stats} isVisible={showStats} />
         </div>
-      )}
+      )} */}
     </div>
   )
 }
