@@ -1,4 +1,4 @@
-import { OpenAIService } from '@/lib/services/openai-service';
+import { ClusteringOpenAIService } from './clustering-openai-service';
 import type { ClusteredPoint } from '@/lib/types/clustering';
 import type { NamedAndSummarizedCluster } from '@/lib/types/auto-onboarding';
 import type { 
@@ -9,10 +9,10 @@ import type {
 } from '@/lib/types/ai-clustering';
 
 export class AiClusteringService {
-  private openai: OpenAIService;
+  private openai: ClusteringOpenAIService;
 
   constructor() {
-    this.openai = new OpenAIService();
+    this.openai = new ClusteringOpenAIService();
   }
 
   /**
@@ -89,7 +89,7 @@ Return ONLY that JSON. No prose outside JSON.`;
         systemPrompt,
         userPrompt,
         'gpt-4o',
-        6144 // Higher token limit for merge analysis
+        6144 
       );
 
       return result;

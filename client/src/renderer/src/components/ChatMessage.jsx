@@ -105,7 +105,6 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
   const renderMessageWithCitations = (text) => {
     if (!text) return null
 
-    console.log('Available citations:', citations)
     const tokens = text.split(/(\[\d+\])/g)
 
     return tokens.map((token, idx) => {

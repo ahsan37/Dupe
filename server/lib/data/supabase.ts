@@ -4,13 +4,13 @@ import { KnowledgeBaseData } from '@/lib/types';
 
 
 // Simple in-memory cache for knowledge base access
-const accessCache = new Map<string, { 
-  result: { accessible: KnowledgeBaseData[]; inaccessible: string[] }; 
-  timestamp: number; 
-  ttl: number;
-}>();
+// const accessCache = new Map<string, { 
+//   result: { accessible: KnowledgeBaseData[]; inaccessible: string[] }; 
+//   timestamp: number; 
+//   ttl: number;
+// }>();
 
-const ACCESS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes cache
+// const ACCESS_CACHE_TTL = 5 * 60 * 1000; // 5 minutes cache
 
 /**
  * Fetch knowledge base details
@@ -139,86 +139,86 @@ export async function createTextKnowledgeItem(
  * Returns both owned and shared knowledge bases
  * When using service role (admin), returns all requested KBs
  */
-export async function getAccessibleKnowledgeBases(
-    kb_ids: string[],
-    supabaseClient: SupabaseClient
-): Promise<{
-    accessible: KnowledgeBaseData[];
-    inaccessible: string[];
-}> {
-    if (kb_ids.length === 0) {
-        return { accessible: [], inaccessible: [] };
-    }
+// export async function getAccessibleKnowledgeBases(
+//     kb_ids: string[],
+//     supabaseClient: SupabaseClient
+// ): Promise<{
+//     accessible: KnowledgeBaseData[];
+//     inaccessible: string[];
+// }> {
+//     if (kb_ids.length === 0) {
+//         return { accessible: [], inaccessible: [] };
+//     }
 
-    const user = (await supabaseClient.auth.getUser()).data.user;
+//     const user = (await supabaseClient.auth.getUser()).data.user;
     
-    // Check if we're using admin privileges (service role key)
-    const isAdmin = !user && isAdminClient();
+//     // Check if we're using admin privileges (service role key)
+//     const isAdmin = !user && isAdminClient();
     
-    // Create cache key
-    const cacheKey = `${user?.id || 'admin'}-${kb_ids.sort().join(',')}`;
-    const cached = accessCache.get(cacheKey);
+//     // Create cache key
+//     const cacheKey = `${user?.id || 'admin'}-${kb_ids.sort().join(',')}`;
+//     const cached = accessCache.get(cacheKey);
     
-    // Return cached result if valid
-    if (cached && Date.now() - cached.timestamp < cached.ttl) {
-        console.log(`Using cached access result for ${kb_ids.length} KBs`);
-        return cached.result;
-    }
+//     // Return cached result if valid
+//     if (cached && Date.now() - cached.timestamp < cached.ttl) {
+//         console.log(`Using cached access result for ${kb_ids.length} KBs`);
+//         return cached.result;
+//     }
     
-    if (isAdmin) {
-        console.log('Using admin privileges - accessing all requested knowledge bases');
-        // With admin privileges, get all requested KBs directly
-        const { data: allKbs, error: adminError } = await supabaseClient
-            .from('knowledge_bases')
-            .select('id, name, dupe_id')
-            .in('id', kb_ids);
+//     if (isAdmin) {
+//         console.log('Using admin privileges - accessing all requested knowledge bases');
+//         // With admin privileges, get all requested KBs directly
+//         const { data: allKbs, error: adminError } = await supabaseClient
+//             .from('knowledge_bases')
+//             .select('id, name, dupe_id')
+//             .in('id', kb_ids);
 
-        if (adminError) {
-            console.error('Error fetching knowledge bases with admin privileges:', adminError);
-            throw new Error(`Failed to fetch knowledge bases: ${adminError.message}`);
-        }
+//         if (adminError) {
+//             console.error('Error fetching knowledge bases with admin privileges:', adminError);
+//             throw new Error(`Failed to fetch knowledge bases: ${adminError.message}`);
+//         }
 
-        const accessible = (allKbs || []) as KnowledgeBaseData[];
-        const accessibleIds = new Set(accessible.map(kb => kb.id));
-        const inaccessible = kb_ids.filter(id => !accessibleIds.has(id));
+//         const accessible = (allKbs || []) as KnowledgeBaseData[];
+//         const accessibleIds = new Set(accessible.map(kb => kb.id));
+//         const inaccessible = kb_ids.filter(id => !accessibleIds.has(id));
 
-        const result = { accessible, inaccessible };
+//         const result = { accessible, inaccessible };
         
-        // Cache admin results for shorter time
-        accessCache.set(cacheKey, {
-            result,
-            timestamp: Date.now(),
-            ttl: 2 * 60 * 1000 // 2 minutes for admin
-        });
+//         // Cache admin results for shorter time
+//         accessCache.set(cacheKey, {
+//             result,
+//             timestamp: Date.now(),
+//             ttl: 2 * 60 * 1000 // 2 minutes for admin
+//         });
 
-        return result;
-    }
+//         return result;
+//     }
 
-    // Regular user authentication required
-    if (!user?.id) {
-        throw new Error('User not authenticated');
-    }
+//     // Regular user authentication required
+//     if (!user?.id) {
+//         throw new Error('User not authenticated');
+//     }
 
-    // Use the SQL function to get all accessible KBs (owned, shared, public from connections)
-    const { data: allAccessibleKbs, error: rpcError } = await supabaseClient.rpc('get_user_accessible_knowledge_bases', { p_user_id: user.id });
-    if (rpcError) {
-        console.error('Error fetching accessible knowledge bases via RPC:', rpcError);
-        throw new Error(`Failed to fetch accessible knowledge bases: ${rpcError.message}`);
-    }
+//     // Use the SQL function to get all accessible KBs (owned, shared, public from connections)
+//     const { data: allAccessibleKbs, error: rpcError } = await supabaseClient.rpc('get_user_accessible_knowledge_bases', { p_user_id: user.id });
+//     if (rpcError) {
+//         console.error('Error fetching accessible knowledge bases via RPC:', rpcError);
+//         throw new Error(`Failed to fetch accessible knowledge bases: ${rpcError.message}`);
+//     }
 
-    // Filter to only those requested
-    const accessible = (allAccessibleKbs || []).filter((kb: { id: string }) => kb_ids.includes(kb.id));
-    const accessibleIds = new Set(accessible.map((kb: { id: string }) => kb.id));
-    const inaccessible = kb_ids.filter(id => !accessibleIds.has(id));
+//     // Filter to only those requested
+//     const accessible = (allAccessibleKbs || []).filter((kb: { id: string }) => kb_ids.includes(kb.id));
+//     const accessibleIds = new Set(accessible.map((kb: { id: string }) => kb.id));
+//     const inaccessible = kb_ids.filter(id => !accessibleIds.has(id));
 
-    const result = { accessible, inaccessible };
-    accessCache.set(cacheKey, {
-        result,
-        timestamp: Date.now(),
-        ttl: ACCESS_CACHE_TTL
-    });
-    return result;
-}
+//     const result = { accessible, inaccessible };
+//     accessCache.set(cacheKey, {
+//         result,
+//         timestamp: Date.now(),
+//         ttl: ACCESS_CACHE_TTL
+//     });
+//     return result;
+// }
 
 
 
@@ -240,27 +240,27 @@ export async function checkKnowledgeBaseAccess(
     const user = (await supabaseClient.auth.getUser()).data.user;
     
     // Check if we're using admin privileges (service role key)
-    const isAdmin = !user && isAdminClient();
+    // const isAdmin = !user && isAdminClient();
     
-    if (isAdmin) {
-        console.log('Using admin privileges - accessing all requested knowledge bases');
-        // With admin privileges, get all requested KBs directly
-        const { data: allKbs, error: adminError } = await supabaseClient
-            .from('knowledge_bases')
-            .select('id, name, dupe_id')
-            .in('id', kb_ids);
+    // if (isAdmin) {
+    //     console.log('Using admin privileges - accessing all requested knowledge bases');
+    //     // With admin privileges, get all requested KBs directly
+    //     const { data: allKbs, error: adminError } = await supabaseClient
+    //         .from('knowledge_bases')
+    //         .select('id, name, dupe_id')
+    //         .in('id', kb_ids);
 
-        if (adminError) {
-            console.error('Error fetching knowledge bases with admin privileges:', adminError);
-            throw new Error(`Failed to fetch knowledge bases: ${adminError.message}`);
-        }
+    //     if (adminError) {
+    //         console.error('Error fetching knowledge bases with admin privileges:', adminError);
+    //         throw new Error(`Failed to fetch knowledge bases: ${adminError.message}`);
+    //     }
 
-        const accessible = (allKbs || []) as KnowledgeBaseData[];
-        const accessibleIds = new Set(accessible.map(kb => kb.id));
-        const inaccessible = kb_ids.filter(id => !accessibleIds.has(id));
+    //     const accessible = (allKbs || []) as KnowledgeBaseData[];
+    //     const accessibleIds = new Set(accessible.map(kb => kb.id));
+    //     const inaccessible = kb_ids.filter(id => !accessibleIds.has(id));
 
-        return { accessible, inaccessible };
-    }
+    //     return { accessible, inaccessible };
+    // }
 
     // Regular user authentication required
     if (!user?.id) {

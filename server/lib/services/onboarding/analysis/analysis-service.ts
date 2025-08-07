@@ -1,4 +1,4 @@
-import { OpenAIService } from '@/lib/services/openai-service';
+import { ClusteringOpenAIService } from '../ai/clustering-openai-service';
 import type { ClusteredPoint, EmbeddingPoint } from '@/lib/types/clustering';
 import { NamedAndSummarizedCluster } from '@/lib/types/auto-onboarding';
 
@@ -9,10 +9,10 @@ interface ReclassificationResult {
 }
 
 export class AnalysisService {
-  private openai: OpenAIService;
+  private openai: ClusteringOpenAIService;
 
   constructor() {
-    this.openai = new OpenAIService();
+    this.openai = new ClusteringOpenAIService();
   }
 
   async nameCluster(cluster: ClusteredPoint[]): Promise<string> {

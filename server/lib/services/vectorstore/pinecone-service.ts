@@ -133,6 +133,7 @@ class PineconeService {
     }
   }
 
+
   async generateSparseQueryEmbedding(query: string): Promise<{ indices: number[]; values: number[] }> {
     try {
       console.log(`Generating sparse query embedding using ${PINECONE_CONFIG.sparseEmbedding.model}`);
@@ -226,7 +227,7 @@ class PineconeService {
     }
   }
 
-  async searchVectors(indexName: string, queryVector: number[], options?: { topK?: number; filter?: Record<string, unknown>; }): Promise<SearchResponse> {
+  async searchDenseVectors(indexName: string, queryVector: number[], options?: { topK?: number; filter?: Record<string, unknown>; }): Promise<SearchResponse> {
     try {
       const namespace = PINECONE_CONFIG.getNamespace();
       const index = this.client.index(indexName);
@@ -297,7 +298,8 @@ class PineconeService {
   /**
    * Merge and deduplicate dense and sparse search results
    */
-  private fuseRRF(dense: SearchResponse, sparse: SearchResponse, k = 10): SearchResponse {
+  
+  private fuseRRF(dense: SearchResponse, sparse: SearchResponse, k: number): SearchResponse {
     const add = (arr: SearchResponse['matches']) =>
       arr.reduce((m, v, i) => m.set(v.id, (m.get(v.id) ?? 0) + 1 / (k + i)), new Map<string, number>());
   
@@ -492,26 +494,27 @@ class PineconeService {
    */
   async queryKnowledgeBases(
     dupeKBPairs: Array<{ dupeId: string; kbIds: string[] }>, 
-    question: string, 
-    options: {
-      topK?: number;
-      minScore?: number;
-      hybridAlpha?: number; // Weight for dense vs sparse (0.5 = equal weight)
-    } = {}
+    question: string
   ): Promise<QueryResponse> {
+    // Adjust search parameters based on single vs multi-dupe search
+    const isMultiDupe = dupeKBPairs.length > 1;
+    
+    const searchConfig = isMultiDupe 
+      ? {
+          topK: 15,           // More results for diverse sources
+          minScore: 0.016,    // Stricter threshold for cross-dupe noise
+          rrfK: 80,           // More democratic fusion across dupes
+          searchMultiplier: 4 // Get more raw results for better fusion
+        }
+      : {
+          topK: 10,           // Standard results for single source
+          minScore: 0.012,    // More permissive for homogeneous content
+          rrfK: 60,           // Standard fusion
+          searchMultiplier: 3 // Standard multiplier
+        };
     
     try {
       const { dense: denseIndexName, sparse: sparseIndexName } = PINECONE_CONFIG.getIndexNames();
-      
-      // console.log(`[Pinecone] Starting hybrid cross-dupe search:`, {
-      //   dupeKBPairs: dupeKBPairs.map(p => ({ dupeId: p.dupeId, kbCount: p.kbIds.length })),
-      //   totalDupes: dupeKBPairs.length,
-      //   question: question.substring(0, 100) + '...',
-      //   namespace: PINECONE_CONFIG.getNamespace(),
-      //   denseIndex: denseIndexName,
-      //   sparseIndex: sparseIndexName,
-      //   hybridAlpha
-      // });
 
       // Generate both dense and sparse query embeddings in parallel
       const [denseQueryVector, sparseQueryVector] = await Promise.all([
@@ -521,46 +524,40 @@ class PineconeService {
 
       // Build filter for cross-dupe, cross-KB query
       const searchOptions = {
-        topK: options.topK || 30, // Get more results for better merging
+        topK: searchConfig.topK * searchConfig.searchMultiplier, 
         filter: PINECONE_CONFIG.buildCrossQueryFilter(dupeKBPairs)
       };
 
       const [denseResults, sparseResults] = await Promise.all([
-        this.searchVectors(denseIndexName, denseQueryVector, searchOptions),
+        this.searchDenseVectors(denseIndexName, denseQueryVector, searchOptions),
         this.searchSparseVectors(sparseIndexName, sparseQueryVector, searchOptions)
       ]);
 
 
-      // Merge and deduplicate results
-      const mergedResults = this.fuseRRF(denseResults, sparseResults)
+      // Merge and deduplicate results using adaptive RRF parameter  
+      const mergedResults = this.fuseRRF(denseResults, sparseResults, searchConfig.rrfK)
 
       // Process search results and apply final filtering
       const citations: Citation[] = mergedResults.matches
-        .slice(0, options.topK || 10) // Limit to requested topK after merging
-        .filter(match => (match.score || 0) >= (options.minScore || 0.008)) // Optimized for RRF scores
+        .slice(0, searchConfig.topK) 
+        .filter(match => (match.score || 0) >= searchConfig.minScore) 
         .map(match => {
           const meta = match.metadata as VectorMetadata;
           return {
             text: typeof meta.text === 'string' ? meta.text : '',
-            score: typeof match.score === 'number' ? match.score : 0,
             source: {
-              title: typeof meta.title === 'string' ? meta.title : undefined,
-              fileName: typeof meta.fileName === 'string' ? meta.fileName : undefined,
-              kbId: typeof meta.kbId === 'string' ? meta.kbId : '',
-              chunkIndex: typeof meta.chunkIndex === 'number' ? meta.chunkIndex : undefined,
-              dupeId: typeof meta.dupeId === 'string' ? meta.dupeId : undefined, // Add dupeId for efficient lookup
-            },
-            metadata: meta
+              title: typeof meta.title === 'string' ? meta.title : undefined, 
+              dupeId: typeof meta.dupeId === 'string' ? meta.dupeId : undefined 
+            }
           };
         });
 
-      
   
 
       return {
-        answer: '', // Will be filled by OpenAI service
+        answer: '', 
         citations,
-        tokensUsed: 0, // Will be populated by OpenAI service
+        tokensUsed: 0, 
         generationTime: 0
       };
 
@@ -700,62 +697,69 @@ class PineconeService {
     }
   }
 
-  // ============================================================================
-  // BACKWARD COMPATIBILITY METHODS (for existing API routes)
-  // ============================================================================
-
-  /**
-   * @deprecated Use ingestText() with dupeId instead
-   */
-  async ingestTextToPineconeIndex(
-    kbId: string,
-    text: string,
-    metadata: {
-      title?: string;
-      fileName?: string;
-      fileType?: string;
-    } = {}
-  ): Promise<IngestionResult> {
-    // For backward compatibility, extract dupeId from kbId or use a default
-    // This is a temporary solution until all API routes are updated
-    const dupeId = 'legacy'; // You'll need to pass actual dupeId from the route
-    
-    console.warn(`[Pinecone] Using deprecated ingestTextToPineconeIndex. Please update to use ingestText() with dupeId.`);
-    return this.ingestText(dupeId, kbId, text, metadata);
-  }
-
-  /**
-   * @deprecated Use queryKnowledgeBases() with dupeKBPairs instead
-   */
-  async queryPineconeIndexes(
-    kbIds: string[],
-    question: string,
-    options: {
-      topK?: number;
-      minScore?: number;
-    } = {}
-  ): Promise<QueryResponse> {
-    const dupeKBPairs = [{ dupeId: 'legacy', kbIds }];
-    
-    console.warn(`[Pinecone] Using deprecated queryPineconeIndexes. Please update to use queryKnowledgeBases() with dupeKBPairs.`);
-    return this.queryKnowledgeBases(dupeKBPairs, question, options);
-  }
-
-  /**
-   * @deprecated Use deleteVectorItem() or deleteKnowledgeBaseContent() instead
-   */
-  async deletePineconeIndexContent(kbId: string, vectorIds: string[]): Promise<OperationResult> {
-    console.warn(`[Pinecone] Using deprecated deletePineconeIndexContent. Please update to use deleteVectorItem() for specific chunks or deleteKnowledgeBaseContent() for entire KB.`);
-    return this.deleteVectorItem(vectorIds);
-  }
-
-  // Legacy methods for old index name generation (deprecated)
-  // generateEmbeddings = this.generateDenseEmbeddings.bind(this);
-  // pineconeIndexExists = this.indexExists.bind(this);
 }
 
 export const pineconeService = new PineconeService();
 
+
+
+
+
+  // ============================================================================
+  // BACKWARD COMPATIBILITY METHODS (for existing API routes)
+  // ============================================================================
+
+//   /**
+//    * @deprecated Use ingestText() with dupeId instead
+//    */
+//   async ingestTextToPineconeIndex(
+//     kbId: string,
+//     text: string,
+//     metadata: {
+//       title?: string;
+//       fileName?: string;
+//       fileType?: string;
+//     } = {}
+//   ): Promise<IngestionResult> {
+//     // For backward compatibility, extract dupeId from kbId or use a default
+//     // This is a temporary solution until all API routes are updated
+//     const dupeId = 'legacy'; // You'll need to pass actual dupeId from the route
+    
+//     console.warn(`[Pinecone] Using deprecated ingestTextToPineconeIndex. Please update to use ingestText() with dupeId.`);
+//     return this.ingestText(dupeId, kbId, text, metadata);
+//   }
+
+// }
+
+
+
+//   /**
+//    * @deprecated Use queryKnowledgeBases() with dupeKBPairs instead
+//    */
+//   async queryPineconeIndexes(
+//     kbIds: string[],
+//     question: string
+//   ): Promise<QueryResponse> {
+//     const dupeKBPairs = [{ dupeId: 'legacy', kbIds }];
+    
+//     console.warn(`[Pinecone] Using deprecated queryPineconeIndexes. Please update to use queryKnowledgeBases() with dupeKBPairs.`);
+//     return this.queryKnowledgeBases(dupeKBPairs, question);
+//   }
+
+//   /**
+//    * @deprecated Use deleteVectorItem() or deleteKnowledgeBaseContent() instead
+//    */
+//   async deletePineconeIndexContent(kbId: string, vectorIds: string[]): Promise<OperationResult> {
+//     console.warn(`[Pinecone] Using deprecated deletePineconeIndexContent. Please update to use deleteVectorItem() for specific chunks or deleteKnowledgeBaseContent() for entire KB.`);
+//     return this.deleteVectorItem(vectorIds);
+//   }
+
+//   // Legacy methods for old index name generation (deprecated)
+//   // generateEmbeddings = this.generateDenseEmbeddings.bind(this);
+//   // pineconeIndexExists = this.indexExists.bind(this);
+// }
+
+
 // Backward compatibility exports
-export const pineconeClient = pineconeService;
-export const pineconeVectorService = pineconeService; 
+// export const pineconeClient = pineconeService;
+// export const pineconeVectorService = pineconeService; 

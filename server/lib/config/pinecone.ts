@@ -18,7 +18,6 @@ export const PINECONE_CONFIG = {
     model: 'voyage-3-large',
     dimension: 1024, 
     maxTokens: 32000, 
-    costPer1MTokens: 0.13 
   },
 
   sparseEmbedding: {

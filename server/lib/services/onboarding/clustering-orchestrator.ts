@@ -1,9 +1,9 @@
-import { ClusteringDataLoader } from './clustering-data-loader';
+import { ClusteringDataLoader } from './data/clustering-data-loader';
 import { EmbeddingService } from './embedding/embedding-service';
 import { UMAPService } from './clustering/umap-service';
 import { hdbscanService } from './clustering/hdbscan-service';
 import { AnalysisService } from './analysis/analysis-service';
-import { AiClusteringService } from './ai-clustering-service';
+import { AiClusteringService } from './ai/ai-clustering-service';
 import type { ClusteringRequest, ClusteringResponse, ClusteringCluster, ClusteringItem, ClusteringStatus } from '@/lib/types/clustering-api';
 import type { ClusteredPoint, EmbeddingPoint, HDBSCANConfig, UMAPConfig } from '@/lib/types/clustering';
 import type { NamedAndSummarizedCluster } from '@/lib/types/auto-onboarding';

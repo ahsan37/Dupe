@@ -1,12 +1,36 @@
 // renderer/src/pages/Search.jsx
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import { pineconeAPI } from '../api'
 import KBSelector from '../components/KBSelector'
 import AskCard from '../components/AskCard'
 import ChatMessage from '../components/ChatMessage'
-// import SourcesPane from '../components/SourcesPane'
+
+
+const createUserMessage = (content) => ({
+  id: Date.now(),
+  type: 'user',
+  content,
+  timestamp: new Date()
+})
+
+const createAssistantMessage = (id, respondingKBs) => ({
+  id,
+  type: 'assistant',
+  content: '',
+  citations: [],
+  isStreaming: true,
+  timestamp: new Date(),
+  respondingKBs // Only store the KB info we need, not redundant selectedKBs array
+})
+
+const createErrorMessage = (content) => ({
+  id: Date.now(),
+  type: 'error',
+  content,
+  timestamp: new Date()
+})
 
 export default function Ask() {
   const { knowledgeBases, loading: kbLoading } = useKnowledgeBases()
@@ -21,10 +45,20 @@ export default function Ask() {
 
   const messagesEndRef = useRef(null)
 
-  const availableKBs = knowledgeBases.map((kb) => ({
-    ...kb,
-    description: kb.description || `Knowledge base containing ${kb.documentCount || 0} items`
-  }))
+  const availableKBs = useMemo(
+    () =>
+      knowledgeBases.map((kb) => ({
+        ...kb,
+        description: kb.description || `Knowledge base containing ${kb.documentCount || 0} items`
+      })),
+    [knowledgeBases]
+  )
+
+  const kbLookup = useMemo(() => new Map(availableKBs.map((kb) => [kb.id, kb])), [availableKBs])
+
+  const updateMessage = useCallback((messageId, updates) => {
+    setMessages((prev) => prev.map((msg) => (msg.id === messageId ? { ...msg, ...updates } : msg)))
+  }, [])
 
   useEffect(() => {
     if (!kbLoading && knowledgeBases.length > 0 && selectedKBs.length === 0) {
@@ -35,7 +69,7 @@ export default function Ask() {
         setSelectedKBs([knowledgeBases[0].id])
       }
     }
-  }, [kbLoading, knowledgeBases.length, selectedKBs.length])
+  }, [kbLoading, knowledgeBases, selectedKBs.length]) 
 
   // Auto-scroll to bottom when new messages are added
   useEffect(() => {
@@ -54,13 +88,7 @@ export default function Ask() {
     setIsStreaming(true)
     setError(null)
 
-    // Add user message to chat
-    const userMessage = {
-      id: Date.now(),
-      type: 'user',
-      content: currentQuery,
-      timestamp: new Date()
-    }
+    const userMessage = createUserMessage(currentQuery)
     setMessages((prev) => [...prev, userMessage])
     setQuery('')
 
@@ -68,10 +96,10 @@ export default function Ask() {
     const assistantMessageId = Date.now() + 1
     setStreamingMessageId(assistantMessageId)
 
-    // Store information about all selected KBs
+ 
     const respondingKBsInfo = selectedKBs
       .map((kbId) => {
-        const kb = availableKBs.find((kb) => kb.id === kbId)
+        const kb = kbLookup.get(kbId)
         if (!kb) return null
 
         return {
@@ -84,16 +112,7 @@ export default function Ask() {
       })
       .filter(Boolean)
 
-    const assistantMessage = {
-      id: assistantMessageId,
-      type: 'assistant',
-      content: '',
-      citations: [],
-      isStreaming: true,
-      timestamp: new Date(),
-      respondingKBs: respondingKBsInfo,
-      selectedKBs: [...selectedKBs]
-    }
+    const assistantMessage = createAssistantMessage(assistantMessageId, respondingKBsInfo)
     setMessages((prev) => [...prev, assistantMessage])
 
     try {
@@ -102,55 +121,33 @@ export default function Ask() {
       await pineconeAPI.queryStreaming(
         selectedKBs,
         currentQuery,
-        {
-          top_k: 5,
-          min_score: 0.008 // Optimized for RRF scores
-        },
         // Streaming callback
         (chunk) => {
           switch (chunk.type) {
             case 'metadata':
-              // Update message with citations and metadata
-              setMessages((prev) =>
-                prev.map((msg) =>
-                  msg.id === assistantMessageId
-                    ? {
-                        ...msg,
-                        citations: pineconeAPI.formatCitations(chunk.citations),
-                        metadata: chunk.metadata
-                      }
-                    : msg
-                )
-              )
+              // Update message with citations and metadata using helper function
+              updateMessage(assistantMessageId, {
+                citations: pineconeAPI.formatCitations(chunk.citations),
+                metadata: chunk.metadata
+              })
               break
 
             case 'chunk':
-              // Update message content incrementally
-              setMessages((prev) =>
-                prev.map((msg) =>
-                  msg.id === assistantMessageId ? { ...msg, content: chunk.fullText } : msg
-                )
-              )
+              // Update message content incrementally using helper function
+              updateMessage(assistantMessageId, { content: chunk.fullText })
               break
 
             case 'complete':
-              // Final content update
-              setMessages((prev) =>
-                prev.map((msg) =>
-                  msg.id === assistantMessageId
-                    ? {
-                        ...msg,
-                        content: chunk.content,
-                        isStreaming: false,
-                        ...(chunk.metadata && {
-                          tokensUsed: chunk.metadata.tokens_used,
-                          generationTime: chunk.metadata.generation_time_ms,
-                          aiModel: chunk.metadata.ai_model
-                        })
-                      }
-                    : msg
-                )
-              )
+              // Final content update using helper function
+              updateMessage(assistantMessageId, {
+                content: chunk.content,
+                isStreaming: false,
+                ...(chunk.metadata && {
+                  tokensUsed: chunk.metadata.tokens_used,
+                  generationTime: chunk.metadata.generation_time_ms,
+                  aiModel: chunk.metadata.ai_model
+                })
+              })
               break
 
             case 'done':
@@ -169,17 +166,13 @@ export default function Ask() {
       console.error('Streaming ask error:', err)
       setError(err.message || 'An error occurred while getting your answer. Please try again.')
 
-      // Replace streaming message with error
+      // Replace streaming message with error using helper function
       setMessages((prev) =>
         prev.map((msg) =>
           msg.id === assistantMessageId
-            ? {
-                id: Date.now() + 2,
-                type: 'error',
-                content:
-                  err.message || 'An error occurred while getting your answer. Please try again.',
-                timestamp: new Date()
-              }
+            ? createErrorMessage(
+                err.message || 'An error occurred while getting your answer. Please try again.'
+              )
             : msg
         )
       )
@@ -188,27 +181,6 @@ export default function Ask() {
       setStreamingMessageId(null)
     }
   }
-
-  // Get all citations from current conversation for sources pane
-  // const allCitations = messages
-  //   .filter((msg) => msg.type === 'assistant' && msg.citations)
-  //   .flatMap((msg) => msg.citations)
-
-  // Show loading if knowledge bases are still loading AND no cached data
-  // if (kbLoading && knowledgeBases.length === 0) {
-  //   return (
-  //     <div className="flex flex-col h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
-  //       <div className="flex items-center justify-center h-full">
-  //         <div className="flex items-center space-x-3">
-  //           <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-sky-400"></div>
-  //           <span className="text-stone-600 text-sm font-medium">
-  //             Loading your knowledge bases...
-  //           </span>
-  //         </div>
-  //       </div>
-  //     </div>
-  //   )
-  // }
 
   return (
     <div className="flex h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
@@ -319,24 +291,6 @@ export default function Ask() {
           />
         </motion.div>
       )}
-
-      {/* {allCitations.length > 0 && hasStartedChat && (
-        <motion.div
-          initial={{ x: 300, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={{
-            type: 'spring',
-            stiffness: 200,
-            damping: 25,
-            mass: 1,
-            duration: 0.8,
-            delay: 0.2
-          }}
-          className="w-80 bg-stone-50/90 backdrop-blur-xl rounded-2xl border border-amber-100/40 shadow-lg overflow-hidden m-6"
-        >
-          <SourcesPane citations={allCitations} hoveredCitation={hoveredCitation} />
-        </motion.div>
-      )} */}
     </div>
   )
 }

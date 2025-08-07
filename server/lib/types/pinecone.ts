@@ -48,16 +48,11 @@ export interface SearchResponse {
 
 // Citation for RAG responses
 export interface Citation {
-  text: string;
-  score: number;
+  text: string;                    // Content for both OpenAI and frontend display
   source: {
-    title?: string;
-    fileName?: string;
-    kbId: string;
-    chunkIndex?: number;
-    dupeId?: string; // Add dupeId for efficient dupe name lookup
+    title?: string;                // For frontend citation display
+    dupeId?: string;               // For OpenAI person attribution
   };
-  metadata: VectorMetadata;
 }
 
 // RAG query response

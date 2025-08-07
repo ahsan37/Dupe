@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
 import { ClusteringOrchestrator } from '@/lib/services/onboarding/clustering-orchestrator';
-import { ClusteringDataLoader } from '@/lib/services/onboarding/clustering-data-loader';
+import { ClusteringDataLoader } from '@/lib/services/onboarding/data/clustering-data-loader';
 import { EmbeddingService } from '@/lib/services/onboarding/embedding/embedding-service';
 import { UMAPService } from '@/lib/services/onboarding/clustering/umap-service';
 import { HDBSCANService } from '@/lib/services/onboarding/clustering/hdbscan-service';

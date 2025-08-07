@@ -14,13 +14,10 @@ export async function OPTIONS() {
 
 /**
  * POST /api/query-kbs-stream
- * 
- * Stream query response from knowledge bases using Server-Sent Events
- * Now supports cross-dupe querying!
- */
+ **/
+
 export async function POST(req: NextRequest) {
   const startTime = Date.now();
-
   try {
     const authToken = extractAuthToken(req);
     if (!authToken) {
@@ -38,8 +35,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
+
+
+
     const body: QueryKBsRequest = await req.json();
-    const { kb_ids, question, options = {} } = body;
+    const { kb_ids, question } = body;
 
     if (!kb_ids || !Array.isArray(kb_ids) || kb_ids.length === 0) {
       return NextResponse.json(
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
 
     console.log(`[Query KBs Stream] Starting cross-dupe stream: "${question}" across ${kb_ids.length} KBs for user ${user.id}`);
 
-    let dupeInfo: { id: string; display_name: string; avatar_url?: string; };
+    let dupeInfo: { id: string; display_name: string;};
     try {
       dupeInfo = await getUserDupeInfo(supabaseClient);
     } catch (error) {
@@ -68,7 +68,6 @@ export async function POST(req: NextRequest) {
     }
 
     const { accessible, inaccessible } = await checkKnowledgeBaseAccess(kb_ids, supabaseClient);
-
     if (accessible.length === 0) {
       return NextResponse.json(
         { error: 'No accessible knowledge bases found' },
@@ -83,16 +82,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // --- FIX: Patch owner info for user's own KBs ---
-    // The checkKnowledgeBaseAccess function doesn't always return owner info for the user's own KBs.
-    // We'll add it here using the dupeInfo we fetched at the start of the request.
     accessible.forEach(kb => {
       if (kb.is_own) {
         kb.dupe_id = dupeInfo.id;
         kb.owner_display_name = dupeInfo.display_name;
       }
     });
-    // --- END FIX ---
+   
 
     // --- Log accessible KBs and create a Dupe Name Map ---
     console.log('[Query KBs Stream] Accessible KBs with owner info (after patching):', 
@@ -114,6 +110,8 @@ export async function POST(req: NextRequest) {
 
     console.log('[Query KBs Stream] Created Dupe Name Map from accessible KBs:', Object.fromEntries(dupeNameMap));
     // --- END NEW ---
+
+
 
     // Build dupeKBPairs for cross-dupe querying
     // Group accessible KBs by their dupe_id
@@ -139,24 +137,15 @@ export async function POST(req: NextRequest) {
       dupeBreakdown: dupeKBPairs.map(p => ({ dupeId: p.dupeId, kbCount: p.kbIds.length }))
     });
 
-    const searchOptions = {
-      topK: options.top_k || 10,
-      minScore: options.min_score || 0.008,
-      hybridAlpha: options.hybrid_alpha || 0.5
-    };
 
     const searchResults: QueryResponse = await pineconeService.queryKnowledgeBases(
       dupeKBPairs,
-      question,
-      searchOptions
+      question
     );
 
     console.log(`[Query KBs Stream] Cross-dupe search completed: ${searchResults.citations.length} citations found`);
 
-    // --- REFACTORED: Get the list of ALL dupes that were queried ---
-    const allQueriedDupeNames = Array.from(dupeNameMap.values());
-    console.log('[Query KBs Stream] All dupe names being passed to LLM:', allQueriedDupeNames);
-    // --- END REFACTORED ---
+    console.log('[Query KBs Stream] Dupe name mapping for LLM:', Object.fromEntries(dupeNameMap));
 
     // Create streaming response
     const stream = new ReadableStream({
@@ -164,65 +153,58 @@ export async function POST(req: NextRequest) {
         const encoder = new TextEncoder();
 
         try {
-          const metadataEvent = {
-            type: 'metadata',
-            citations: searchResults.citations.map(citation => ({
-              text: citation.text,
-              score: citation.score,
-              source: citation.source
-            })),
-            metadata: {
-              kb_count: kb_ids.length,
-              accessible_kb_count: accessible.length,
-              dupes_queried: dupeKBPairs.length,
-              citations_found: searchResults.citations.length,
-              search_time_ms: Date.now() - startTime
-            }
-          };
-
-          const metadataChunk = `data: ${JSON.stringify(metadataEvent)}\n\n`;
-          controller.enqueue(encoder.encode(metadataChunk));
-
-          // If no citations found, send completion and close
-          if (searchResults.citations.length === 0) {
-            const noResultsEvent = {
-              type: 'complete',
-              content: "I couldn't find any relevant information in your accessible knowledge bases to answer this question. Try adding more content or rephrasing your question."
-            };
-            const noResultsChunk = `data: ${JSON.stringify(noResultsEvent)}\n\n`;
-            controller.enqueue(encoder.encode(noResultsChunk));
-            
-            const doneChunk = `data: ${JSON.stringify({ type: 'done' })}\n\n`;
-            controller.enqueue(encoder.encode(doneChunk));
-            controller.close();
-            return;
-          }
-
           // Generate AI response with streaming
           const openaiService = new OpenAIService();
-          const dupeName = dupeInfo.display_name;
+          let finalCitations = searchResults.citations;
 
           await openaiService.generateStreamingResponseFromCitations(
             question,
             searchResults.citations,
+            dupeNameMap,
             {
-              model: options.ai_model || 'gpt-4o',
-              dupeName: dupeName,
+              model: 'gpt-4o',
+              allQueriedDupeNames: Array.from(dupeNameMap.values()),
               maxTokens: 1000,
-              temperature: 0.3,
-              // --- REFACTORED: Pass the full list of queried dupes ---
-              allQueriedDupeNames
+              temperature: 0.4
             },
             // Stream callback
             (chunk) => {
               try {
-                const eventData = `data: ${JSON.stringify(chunk)}\n\n`;
-                controller.enqueue(encoder.encode(eventData));
+                // If this is a complete chunk with corrected citations, send metadata with corrected citations
+                if (chunk.type === 'complete' && chunk.correctedCitations) {
+                  finalCitations = chunk.correctedCitations;
+                  
+                  // Send metadata event with corrected citations
+                  const metadataEvent = {
+                    type: 'metadata',
+                    citations: finalCitations.map(citation => ({
+                      text: citation.text,
+                      source: citation.source
+                    })),
+                    metadata: {
+                      kb_count: kb_ids.length,
+                      accessible_kb_count: accessible.length,
+                      dupes_queried: dupeKBPairs.length,
+                      citations_found: finalCitations.length,
+                      search_time_ms: Date.now() - startTime
+                    }
+                  };
+                  const metadataChunk = `data: ${JSON.stringify(metadataEvent)}\n\n`;
+                  controller.enqueue(encoder.encode(metadataChunk));
+                  
+                  // Send completion without correctedCitations
+                  const chunkWithoutCitations = { ...chunk };
+                  delete chunkWithoutCitations.correctedCitations;
+                  const eventData = `data: ${JSON.stringify(chunkWithoutCitations)}\n\n`;
+                  controller.enqueue(encoder.encode(eventData));
+                } else {
+                  const eventData = `data: ${JSON.stringify(chunk)}\n\n`;
+                  controller.enqueue(encoder.encode(eventData));
+                }
               } catch (error) {
                 console.error('[Query KBs Stream] Error encoding chunk:', error);
               }
-            },
-            dupeNameMap
+            }
           );
 
           // Send done event

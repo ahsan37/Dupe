@@ -6,5 +6,10 @@ export { ClusteringClient, clusteringClient } from '@/lib/services/onboarding/cl
 
 export { AnalysisService } from '@/lib/services/onboarding/analysis/analysis-service';
 
+export { ClusteringDataLoader } from '@/lib/services/onboarding/data/clustering-data-loader';
+
+export { AiClusteringService } from '@/lib/services/onboarding/ai/ai-clustering-service';
+export { ClusteringOpenAIService } from '@/lib/services/onboarding/ai/clustering-openai-service';
+
 export type * from '@/lib/types/auto-onboarding';
 export type * from '@/lib/types/clustering';
