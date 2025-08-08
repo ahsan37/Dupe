@@ -11,7 +11,7 @@
 import 'dotenv/config';
 import * as readline from 'readline';
 import open from 'open';
-import { gmailService } from '../../lib/services/gmail-service';
+import { gmailService } from '../../lib/services/email/gmail-service';
 
 // Your user ID - update this with your actual user ID
 const USER_ID = '90ddc40b-adbd-47ca-89f8-5e6e7e9dc6a5';

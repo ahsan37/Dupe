@@ -84,9 +84,7 @@ export default function Clustering() {
 
     try {
       const request = {
-        source: config.source,
-        dupeId: dupe.id,
-        config: config
+        source: config.source
       }
 
       const response = await clusteringAPI.runClustering(request)

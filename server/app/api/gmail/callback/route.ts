@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
-import { GmailService, gmailService } from '@/lib/services/gmail-service';
+import { GmailService, gmailService } from '@/lib/services/email/gmail-service';
 
 export async function OPTIONS() {
   return handleOptionsRequest();

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import { createSupabaseAdminClient } from '@/lib/clients/supabase';
+import { gmailService } from '@/lib/services/email/gmail-service';
 
 export async function OPTIONS() {
   return handleOptionsRequest();
@@ -11,7 +12,7 @@ export async function OPTIONS() {
  * 
  * Receives Gmail push notifications from Google Cloud Pub/Sub
  * This is called whenever a user's Gmail mailbox changes
- * 9
+ * 
  * TODO: Make sure we turn on auth (on the google cloud subscription) eventually for requests we receive to the webhook so we know they are legit
  */
 export async function POST(req: NextRequest) {
@@ -97,52 +98,77 @@ export async function POST(req: NextRequest) {
  */
 async function processGmailNotification(notificationId: string, messageData: any) {
   try {
-    console.log(`[Gmail Webhook] Processing notification ${notificationId}`);
+    console.log('[Gmail Webhook] Processing notification:', notificationId)
     
-    const admin = createSupabaseAdminClient();
+    // Extract email address and history ID from message data
+    const { emailAddress, historyId } = messageData
     
-    // Get the notification details with user info
-    const { data: notifications, error: fetchError } = await admin
-      .from('gmail_push_notifications')
-      .select('*, user_id')
-      .eq('id', notificationId)
-      .single();
-
-    if (fetchError || !notifications || !notifications.user_id) {
-      throw new Error(`Failed to fetch notification or no user found: ${fetchError?.message}`);
+    if (!emailAddress || !historyId) {
+      console.error('[Gmail Webhook] Invalid message data:', messageData)
+      return
     }
 
-    console.log(`[Gmail Webhook] Processing for user ${notifications.user_id}`);
+    console.log(`[Gmail Webhook] Processing history changes for ${emailAddress}, historyId: ${historyId}`)
 
-    // TODO: Here you would normally:
-    // 1. Get the user's Gmail tokens
-    // 2. Use Gmail History API to get what actually changed
-    // 3. Filter for sent emails
-    // 4. Extract email data and store it where you want
-    // 
-    // For now, we'll just mark as processed since you don't want 
-    // the email content storage implemented yet
+    const admin = createSupabaseAdminClient()
 
-    // Mark notification as processed
-    const { error: markError } = await admin.rpc('mark_gmail_notification_processed', {
-      p_notification_id: notificationId,
-      p_error_message: null
-    });
+    // Find the user and Gmail connection for this email address
+    const { data: connections, error: connectionError } = await admin
+      .from('gmail_connections')
+      .select('user_id')
+      .eq('email', emailAddress)
+      .eq('sync_enabled', true)
+      .limit(1)
 
-    if (markError) {
-      throw new Error(`Failed to mark notification as processed: ${markError.message}`);
+    if (connectionError || !connections || connections.length === 0) {
+      console.error('[Gmail Webhook] No active Gmail connection found for:', emailAddress)
+      return
     }
 
-    console.log(`[Gmail Webhook] Successfully processed notification ${notificationId}`);
+    const userId = connections[0].user_id
+
+    // Get the last processed history ID for this user
+    const lastHistoryId = await gmailService.getLastHistoryId(userId)
+    
+    if (!lastHistoryId) {
+      console.log('[Gmail Webhook] No previous history ID found, skipping processing for safety')
+      return
+    }
+
+    console.log(`[Gmail Webhook] Processing history from ${lastHistoryId} to ${historyId}`)
+
+    // Process Gmail history with enhanced tracking
+    const result = await gmailService.processGmailHistory(
+      userId,
+      lastHistoryId,
+      historyId.toString()
+    )
+
+    if (result.success) {
+      console.log(`[Gmail Webhook] Successfully processed: ${result.sentEmails.length} sent emails, ${result.trackedResponses.length} tracked responses`)
+      
+      // Log summary of processed items
+      if (result.sentEmails.length > 0) {
+        console.log('[Gmail Webhook] Sent emails processed:')
+        result.sentEmails.forEach((email, idx) => {
+          console.log(`  ${idx + 1}. Thread: ${email.threadId}, Subject: ${email.subject}`)
+        })
+      }
+      
+      if (result.trackedResponses.length > 0) {
+        console.log('[Gmail Webhook] Tracked responses processed:')
+        result.trackedResponses.forEach((response, idx) => {
+          console.log(`  ${idx + 1}. Thread: ${response.threadId}, From: ${response.newMessage.from}`)
+        })
+      }
+
+      // Update the last processed history ID
+      await gmailService.updateLastHistoryId(userId, historyId.toString())
+    } else {
+      console.error('[Gmail Webhook] Failed to process history:', result.error)
+    }
 
   } catch (error) {
-    console.error(`[Gmail Webhook] Error processing notification ${notificationId}:`, error);
-    
-    // Mark as processed with error
-    const admin = createSupabaseAdminClient();
-    await admin.rpc('mark_gmail_notification_processed', {
-      p_notification_id: notificationId,
-      p_error_message: error instanceof Error ? error.message : 'Unknown error'
-    });
+    console.error('[Gmail Webhook] Error processing notification:', error)
   }
 } 

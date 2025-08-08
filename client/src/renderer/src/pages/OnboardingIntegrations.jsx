@@ -86,7 +86,7 @@ export default function OnboardingIntegrations() {
             Welcome to Dupe, <span style={{ color: '#62add1' }}>{getFirstName()}</span>
           </h1>
           <p className="text-stone-400 text-lg font-light leading-relaxed">
-            The first AI duplicate for you work self.
+            The first AI duplicate for you.
             <br />
             Connect your email to get started.
           </p>

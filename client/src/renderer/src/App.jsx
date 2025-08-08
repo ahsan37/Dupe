@@ -7,7 +7,7 @@ import Welcome from './pages/Welcome'
 import OnboardingIntegrations from './pages/OnboardingIntegrations'
 import Ask from './pages/Ask'
 import Dashboard from './pages/Dashboard'
-import KBManager from './pages/KBManager'
+
 import CreateKB from './pages/CreateKB'
 import ViewKB from './pages/ViewKB'
 import AddContent from './pages/AddContent'
@@ -16,8 +16,11 @@ import Integrations from './pages/Integrations'
 import Connections from './pages/Connections'
 // import ConnectionsTest from './pages/ConnectionsTest'
 import Clustering from './pages/Clustering'
+import ClusteringReport from './pages/ClusteringReport'
 import OnboardingClustering from './pages/OnboardingClustering'
 import Updates from './pages/Updates'
+import ThreadDetail from './pages/ThreadDetail'
+import GmailCallback from './pages/GmailCallback'
 import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
@@ -26,6 +29,9 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+
+          {/* Gmail OAuth callback - can be accessed without authentication */}
+          <Route path="/gmail/callback" element={<GmailCallback />} />
 
           {/* Welcome page - standalone without Layout */}
           <Route
@@ -66,6 +72,7 @@ export default function App() {
                   <Routes>
                     <Route path="/ask" element={<Ask />} />
                     <Route path="/updates" element={<Updates />} />
+                    <Route path="/thread-detail" element={<ThreadDetail />} />
                     <Route path="/kbmanager" element={<Dashboard />} />
                     <Route path="/create-kb" element={<CreateKB />} />
                     <Route path="/kb/:id" element={<ViewKB />} />
@@ -75,6 +82,7 @@ export default function App() {
                     <Route path="/connections" element={<Connections />} />
                     {/* <Route path="/connections-test" element={<ConnectionsTest />} /> */}
                     <Route path="/clustering" element={<Clustering />} />
+                    <Route path="/clustering-report" element={<ClusteringReport />} />
                     <Route path="/dashboard" element={<Dashboard />} />
                     <Route path="*" element={<Navigate to="/ask" replace />} />
                   </Routes>

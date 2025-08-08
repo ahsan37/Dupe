@@ -3,6 +3,7 @@ import type { gmail_v1 } from "googleapis";
 import { createSupabaseAdminClient } from '@/lib/clients/supabase';
 import { oauth2Client } from '@/lib/clients/gmail';
 import type { GmailOAuthTokens, GmailEmail, GmailConnectionData, EmailSyncResult, ExtractedEmailContent } from '@/lib/types/gmail';
+import { threadAnalysisService, type ThreadData } from './thread-analysis-service';
 
 /**
  * Gmail Service
@@ -21,11 +22,20 @@ export class GmailService {
       'https://www.googleapis.com/auth/userinfo.email'
     ];
 
-    return oauth2Client.generateAuthUrl({
+    console.log('[Gmail OAuth] Environment variables:', {
+      CLIENT_ID: process.env.GOOGLE_CLIENT_ID ? '***set***' : 'NOT SET',
+      CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ? '***set***' : 'NOT SET',
+      REDIRECT_URI: process.env.GOOGLE_REDIRECT_URI || 'NOT SET'
+    });
+
+    const authUrl = oauth2Client.generateAuthUrl({
       access_type: 'offline',
       scope: scopes,
       prompt: 'consent'
     });
+
+    console.log('[Gmail OAuth] Generated auth URL:', authUrl);
+    return authUrl;
   }
 
   /**
@@ -732,66 +742,72 @@ export class GmailService {
   }
 
   /**
-   * Set up Gmail watch request for push notifications
+   * Setup Gmail watch with enhanced thread tracking
+   * Now watches both SENT emails and inbox changes for tracked threads
    */
   async setupGmailWatch(userId: string, email: string): Promise<{ success: boolean; error?: string }> {
     try {
-      const tokens = await this.getValidGmailTokens(userId);
+      console.log(`[Gmail Watch] Setting up enhanced watch for user ${userId}, email: ${email}`)
+
+      // Get valid tokens
+      const tokens = await this.getValidGmailTokens(userId)
       if (!tokens) {
-        return { success: false, error: 'No valid Gmail tokens found' };
+        return { success: false, error: 'No valid Gmail tokens found' }
       }
 
-      oauth2Client.setCredentials({ 
+      oauth2Client.setCredentials({
         access_token: tokens.accessToken,
-        refresh_token: tokens.refreshToken 
-      });
+        refresh_token: tokens.refreshToken
+      })
 
-      const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
+      const gmail = google.gmail({ version: 'v1', auth: oauth2Client })
+      const topicName = process.env.GOOGLE_PUBSUB_TOPIC_NAME
 
-      // Get the topic name from environment variable
-      const topicName = process.env.GOOGLE_PUBSUB_TOPIC;
       if (!topicName) {
-        return { success: false, error: 'GOOGLE_PUBSUB_TOPIC environment variable not set' };
+        return { success: false, error: 'GOOGLE_PUBSUB_TOPIC_NAME environment variable not set' }
       }
 
-      console.log(`[Gmail Watch] Setting up watch for user ${userId}, email: ${email}`);
+      // Get current history ID
+      const profile = await gmail.users.getProfile({ userId: 'me' })
+      const currentHistoryId = profile.data.historyId
 
-      // Set up watch request
+      if (!currentHistoryId) {
+        return { success: false, error: 'Could not get current history ID' }
+      }
+
+      // Enhanced watch request - monitor both SENT and INBOX for comprehensive tracking
       const watchResponse = await gmail.users.watch({
         userId: 'me',
         requestBody: {
           topicName: topicName,
-          labelIds: ['SENT'] // Only watch for sent emails
+          labelIds: ['SENT', 'INBOX'] // Watch both sent emails and inbox changes
         }
-      });
+      })
 
       if (!watchResponse.data.historyId || !watchResponse.data.expiration) {
-        return { success: false, error: 'Invalid watch response from Gmail API' };
+        return { success: false, error: 'Invalid watch response from Gmail API' }
       }
 
       // Store watch request in database
       const { data: watchId, error } = await this.admin.rpc('upsert_gmail_watch_request', {
         p_user_id: userId,
         p_email: email,
-        p_history_id: parseInt(watchResponse.data.historyId),
-        p_expiration: new Date(parseInt(watchResponse.data.expiration)).toISOString(),
+        p_history_id: parseInt(currentHistoryId),
+        p_expiration: new Date(parseInt(watchResponse.data.expiration)),
         p_topic_name: topicName
-      });
+      })
 
       if (error) {
-        console.error('Error storing watch request:', error);
-        return { success: false, error: error.message };
+        console.error('[Gmail Watch] Failed to store watch request:', error)
+        return { success: false, error: 'Failed to store watch request' }
       }
 
-      console.log(`[Gmail Watch] Successfully set up watch ${watchId} for user ${userId}`);
-      return { success: true };
+      console.log(`[Gmail Watch] Successfully set up enhanced watch for ${email}, expires: ${new Date(parseInt(watchResponse.data.expiration))}`)
+      return { success: true }
 
     } catch (error) {
-      console.error('Error setting up Gmail watch:', error);
-      return { 
-        success: false, 
-        error: error instanceof Error ? error.message : 'Unknown error' 
-      };
+      console.error('[Gmail Watch] Setup failed:', error)
+      return { success: false, error: error instanceof Error ? error.message : 'Unknown error' }
     }
   }
 
@@ -907,6 +923,424 @@ export class GmailService {
       }
     } catch (error) {
       console.error(`[Gmail Watch] Error in auto-setup for ${email}:`, error);
+    }
+  }
+
+  /**
+   * Enhanced Gmail history processing - handles both sent emails and tracked thread responses
+   */
+  async processGmailHistory(
+    userId: string,
+    startHistoryId: string,
+    endHistoryId: string
+  ): Promise<{ success: boolean; sentEmails: any[]; trackedResponses: any[]; error?: string }> {
+    try {
+      console.log(`[Gmail History] Processing history for user ${userId} from ${startHistoryId} to ${endHistoryId}`)
+
+      const tokens = await this.getValidGmailTokens(userId)
+      if (!tokens) {
+        return { success: false, sentEmails: [], trackedResponses: [], error: 'No valid tokens' }
+      }
+
+      oauth2Client.setCredentials({
+        access_token: tokens.accessToken,
+        refresh_token: tokens.refreshToken
+      })
+
+      const gmail = google.gmail({ version: 'v1', auth: oauth2Client })
+
+      // Get history changes
+      const historyResponse = await gmail.users.history.list({
+        userId: 'me',
+        startHistoryId: startHistoryId,
+        historyTypes: ['messageAdded'],
+        maxResults: 100
+      })
+
+      if (!historyResponse.data.history) {
+        console.log(`[Gmail History] No history changes found`)
+        return { success: true, sentEmails: [], trackedResponses: [] }
+      }
+
+      const sentEmails: any[] = []
+      const trackedResponses: any[] = []
+
+      // Get list of tracked threads for this user
+      const { data: trackedThreadsData } = await this.admin.rpc('get_tracked_threads', {
+        p_user_id: userId,
+        p_active_only: true
+      })
+
+      const trackedThreadIds = new Set((trackedThreadsData || []).map((t: any) => t.thread_id))
+      console.log(`[Gmail History] User has ${trackedThreadIds.size} tracked threads`)
+
+      // Process each history record
+      for (const historyRecord of historyResponse.data.history) {
+        if (!historyRecord.messagesAdded) continue
+
+        for (const messageAdded of historyRecord.messagesAdded) {
+          const message = messageAdded.message
+          if (!message?.id || !message?.threadId) continue
+
+          // Check if message is in SENT folder (new sent email from us)
+          const isSentEmail = message.labelIds?.includes('SENT')
+          
+          // Check if message is in a tracked thread (response from others)
+          const isTrackedThread = trackedThreadIds.has(message.threadId)
+
+          if (isSentEmail) {
+            console.log(`[Gmail History] Found sent email: ${message.id} in thread ${message.threadId}`)
+            
+            // Get full message details
+            const fullMessage = await gmail.users.messages.get({
+              userId: 'me',
+              id: message.id,
+              format: 'full'
+            })
+
+            if (fullMessage.data) {
+              // Extract email details
+              const emailData = this.extractEmailText(fullMessage.data as any)
+              
+              // Get or create full thread context
+              const threadData = await this.getFullThreadForMessage(
+                gmail,
+                message.id,
+                message.threadId
+              )
+
+              if (threadData) {
+                console.log(`📧 SENT EMAIL WITH THREAD CONTEXT:`)
+                console.log(`Thread ID: ${threadData.threadId}`)
+                console.log(`Subject: ${threadData.subject}`)
+                console.log(`Participants: ${threadData.participants.join(', ')}`)
+                console.log(`Sent message preview: ${threadData.sentMessage.text.substring(0, 100)}...`)
+                console.log(`Total messages in thread: ${threadData.emails.length}`)
+
+                // Add thread to tracking
+                await this.admin.rpc('add_tracked_thread', {
+                  p_user_id: userId,
+                  p_thread_id: message.threadId,
+                  p_subject: threadData.subject,
+                  p_participants: threadData.participants,
+                  p_sent_date: new Date(threadData.sentMessage.date).toISOString()
+                })
+
+                // Record the sent activity
+                await this.admin.rpc('record_thread_activity', {
+                  p_user_id: userId,
+                  p_thread_id: message.threadId,
+                  p_message_id: message.id,
+                  p_from_email: threadData.sentMessage.from,
+                  p_to_emails: [threadData.sentMessage.to],
+                  p_subject: threadData.sentMessage.subject,
+                  p_snippet: fullMessage.data.snippet || '',
+                  p_activity_type: 'sent',
+                  p_activity_date: new Date(threadData.sentMessage.date).toISOString()
+                })
+
+                sentEmails.push(threadData)
+
+                // Trigger thread analysis for sent emails
+                this.triggerThreadAnalysis(userId, threadData).catch((error: unknown) => {
+                  console.error(`[Gmail History] Thread analysis failed for sent email ${message.id}:`, error)
+                })
+              }
+            }
+          } else if (isTrackedThread && !isSentEmail) {
+            console.log(`[Gmail History] Found response in tracked thread: ${message.id} in thread ${message.threadId}`)
+            
+            // Get full message details for tracked thread response
+            const fullMessage = await gmail.users.messages.get({
+              userId: 'me',
+              id: message.id,
+              format: 'full'
+            })
+
+            if (fullMessage.data) {
+              const emailData = this.extractEmailText(fullMessage.data as any)
+              
+              // Extract 'to' field from message headers
+              const headers = fullMessage.data.payload?.headers || []
+              const toHeader = headers.find(h => h.name?.toLowerCase() === 'to')
+              const toEmail = toHeader?.value || ''
+              
+              // Get updated thread context
+              const threadData = await this.getFullThreadForMessage(
+                gmail,
+                message.id,
+                message.threadId
+              )
+
+              if (threadData) {
+                console.log(`📬 RESPONSE IN TRACKED THREAD:`)
+                console.log(`Thread ID: ${threadData.threadId}`)
+                console.log(`Subject: ${threadData.subject}`)
+                console.log(`New message from: ${emailData.from}`)
+                console.log(`Message preview: ${emailData.text.substring(0, 100)}...`)
+                console.log(`Updated thread has ${threadData.emails.length} total messages`)
+
+                // Record the received activity
+                await this.admin.rpc('record_thread_activity', {
+                  p_user_id: userId,
+                  p_thread_id: message.threadId,
+                  p_message_id: message.id,
+                  p_from_email: emailData.from,
+                  p_to_emails: toEmail ? [toEmail] : [],
+                  p_subject: emailData.subject,
+                  p_snippet: fullMessage.data.snippet || '',
+                  p_activity_type: 'received',
+                  p_activity_date: new Date(emailData.date).toISOString()
+                })
+
+                trackedResponses.push({
+                  ...threadData,
+                  newMessage: {
+                    id: message.id,
+                    from: emailData.from,
+                    to: toEmail,
+                    date: emailData.date,
+                    subject: emailData.subject,
+                    text: emailData.text,
+                    snippet: fullMessage.data.snippet
+                  }
+                })
+
+                // Trigger thread analysis for tracked responses
+                this.triggerThreadAnalysis(userId, threadData).catch((error: unknown) => {
+                  console.error(`[Gmail History] Thread analysis failed for tracked response ${message.id}:`, error)
+                })
+              }
+            }
+          }
+        }
+      }
+
+      console.log(`[Gmail History] Processed ${sentEmails.length} sent emails, ${trackedResponses.length} tracked responses`)
+      return { success: true, sentEmails, trackedResponses }
+
+    } catch (error) {
+      console.error('[Gmail History] Processing failed:', error)
+      return { 
+        success: false, 
+        sentEmails: [], 
+        trackedResponses: [],
+        error: error instanceof Error ? error.message : 'Unknown error' 
+      }
+    }
+  }
+
+  /**
+   * Get full thread data for a specific message (including the sent email and all context)
+   */
+  private async getFullThreadForMessage(
+    gmail: any,
+    messageId: string,
+    threadId: string
+  ): Promise<{
+    threadId: string;
+    subject: string;
+    participants: string[];
+    sentMessage: {
+      id: string;
+      from: string;
+      to: string;
+      cc?: string;
+      bcc?: string;
+      date: string;
+      subject: string;
+      text: string;
+      snippet: string;
+    };
+    emails: Array<{
+      id: string;
+      from: string;
+      to: string;
+      date: string;
+      subject: string;
+      text: string;
+      snippet: string;
+      isSent: boolean;
+    }>;
+    lastEmailDate: string;
+  } | null> {
+    try {
+      // Get the full thread
+      const threadResponse = await gmail.users.threads.get({
+        userId: 'me',
+        id: threadId,
+        format: 'full'
+      });
+
+      const threadMessages = threadResponse.data.messages || [];
+      
+      if (threadMessages.length === 0) {
+        console.log(`[Gmail Thread] No messages found in thread ${threadId}`);
+        return null;
+      }
+
+      // Find the specific sent message
+      const sentMessageData = threadMessages.find((msg: any) => msg.id === messageId);
+      if (!sentMessageData) {
+        console.log(`[Gmail Thread] Sent message ${messageId} not found in thread`);
+        return null;
+      }
+
+      // Extract data from all messages in the thread
+      const emails = threadMessages.map((message: any) => {
+        const extracted = this.extractEmailText(message);
+        const headers = message.payload.headers;
+        const to = headers.find((h: any) => h.name === 'To')?.value || '';
+        const isSent = message.labelIds?.includes('SENT') || false;
+
+        return {
+          id: message.id,
+          from: extracted.from,
+          to: to,
+          date: extracted.date,
+          subject: extracted.subject,
+          text: extracted.text,
+          snippet: message.snippet || '',
+          isSent
+        };
+      });
+
+      // Extract detailed data from the sent message
+      const sentExtracted = this.extractEmailText(sentMessageData);
+      const sentHeaders = sentMessageData.payload.headers;
+      const sentMessage = {
+        id: sentMessageData.id,
+        from: sentExtracted.from,
+        to: sentHeaders.find((h: any) => h.name === 'To')?.value || '',
+        cc: sentHeaders.find((h: any) => h.name === 'Cc')?.value,
+        bcc: sentHeaders.find((h: any) => h.name === 'Bcc')?.value,
+        date: sentExtracted.date,
+        subject: sentExtracted.subject,
+        text: sentExtracted.text,
+        snippet: sentMessageData.snippet || ''
+      };
+
+      // Get all participants in the thread
+      const participants = new Set<string>();
+      emails.forEach((email: { from: string; to: string }) => {
+        if (email.from) participants.add(email.from);
+        if (email.to) {
+          email.to.split(',').forEach((addr: string) => participants.add(addr.trim()));
+        }
+      });
+
+      // Get thread metadata
+      const firstMessage = emails[0];
+      const lastMessage = emails[emails.length - 1];
+
+      return {
+        threadId,
+        subject: firstMessage.subject,
+        participants: Array.from(participants),
+        sentMessage,
+        emails,
+        lastEmailDate: lastMessage.date
+      };
+
+    } catch (error) {
+      console.error(`[Gmail Thread] Error getting thread ${threadId}:`, error);
+      return null;
+    }
+  }
+
+  /**
+   * Get the last known history ID for a user (for processing incremental changes)
+   */
+  async getLastHistoryId(userId: string): Promise<string | null> {
+    try {
+      const { data: watchData, error } = await this.admin
+        .from('gmail_watch_requests')
+        .select('history_id')
+        .eq('user_id', userId)
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      if (error || !watchData) {
+        console.log(`[Gmail History] No active watch found for user ${userId}`);
+        return null;
+      }
+
+      return watchData.history_id.toString();
+    } catch (error) {
+      console.error(`[Gmail History] Error getting last history ID for user ${userId}:`, error);
+      return null;
+    }
+  }
+
+  /**
+   * Update the last processed history ID for a user
+   */
+  async updateLastHistoryId(userId: string, historyId: string): Promise<void> {
+    try {
+      const { error } = await this.admin
+        .from('gmail_watch_requests')
+        .update({
+          history_id: parseInt(historyId),
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', userId)
+        .eq('is_active', true);
+
+      if (error) {
+        console.error(`[Gmail History] Error updating history ID for user ${userId}:`, error);
+      } else {
+        console.log(`[Gmail History] Updated last history ID to ${historyId} for user ${userId}`);
+      }
+    } catch (error) {
+      console.error(`[Gmail History] Unexpected error updating history ID:`, error);
+    }
+  }
+
+  /**
+   * Trigger thread analysis for a given thread data
+   */
+  private async triggerThreadAnalysis(userId: string, threadData: any): Promise<void> {
+    try {
+      console.log(`[Thread Analysis] Triggering analysis for thread: ${threadData.threadId}`)
+
+      // Convert thread data to the format expected by ThreadAnalysisService
+      const analysisThreadData: ThreadData = {
+        threadId: threadData.threadId,
+        subject: threadData.subject,
+        participants: threadData.participants,
+        emails: threadData.emails.map((email: any) => ({
+          id: email.id,
+          from: email.from,
+          to: email.to,
+          date: email.date,
+          subject: email.subject,
+          text: email.text,
+          snippet: email.snippet || '',
+          isSent: email.isSent || false
+        })),
+        lastEmailDate: threadData.lastEmailDate
+      }
+
+      // Trigger asynchronous thread analysis
+      setImmediate(async () => {
+        try {
+          const analysisResult = await threadAnalysisService.analyzeThread(userId, analysisThreadData)
+          console.log(`[Thread Analysis] Completed analysis for thread ${threadData.threadId}:`, {
+            relevant: analysisResult.relevance.isRelevant,
+            sensitive: analysisResult.sensitivity.isSensitive,
+            kbMatches: analysisResult.knowledgeBaseCategorization.matches.length
+          })
+        } catch (error) {
+          console.error(`[Thread Analysis] Asynchronous analysis failed for thread ${threadData.threadId}:`, error)
+        }
+      })
+
+      console.log(`[Thread Analysis] Analysis queued for thread: ${threadData.threadId}`)
+    } catch (error) {
+      console.error(`[Thread Analysis] Error triggering analysis for thread ${threadData.threadId}:`, error)
+      throw error
     }
   }
 }

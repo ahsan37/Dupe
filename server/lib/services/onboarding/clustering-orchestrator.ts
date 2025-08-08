@@ -1,9 +1,9 @@
 import { ClusteringDataLoader } from './clustering-data-loader';
-import { EmbeddingService } from './auto-onboarding/embedding/embedding-service';
-import { UMAPService } from './auto-onboarding/clustering/umap-service';
-import { hdbscanService } from './auto-onboarding/clustering/hdbscan-service';
-import { AnalysisService } from './auto-onboarding/analysis/analysis-service';
-import { AiClusteringService } from './auto-onboarding/ai-clustering-service';
+import { EmbeddingService } from './embedding/embedding-service';
+import { UMAPService } from './clustering/umap-service';
+import { hdbscanService } from './clustering/hdbscan-service';
+import { AnalysisService } from './analysis/analysis-service';
+import { AiClusteringService } from './ai-clustering-service';
 import type { ClusteringRequest, ClusteringResponse, ClusteringCluster, ClusteringItem, ClusteringStatus } from '@/lib/types/clustering-api';
 import type { ClusteredPoint, EmbeddingPoint, HDBSCANConfig, UMAPConfig } from '@/lib/types/clustering';
 import type { NamedAndSummarizedCluster } from '@/lib/types/auto-onboarding';
@@ -32,7 +32,6 @@ export class ClusteringOrchestrator {
     const startTime = Date.now();
     
     try {
-      // Stage 1: Load Data
       statusCallback?.({
         stage: 'loading',
         progress: 0,
@@ -62,6 +61,10 @@ export class ClusteringOrchestrator {
         currentTime: new Date().toISOString()
       });
 
+      
+      if (!request.dupeId) {
+        throw new Error('dupeId is required for clustering pipeline');
+      }
       const contentToEmbed = this.dataLoader.convertToExtractedContent(dataResult.data, request.dupeId);
       const embeddings = await this.embeddingService.generateEmbeddings(contentToEmbed);
       
@@ -104,21 +107,19 @@ export class ClusteringOrchestrator {
         };
       }
 
-      // Get optimal configuration or use provided config
+      // Get optimal configuration
       const dataType = request.source === 'gmail' ? 'emails' : 'emails';
-      const hdbscanConfig = request.config?.hdbscan 
-        ? { ...hdbscanService.getOptimalConfig(dataType, reducedEmbeddings.length), ...request.config.hdbscan }
-        : hdbscanService.getOptimalConfig(dataType, reducedEmbeddings.length);
+      const hdbscanConfig = hdbscanService.getOptimalConfig(dataType, reducedEmbeddings.length);
 
       const clusteringResult = await hdbscanService.cluster(reducedEmbeddings, hdbscanConfig);
       
       console.log(`[clustering-orchestrator.ts] Clustering complete: ${clusteringResult.clusterCount} clusters, ${clusteringResult.noisePoints} noise points`);
 
-      // Stage 5: AI Analysis
-      const enableAINaming = request.config?.analysis?.enableAINaming ?? true;
-      const enableNoiseReclassification = request.config?.analysis?.enableNoisreclassification ?? true;
-      const enableClusterMerging = request.config?.analysis?.enableClusterMerging ?? true;
-      const maxClustersToName = request.config?.analysis?.maxClustersToName;
+      // Stage 5: AI Analysis (using optimal defaults)
+      const enableAINaming = true;
+      const enableNoiseReclassification = true;
+      const enableClusterMerging = true;
+      const maxClustersToName = undefined; // No limit
 
       let namedClusters: NamedAndSummarizedCluster[] = [];
       if (enableAINaming) {
@@ -150,7 +151,8 @@ export class ClusteringOrchestrator {
         finalClusters = mergeResult.updatedClusters;
         
         if (mergeResult.mergeResult.mergesPerformed > 0) {
-          console.log(`[clustering-orchestrator.ts] Cluster merging complete: ${mergeResult.mergeResult.mergesPerformed} merges performed, ${mergeResult.mergeResult.totalEmailsMoved} emails moved`);
+          const clustersRemoved = mergeResult.mergeResult.mergeDetails.filter(detail => detail.sourceClusterRemoved).length;
+          console.log(`[clustering-orchestrator.ts] Cluster merging complete: ${mergeResult.mergeResult.mergesPerformed} merges performed, ${mergeResult.mergeResult.totalEmailsMoved} emails moved, ${clustersRemoved} clusters removed`);
         }
       }
 
@@ -162,6 +164,12 @@ export class ClusteringOrchestrator {
         startTime: new Date(startTime).toISOString(),
         currentTime: new Date().toISOString()
       });
+
+      // Debug logging before formatting
+      console.log(`[clustering-orchestrator.ts] Before formatting - finalPoints clusters:`, 
+        Array.from(new Set(finalPoints.map(p => p.clusterId))).sort((a, b) => a - b));
+      console.log(`[clustering-orchestrator.ts] Before formatting - finalClusters:`, 
+        finalClusters.map(c => `Cluster ${c.id}: "${c.name}"`));
 
       const formattedResults = this.formatClusteringResults(
         finalPoints, 
@@ -179,6 +187,11 @@ export class ClusteringOrchestrator {
           }
         }
       );
+
+      // Debug logging after formatting
+      console.log(`[clustering-orchestrator.ts] After formatting - total clusters:`, formattedResults.totalClusters);
+      console.log(`[clustering-orchestrator.ts] After formatting - cluster details:`, 
+        formattedResults.clusters.map(c => `Cluster ${c.id}: "${c.name || 'UNNAMED'}" (${c.size} items)`));
 
       const processingTime = Date.now() - startTime;
       
@@ -216,6 +229,13 @@ export class ClusteringOrchestrator {
     }
   }
 
+
+
+
+
+
+
+
   /**
    * Perform AI analysis on clusters
    */
@@ -236,7 +256,6 @@ export class ClusteringOrchestrator {
       .filter(([clusterId]) => clusterId !== -1)
       .sort((a, b) => b[1].length - a[1].length);
 
-    // Apply limit only if maxClustersToName is defined
     if (maxClustersToName !== undefined) {
       sortedClusters = sortedClusters.slice(0, maxClustersToName);
     }
@@ -260,6 +279,8 @@ export class ClusteringOrchestrator {
         console.error(`[clustering-orchestrator.ts] Failed to analyze cluster ${clusterId}:`, error);
       }
     }
+
+    console.log(`[clustering-orchestrator.ts] Names of clusters: ${namedClusters.map(c => c.name).join(', ')}`);
 
     if (enableNoiseReclassification && namedClusters.length > 0) {
       const noisePoints = clusters.get(-1) || [];

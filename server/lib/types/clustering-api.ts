@@ -1,18 +1,8 @@
-import type { HDBSCANConfig, UMAPConfig } from './clustering';
+// Types removed since custom config is no longer supported
 
 export interface ClusteringRequest {
   source: 'gmail' | 'test-data';
-  dupeId: string;
-  config?: {
-    hdbscan?: Partial<HDBSCANConfig>;
-    umap?: Partial<UMAPConfig>;
-    analysis?: {
-      enableAINaming?: boolean;
-      enableNoisreclassification?: boolean;
-      enableClusterMerging?: boolean;
-      maxClustersToName?: number | undefined;
-    };
-  };
+  dupeId?: string; // Optional - added server-side for internal processing
 }
 
 export interface ClusteringCluster {
@@ -45,8 +35,8 @@ export interface ClusteringResponse {
     clusters: ClusteringCluster[];
     processingTime: number;
      configUsed: {
-       hdbscan: HDBSCANConfig;
-       umap: UMAPConfig;
+      //  hdbscan: HDBSCANConfig;
+      //  umap: UMAPConfig;
        analysis: {
          enableAINaming: boolean;
          enableNoisreclassification: boolean;

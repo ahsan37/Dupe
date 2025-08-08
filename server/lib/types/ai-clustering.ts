@@ -53,5 +53,6 @@ export interface ClusterMergeResult {
     newName?: string;
     newSummary?: string;
     rationale?: string; // Overall rationale for the merge
+    sourceClusterRemoved?: boolean; // Whether the source cluster was removed after the merge
   }>;
 } 

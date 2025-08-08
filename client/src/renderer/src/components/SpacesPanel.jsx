@@ -75,7 +75,13 @@ export default function SpacesPanel() {
         {/* Spaces Grid */}
         <div className="p-6 relative">
           {filteredSpaces.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div 
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 overflow-y-auto"
+              style={{ 
+                maxHeight: '420px', // Approximately 3 rows of cards (each ~140px) with gaps
+                paddingRight: filteredSpaces.length > 9 ? '8px' : '0'
+              }}
+            >
               {filteredSpaces.map((kb) => (
                 <div
                   key={kb.id}

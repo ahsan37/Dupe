@@ -27,15 +27,15 @@ export class AiClusteringService {
 
     console.log(`[ai-clustering-service.ts] Analyzing ${namedClusters.length} clusters for potential merges...`);
 
-    const systemPrompt = `You are an AI Knowledge Base Architect optimizing preliminary clusters (candidate Knowledge Bases) derived from user communications (email/messages/docs).
+    const systemPrompt = `You are an expert Knowledge Base Architect optimizing preliminary clusters (candidate Knowledge Bases) derived from user communications (email/messages/docs).
 
 GOAL:
-Recommend ONLY those merges that improve Knowledge Base quality: reduce redundancy while keeping each KB's scope coherent, queryable, and semantically tight.
+Recommend only those merges that improve Knowledge Base quality and reduce redundancy.
 
 MERGE CRITERIA (ALL should be substantially satisfied):
 1. Same Primary Intent / Use-Case: A future user asking a single natural question would reasonably need items from BOTH clusters.
 2. Semantic Core Overlap: Core concepts, entities, and action verbs align (not just a couple of shared generic words).
-3. Scope Integrity Maintained: Merging will NOT create an over-broad "junk drawer". Themes remain unified and nameable in 60 characters or less.
+3. Scope Integrity Maintained: Merging will NOT create an over-broad "junk drawer". Themes remain unified.
 4. Redundancy Reduction: Each cluster alone would cause duplicated answers or near-identical summaries.
 5. Size & Balance: Prefer absorbing small, underspecified clusters into a stronger, well-defined one.
 
@@ -92,15 +92,6 @@ Return ONLY that JSON. No prose outside JSON.`;
         6144 // Higher token limit for merge analysis
       );
 
-      if (result.shouldMerge && result.clusterPairs.length > 0) {
-        console.log(`[ai-clustering-service.ts] Found ${result.clusterPairs.length} potential cluster merges`);
-        result.clusterPairs.forEach(pair => {
-          console.log(`[ai-clustering-service.ts] - Merge cluster ${pair.sourceClusterId} → ${pair.targetClusterId} (confidence: ${pair.confidenceScore}): ${pair.reason}`);
-        });
-      } else {
-        console.log(`[ai-clustering-service.ts] No cluster merges recommended`);
-      }
-
       return result;
     } catch (error) {
       console.error('[ai-clustering-service.ts] Error analyzing clusters for merges:', error);
@@ -116,7 +107,6 @@ Return ONLY that JSON. No prose outside JSON.`;
     sourceCluster: ClusterForMergeAnalysis,
     targetCluster: ClusterForMergeAnalysis
   ): Promise<SelectiveMergeResult> {
-    console.log(`[ai-clustering-service.ts] Performing selective merge: cluster ${sourceCluster.id} → ${targetCluster.id}`);
 
     const systemPrompt = `You are an AI Knowledge Base Architect performing a selective merge between two candidate KB clusters.
 
@@ -142,23 +132,26 @@ OUTPUT JSON ONLY:
 {
   "emailsToMove": [
     {
-      "emailId": "string",
-      "fromCluster": sourceId,
-      "toCluster": targetId,
+      "emailId": "actual_email_id_from_source_cluster",
+      "fromCluster": ${sourceCluster.id},
+      "toCluster": ${targetCluster.id},
       "reason": "Concrete justification citing topical signals",
       "confidence": 0.0-1.0
     }
   ],
-  "newClusterName": "string",
-  "newClusterSummary": "string",
-  "rationale": "1-3 sentence explanation of overall decision"
+  "newClusterName": "Updated Cluster Name",
+  "newClusterSummary": "Updated cluster summary",
+  "rationale": "Brief explanation of merge decision"
 }
 
-RULES:
-- Use ONLY provided email IDs & cluster IDs.
-- reason must reference specific topical cues (keywords, entities, decision phrases) NOT generic statements.
-- Calibrate confidence (0.75 or higher = strong alignment).
-- If no moves: emailsToMove = [] and keep original name/summary exactly.
+CRITICAL RULES:
+- fromCluster MUST be exactly ${sourceCluster.id} (source cluster ID)
+- toCluster MUST be exactly ${targetCluster.id} (target cluster ID)  
+- Use ONLY provided email IDs from the source cluster emails list above
+- Use actual numeric cluster IDs, not placeholder text
+- reason must reference specific topical cues (keywords, entities, decision phrases) NOT generic statements
+- Calibrate confidence (0.75 or higher = strong alignment)
+- If no moves: emailsToMove = [] and keep original name/summary exactly
 
 Return ONLY valid JSON. No extra commentary.`;
 
@@ -193,10 +186,15 @@ Return ONLY valid JSON. No extra commentary.`;
         8192 // Even higher limit for detailed email analysis
       );
 
-      console.log(`[ai-clustering-service.ts] Selective merge result: ${result.emailsToMove.length} emails to move`);
-      console.log(`[ai-clustering-service.ts] Rationale: ${result.rationale}`);
-      result.emailsToMove.forEach(move => {
-        console.log(`[ai-clustering-service.ts] - Moving ${move.emailId} (confidence: ${move.confidence}): ${move.reason}`);
+      // Debug logging to see what AI returned
+      console.log(`[ai-clustering-service.ts] AI selective merge result for ${sourceCluster.id} → ${targetCluster.id}:`, {
+        emailsToMove: result.emailsToMove.map(em => ({
+          emailId: em.emailId.substring(0, 50) + '...',
+          fromCluster: em.fromCluster,
+          toCluster: em.toCluster,
+          reason: em.reason.substring(0, 100) + '...'
+        })),
+        newClusterName: result.newClusterName
       });
 
       return result;
@@ -283,14 +281,44 @@ Return ONLY valid JSON. No extra commentary.`;
         }
       }
 
-      // Update target cluster with new name/summary
+      // Update target cluster with new name/summary and updated itemIds
       const targetIndex = workingClusters.findIndex(c => c.id === targetCluster.id);
-      if (targetIndex !== -1 && selectiveResult.newClusterName) {
+      if (targetIndex !== -1) {
+        // Get all current items for this target cluster
+        const currentTargetItems = workingPoints.filter(p => p.clusterId === targetCluster.id);
+        
         workingClusters[targetIndex] = {
           ...workingClusters[targetIndex],
-          name: selectiveResult.newClusterName,
-          summary: selectiveResult.newClusterSummary || workingClusters[targetIndex].summary
+          name: selectiveResult.newClusterName || workingClusters[targetIndex].name,
+          summary: selectiveResult.newClusterSummary || workingClusters[targetIndex].summary,
+          itemIds: currentTargetItems.map(p => p.point.id) // Update with actual current items
         };
+      }
+
+      // Check if source cluster should be removed after the merge
+      const remainingSourceItems = workingPoints.filter(p => p.clusterId === sourceCluster.id);
+      let sourceClusterRemoved = false;
+      
+      console.log(`[ai-clustering-service.ts] Source cluster ${sourceCluster.id} has ${remainingSourceItems.length} items after merge`);
+      
+      // Remove source cluster if it's empty or has very few items left (less than 2)
+      if (remainingSourceItems.length < 4) {
+        const sourceIndex = workingClusters.findIndex(c => c.id === sourceCluster.id);
+        if (sourceIndex !== -1) {
+          workingClusters.splice(sourceIndex, 1);
+          sourceClusterRemoved = true;
+          console.log(`[ai-clustering-service.ts] Removed depleted source cluster ${sourceCluster.id} (${remainingSourceItems.length} items remaining)`);
+        }
+      } else {
+        // Update source cluster itemIds to reflect actual remaining items
+        const sourceIndex = workingClusters.findIndex(c => c.id === sourceCluster.id);
+        if (sourceIndex !== -1) {
+          workingClusters[sourceIndex] = {
+            ...workingClusters[sourceIndex],
+            itemIds: remainingSourceItems.map(p => p.point.id)
+          };
+          console.log(`[ai-clustering-service.ts] Updated source cluster ${sourceCluster.id} itemIds to reflect ${remainingSourceItems.length} remaining items`);
+        }
       }
 
       mergeDetails.push({
@@ -299,19 +327,40 @@ Return ONLY valid JSON. No extra commentary.`;
         emailsMoved,
         newName: selectiveResult.newClusterName,
         newSummary: selectiveResult.newClusterSummary,
-        rationale: selectiveResult.rationale
+        rationale: selectiveResult.rationale,
+        sourceClusterRemoved
       });
 
       totalEmailsMoved += emailsMoved;
     }
 
+    const clustersRemoved = mergeDetails.filter(detail => detail.sourceClusterRemoved).length;
+    
     const mergeResult: ClusterMergeResult = {
       mergesPerformed: mergeDetails.length,
       totalEmailsMoved,
       mergeDetails
     };
 
-    console.log(`[ai-clustering-service.ts] Merge process complete: ${mergeResult.mergesPerformed} merges, ${mergeResult.totalEmailsMoved} emails moved`);
+    console.log(`[ai-clustering-service.ts] Merge process complete: ${mergeResult.mergesPerformed} merges, ${mergeResult.totalEmailsMoved} emails moved, ${clustersRemoved} clusters removed`);
+
+    // Debug logging: Show final cluster state after merging
+    console.log(`[ai-clustering-service.ts] Final cluster summary after merging:`);
+    const finalClusterCounts = new Map<number, number>();
+    for (const point of workingPoints) {
+      finalClusterCounts.set(point.clusterId, (finalClusterCounts.get(point.clusterId) || 0) + 1);
+    }
+    
+    console.log(`[ai-clustering-service.ts] Points distribution:`, Array.from(finalClusterCounts.entries()).map(([id, count]) => `Cluster ${id}: ${count} items`).join(', '));
+    console.log(`[ai-clustering-service.ts] Named clusters remaining:`, workingClusters.map(c => `Cluster ${c.id}: "${c.name}" (${c.itemIds.length} declared items)`).join(', '));
+    
+    // Check for points that belong to clusters not in the named clusters list
+    const namedClusterIds = new Set(workingClusters.map(c => c.id));
+    const orphanedPoints = workingPoints.filter(p => !namedClusterIds.has(p.clusterId));
+    if (orphanedPoints.length > 0) {
+      console.warn(`[ai-clustering-service.ts] WARNING: Found ${orphanedPoints.length} points belonging to clusters not in named clusters list:`, 
+        orphanedPoints.map(p => `Point ${p.point.id} → Cluster ${p.clusterId}`).join(', '));
+    }
 
     return {
       updatedPoints: workingPoints,

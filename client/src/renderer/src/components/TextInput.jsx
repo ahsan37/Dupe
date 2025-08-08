@@ -122,7 +122,7 @@ export default function TextInput({ onTextIngested, selectedKBs = [] }) {
         {/* Title Input */}
         <div>
           <label htmlFor="text-title" className="block text-sm font-medium text-stone-700 mb-2">
-            Title (optional)
+            Title
           </label>
           <input
             id="text-title"
@@ -154,12 +154,12 @@ export default function TextInput({ onTextIngested, selectedKBs = [] }) {
             rows={8}
             disabled={isSubmitting}
           />
-          {text && (
+          {/* {text && (
             <div className="mt-2 p-3 bg-stone-50 rounded-lg">
               <p className="text-xs text-stone-600 mb-1">Preview:</p>
               <p className="text-sm text-stone-700">{pineconeAPI.getTextPreview(text, 200)}</p>
             </div>
-          )}
+          )} */}
         </div>
 
         {/* Validation Error */}

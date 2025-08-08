@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/clients/supabase';
 import { verifyPassword } from '@/lib/utils/sharing';
-import { pineconeService } from '@/lib/services/pinecone/pinecone-service';
+import { pineconeService } from '@/lib/services/vectorstore/pinecone-service';
 import { OpenAIService } from '@/lib/services/openai-service';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import type { QueryResponse } from '@/lib/types/pinecone';

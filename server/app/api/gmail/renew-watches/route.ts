@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
-import { gmailService } from '@/lib/services/gmail-service';
+import { gmailService } from '@/lib/services/email/gmail-service';
 import { createSupabaseAdminClient } from '@/lib/clients/supabase';
 
 export async function OPTIONS() {

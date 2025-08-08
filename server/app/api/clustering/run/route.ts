@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
 import { handleApiError } from '@/lib/utils/api-error-handling';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
-import { ClusteringOrchestrator } from '@/lib/services/clustering-orchestrator';
-import { getUserDupeInfo } from '@/lib/services/supabase';
-import { hdbscanService } from '@/lib/services/auto-onboarding/clustering/hdbscan-service';
+import { ClusteringOrchestrator } from '@/lib/services/onboarding/clustering-orchestrator';
+import { hdbscanService } from '@/lib/services/onboarding/clustering/hdbscan-service';
 import type { ClusteringRequest } from '@/lib/types/clustering-api';
 
 export async function OPTIONS() {
@@ -17,9 +16,7 @@ export async function OPTIONS() {
  * Run clustering on Gmail or test data
  * 
  * Body: ClusteringRequest {
- *   source: 'gmail' | 'test-data',
- *   dupeId: string,
- *   config?: { hdbscan?, umap?, analysis? }
+ *   source: 'gmail' | 'test-data'
  * }
  * 
  * Returns: ClusteringResponse with clusters, analysis, and results
@@ -43,40 +40,33 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json() as ClusteringRequest;
-        if (!body.source || !['gmail', 'test-data'].includes(body.source)) {
+    if (!body.source || !['gmail', 'test-data'].includes(body.source)) {
       return NextResponse.json(
         { success: false, error: 'Invalid source. Must be "gmail" or "test-data"' },
         { status: 400, headers: corsHeaders }
       );
     }
 
-    if (!body.dupeId) {
+    const { data: dupeData, error: dupeError } = await supabaseClient
+      .from('dupes')
+      .select('id')
+      .eq('user_id', user.id)
+      .single();
+
+    if (dupeError || !dupeData) {
+      console.error('Error fetching user dupe:', dupeError);
       return NextResponse.json(
-        { success: false, error: 'dupeId is required' },
-        { status: 400, headers: corsHeaders }
+        { success: false, error: 'User dupe not found' },
+        { status: 404, headers: corsHeaders }
       );
     }
 
-    console.log(`[clustering-api.ts] Running clustering for user ${user.id}, source: ${body.source}, dupeId: ${body.dupeId}`);
-    try {
-      const dupeInfo = await getUserDupeInfo(supabaseClient);
-      if (dupeInfo.id !== body.dupeId) {
-        return NextResponse.json(
-          { success: false, error: 'You can only run clustering on your own dupe' },
-          { status: 403, headers: corsHeaders }
-        );
-      }
-         } catch {
-       return NextResponse.json(
-         { success: false, error: 'Could not verify dupe ownership' },
-         { status: 400, headers: corsHeaders }
-       );
-     }
+    const dupeId = dupeData.id;
+    console.log(`[clustering-api.ts] Running clustering for user ${user.id}, source: ${body.source}, dupeId: ${dupeId}`);
 
     const orchestrator = new ClusteringOrchestrator();
-    
     const result = await orchestrator.runClusteringPipeline(
-      body,
+      { ...body, dupeId },
       user.id,
       (status) => {
         console.log(`[clustering-api.ts] Status: ${status.stage} - ${status.progress}% - ${status.description}`);

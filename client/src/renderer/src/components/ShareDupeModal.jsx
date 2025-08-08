@@ -5,7 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import sharingAPI from '../api/sharing'
 import PropTypes from 'prop-types'
 
-export default function ShareDupeModal({ isOpen, onClose }) {
+export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
   const { myKBs } = useKnowledgeBases()
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState('public-link')
@@ -20,22 +20,30 @@ export default function ShareDupeModal({ isOpen, onClose }) {
   const [copied, setCopied] = useState(false)
   const hasInitialized = useRef(false)
 
-  // Initialize with all KBs selected by default - only once when KBs are available
+  // Initialize with either preselected KB or all KBs - only once when KBs are available
   useEffect(() => {
     if (myKBs.length > 0 && !hasInitialized.current) {
-      setFormData(prev => ({
+      const initialSelection = preselectedKBId
+        ? new Set([preselectedKBId])
+        : new Set(myKBs.map((kb) => kb.id))
+
+      setFormData((prev) => ({
         ...prev,
-        selectedKBs: new Set(myKBs.map(kb => kb.id))
+        selectedKBs: initialSelection
       }))
       hasInitialized.current = true
     }
-  }, [myKBs])
+  }, [myKBs, preselectedKBId])
 
   const resetForm = () => {
+    const initialSelection = preselectedKBId
+      ? new Set([preselectedKBId])
+      : new Set(myKBs.map((kb) => kb.id))
+
     setFormData({
       password: '',
       customSlug: '',
-      selectedKBs: new Set(myKBs.map(kb => kb.id))
+      selectedKBs: initialSelection
     })
     setGeneratedLink('')
     setShowKBList(false)
@@ -68,10 +76,10 @@ export default function ShareDupeModal({ isOpen, onClose }) {
       document.removeEventListener('keydown', handleKeyDown)
       document.body.style.overflow = 'unset'
     }
-  }, [isOpen]) // Remove handleClose from dependencies
+  }, [isOpen])
 
   const handleKBToggle = (kbId) => {
-    setFormData(prev => {
+    setFormData((prev) => {
       const newSelected = new Set(prev.selectedKBs)
       if (newSelected.has(kbId)) {
         newSelected.delete(kbId)
@@ -83,14 +91,14 @@ export default function ShareDupeModal({ isOpen, onClose }) {
   }
 
   const selectAllKBs = () => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      selectedKBs: new Set(myKBs.map(kb => kb.id))
+      selectedKBs: new Set(myKBs.map((kb) => kb.id))
     }))
   }
 
   const deselectAllKBs = () => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       selectedKBs: new Set()
     }))
@@ -410,5 +418,6 @@ export default function ShareDupeModal({ isOpen, onClose }) {
 
 ShareDupeModal.propTypes = {
   isOpen: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired
-} 
+  onClose: PropTypes.func.isRequired,
+  preselectedKBId: PropTypes.string
+}

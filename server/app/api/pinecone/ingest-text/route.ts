@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
-import { fetchKnowledgeBaseDetails } from '@/lib/services/supabase';
-import { createKnowledgeItemWithStatus, updateKnowledgeItemStatus, updateKnowledgeItemSuccess } from '@/lib/services/supabase-ingestion';
-import { pineconeVectorService } from '@/lib/services/pinecone/pinecone-service';
+import { fetchKnowledgeBaseDetails } from '@/lib/data/supabase';
+import { createKnowledgeItemWithStatus, updateKnowledgeItemStatus, updateKnowledgeItemSuccess } from '@/lib/data/ingestion';
+import { pineconeVectorService } from '@/lib/services/vectorstore/pinecone-service';
 import { extractAndValidateTextData } from '@/lib/utils/validation';
 import { handleApiError } from '@/lib/utils/api-error-handling';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';

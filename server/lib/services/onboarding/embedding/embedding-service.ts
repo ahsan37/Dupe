@@ -1,4 +1,4 @@
-import { pineconeService } from '@/lib/services/pinecone/pinecone-service';
+import { pineconeService } from '@/lib/services/vectorstore/pinecone-service';
 import type { EmbeddingPoint } from '@/lib/types/clustering';
 import type { ExtractedContent } from '@/lib/types/auto-onboarding';
 
@@ -86,7 +86,8 @@ export class EmbeddingService {
           vector: embeddings[index],
           metadata: {
             originalId: item.id, 
-            content: item.content.substring(0, 500), 
+            content: item.content.substring(0, 1500), // Increased for better AI context
+            subjects: this.extractSubjects(item.content),
             source: `Gmail Thread: ${item.title}`,
             dupeId: item.dupeId
           }
@@ -99,6 +100,30 @@ export class EmbeddingService {
     console.log(`[embedding-service.ts] Created ${embeddingPoints.length} EmbeddingPoints`);
 
     return embeddingPoints;
+  }
+
+  /**
+   * Extract subject lines from combined email content
+   * Handles the format: "Subject\nBody\n\n---\n\nRe: Subject\nBody..."
+   */
+  private extractSubjects(combinedContent: string): string[] {
+    const subjects: string[] = [];
+    
+    // Split by email separator
+    const emailBlocks = combinedContent.split('\n\n---\n\n');
+    
+    for (const block of emailBlocks) {
+      // Get first line as subject (before first \n)
+      const lines = block.trim().split('\n');
+      if (lines.length > 0) {
+        const subject = lines[0].trim();
+        if (subject && subject.length > 0) {
+          subjects.push(subject);
+        }
+      }
+    }
+    
+    return subjects;
   }
 }
 

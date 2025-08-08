@@ -17,21 +17,24 @@ export class AnalysisService {
 
   async nameCluster(cluster: ClusteredPoint[]): Promise<string> {
     const systemPrompt = `
-      You are an expert data analyst. Your task is to provide a short, descriptive name for a cluster of email threads.
+      You are an expert data analyst. Your task is to provide a short, descriptive name for a cluster of email threads that represents a users area of expertise.
       The name should be detailed and capture the core theme of the content. It should be 4-7 words long.
+      You will receive both email subjects and content previews to understand the topic.
       Respond with ONLY the name, and nothing else.
     `;
 
-    const itemsForPrompt = cluster.slice(0, 20).map(p => ({
-      id: p.point.id,
-      preview: p.point.metadata.content.substring(0, 12000)
-    }));
+    // Extract subjects and content previews
+    const subjects = cluster.slice(0, 20).flatMap(p => p.point.metadata.subjects);
+    const contentPreviews = cluster.slice(0, 10).map(p => p.point.metadata.content);
 
     const userPrompt = `
-      Based on these email previews, what is a descriptive name for this cluster?
+      Based on these email subjects and content previews, what is a descriptive name for this cluster?
       
-      Items:
-      ${JSON.stringify(itemsForPrompt, null, 2)}
+      Email Subjects:
+      ${subjects.join('\n')}
+      
+      Content Previews:
+      ${contentPreviews.join('\n\n---\n\n')}
     `;
 
     const response = await this.openai.generateStructuredResponse<{ name: string }>(
@@ -40,6 +43,7 @@ export class AnalysisService {
       'gpt-4o',
       2048 // Higher limit for naming
     );
+    console.log(`[analysis-service.ts] Successfully named cluster: ${JSON.stringify(response)}`);
     return response.name;
   }
 
@@ -47,18 +51,22 @@ export class AnalysisService {
     const systemPrompt = `
       You are an expert data analyst. Your task is to provide a concise, one-sentence summary of a cluster of email threads.
       The summary should explain the central theme of the documents.
+      You will receive both email subjects and content previews to understand the topic.
       Respond with ONLY the summary, and nothing else.
     `;
 
-    const itemsForPrompt = cluster.slice(0, 15).map(p => ({
-      preview: p.point.metadata.content.substring(0, 8000)
-    }));
+    // Extract subjects and content previews
+    const subjects = cluster.slice(0, 15).flatMap(p => p.point.metadata.subjects);
+    const contentPreviews = cluster.slice(0, 8).map(p => p.point.metadata.content);
     
     const userPrompt = `
-      Based on these email previews, what is a one-sentence summary for this cluster?
+      Based on these email subjects and content previews, what is a one-sentence summary for this cluster?
       
-      Items:
-      ${JSON.stringify(itemsForPrompt, null, 2)}
+      Email Subjects:
+      ${subjects.join('\n')}
+      
+      Content Previews:
+      ${contentPreviews.join('\n\n---\n\n')}
     `;
     
     const response = await this.openai.generateStructuredResponse<{ summary: string }>(
@@ -106,9 +114,7 @@ export class AnalysisService {
         3072 // Higher limit for reclassification analysis
       );
       
-      if (result.shouldReclassify && result.targetClusterId !== undefined) {
-        console.log(`[analysis-service.ts] Reclassifying ${noisePoint.id} → cluster ${result.targetClusterId}: ${result.reason}`);
-      }
+
       
       return result;
     } catch (error) {

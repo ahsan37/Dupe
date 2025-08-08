@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { FiEdit3, FiSave, FiX, FiPlus, FiInfo, FiTrash2 } from 'react-icons/fi'
+import PropTypes from 'prop-types'
 
 export default function EditableListPanel({ 
   title,
   description,
   defaultItems = [],
   placeholder = "Enter text...",
-  defaultNewItemText = "New item",
+  defaultNewItemText = 'New item',
   showQuotes = false
 }) {
   const [items, setItems] = useState(defaultItems)
@@ -155,3 +156,12 @@ export default function EditableListPanel({
     </div>
   )
 } 
+
+EditableListPanel.propTypes = {
+  title: PropTypes.string.isRequired,
+  description: PropTypes.string,
+  defaultItems: PropTypes.arrayOf(PropTypes.object),
+  placeholder: PropTypes.string,
+  defaultNewItemText: PropTypes.string,
+  showQuotes: PropTypes.bool
+}

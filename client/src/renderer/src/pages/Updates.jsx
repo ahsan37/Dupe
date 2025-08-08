@@ -1,6 +1,9 @@
 import { useAuth } from '../hooks/useAuth'
 import { FiShield, FiFolder, FiChevronRight } from 'react-icons/fi'
 import TablePanel from '../components/TablePanel'
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { updatesAPI } from '../api'
 
 // Function to get time-based greeting
 const getTimeBasedGreeting = () => {
@@ -31,14 +34,41 @@ const getFirstName = (user) => {
 
 export default function Updates() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const greeting = getTimeBasedGreeting()
   const firstName = getFirstName(user)
 
-  // Sample counts - will be replaced with API data
-  const privacyItemsCount = 5
-  const unsortedItemsCount = 12
+  // State for real data
+  const [updatesData, setUpdatesData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
-  // Sample email data
+  // Fetch updates data on component mount
+  useEffect(() => {
+    const fetchUpdatesData = async () => {
+      try {
+        setLoading(true)
+        setError(null)
+        console.log('Fetching updates data...')
+        
+        const data = await updatesAPI.getUpdatesData()
+        console.log('Updates data received:', data)
+        
+        setUpdatesData(data)
+      } catch (err) {
+        console.error('Failed to fetch updates data:', err)
+        setError(err.message)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    if (user) {
+      fetchUpdatesData()
+    }
+  }, [user])
+
+  // Email data columns configuration
   const emailColumns = [
     { header: 'Space', key: 'space', className: 'w-32 flex-shrink-0' },
     { header: 'Date Synced', key: 'dateSynced', className: 'w-32 flex-shrink-0' },
@@ -47,40 +77,15 @@ export default function Updates() {
     { header: 'Snippet', key: 'snippet', className: 'flex-1 min-w-0' }
   ]
 
-  const emailData = [
-    {
-      space: 'Infra & Storage',
-      dateSynced: '2 days ago',
-      subject: 'Q4 Project Proposal Review',
-      sender: 'sarah.johnson@company.com',
-      snippet: 'Hi team, I\'ve reviewed the Q4 project proposal and have some feedback on the timeline and resource allocation...'
-    },
-    {
-      space: 'Customer Feedback',
-      dateSynced: '1 day ago',
-      subject: 'Weekly Team Standup Notes',
-      sender: 'michael.chen@company.com',
-      snippet: 'Today\'s standup covered sprint progress, blockers, and upcoming deliverables. Key highlights include...'
-    },
-    {
-      space: 'Customer Feedback',
-      dateSynced: '3 hours ago',
-      subject: 'Client Feedback on Latest Design',
-      sender: 'alex.rivera@clientcorp.com',
-      snippet: 'Thank you for the updated designs. Overall we\'re very pleased with the direction. A few minor adjustments...'
-    },
-    {
-      space: 'Investor Sales',
-      dateSynced: '5 hours ago',
-      subject: 'Budget Approval for Marketing Campaign',
-      sender: 'finance@company.com',
-      snippet: 'The marketing budget for Q1 has been approved. Please find the detailed breakdown and next steps attached...'
-    }
-  ]
-
   const handleRowClick = (row, rowIndex) => {
     console.log('Row clicked:', row, rowIndex)
-    // TODO: Implement row click functionality
+    
+    // Navigate to ThreadDetail page with row data
+    navigate('/thread-detail', {
+      state: {
+        threadData: row
+      }
+    })
   }
 
   const handleRowDelete = (row, rowIndex) => {
@@ -97,6 +102,65 @@ export default function Updates() {
     console.log('Unsorted items clicked')
     // TODO: Implement unsorted items functionality
   }
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
+        <div className="max-w-7xl mx-auto px-6 py-8">
+          <div className="flex items-center justify-between mb-20">
+            <div>
+              <h1 className="text-3xl font-light text-stone-900 tracking-tight">Updates</h1>
+              <p className="text-stone-600 mt-1">Manage what's been added to your Dupe</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-center py-12">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-stone-900 mx-auto mb-4"></div>
+              <p className="text-stone-600">Loading your updates...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
+        <div className="max-w-7xl mx-auto px-6 py-8">
+          <div className="flex items-center justify-between mb-20">
+            <div>
+              <h1 className="text-3xl font-light text-stone-900 tracking-tight">Updates</h1>
+              <p className="text-stone-600 mt-1">Manage what's been added to your Dupe</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-center py-12">
+            <div className="text-center">
+              <div className="text-red-500 mb-4">
+                <FiShield size={48} className="mx-auto mb-2" />
+              </div>
+              <h3 className="text-lg font-medium text-stone-900 mb-2">Failed to load updates</h3>
+              <p className="text-stone-600 mb-4">{error}</p>
+              <button
+                onClick={() => window.location.reload()}
+                className="px-4 py-2 bg-stone-900 text-white rounded-lg hover:bg-stone-800 transition-colors"
+              >
+                Try Again
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // Use real data or fallback to defaults
+  const emailData = updatesData?.tableItems || []
+  const privacyItemsCount = updatesData?.privacyItemsCount || 0
+  const unsortedItemsCount = updatesData?.unsortedItemsCount || 0
+  const totalUpdates = updatesData?.totalUpdates || 0
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
@@ -116,9 +180,9 @@ export default function Updates() {
             {greeting} {firstName}
           </h1>
           
-          {/* Description paragraph */}
+          {/* Description paragraph - keep as mock for now */}
           <p className="text-base text-stone-600 leading-relaxed max-w-4xl mb-20">
-            You have 22 new updates in your Dupe today, mostly centered around project proposals, team meeting notes, and client communications. We've automatically synced these to your spaces from your connected apps. Take a moment to review, keep what's useful, and customize your Dupe exactly how you like it.
+            You have {totalUpdates} new updates in your Dupe today, mostly centered around project proposals, team meeting notes, and client communications. We've automatically synced these to your spaces from your connected apps. Take a moment to review, keep what's useful, and customize your Dupe exactly how you like it.
           </p>
 
           {/* Needs Review Section */}

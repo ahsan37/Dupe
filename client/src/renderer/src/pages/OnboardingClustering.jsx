@@ -1,9 +1,120 @@
-import { useState, useEffect, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { FiCheck, FiFileText } from 'react-icons/fi'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import ClusterFormationCanvas from '../components/clustering/ClusterFormationCanvas'
+import KBStructureReview from '../components/clustering/KBStructureReview'
+import KBContentReview from '../components/clustering/KBContentReview'
 import { useDupe } from '../hooks/useDupe'
 import { clusteringAPI } from '../api'
+
+// --- Test/Mock Data ---
+
+const MOCK_CLUSTERING_RESULTS = {
+  clusters: [
+    {
+      id: 1,
+      name: 'Project Management & Planning',
+      summary:
+        'Emails about project timelines, deliverables, milestone tracking, and team coordination for various client projects.',
+      size: 12,
+      items: [
+        {
+          id: 'item1',
+          title: 'Q4 Project Timeline Update',
+          preview: "Here's the updated timeline for our Q4 deliverables..."
+        },
+        {
+          id: 'item2',
+          title: 'Client Milestone Review',
+          preview: 'Meeting notes from milestone review with ABC Corp...'
+        },
+        {
+          id: 'item3',
+          title: 'Sprint Planning Session',
+          preview: "Action items from this week's sprint planning..."
+        }
+      ]
+    },
+    {
+      id: 2,
+      name: 'Client Communications',
+      summary:
+        'Direct client correspondence, feedback sessions, requirement clarifications, and relationship management.',
+      size: 8,
+      items: [
+        {
+          id: 'item4',
+          title: 'ABC Corp Feedback Session',
+          preview: 'Summary of feedback received on the latest prototype...'
+        },
+        {
+          id: 'item5',
+          title: 'Client Requirements Update',
+          preview: 'Updated requirements document from XYZ Inc...'
+        },
+        {
+          id: 'item6',
+          title: 'Quarterly Business Review',
+          preview: 'Notes from QBR with major client stakeholders...'
+        }
+      ]
+    },
+    {
+      id: 3,
+      name: 'Technical Architecture & Development',
+      summary:
+        'Technical discussions, architecture decisions, code reviews, and development process improvements.',
+      size: 15,
+      items: [
+        {
+          id: 'item7',
+          title: 'API Architecture Discussion',
+          preview: 'Technical proposal for the new microservices architecture...'
+        },
+        {
+          id: 'item8',
+          title: 'Code Review Guidelines',
+          preview: 'Updated guidelines for code review process...'
+        },
+        {
+          id: 'item9',
+          title: 'Database Migration Plan',
+          preview: 'Step-by-step plan for migrating to the new database...'
+        }
+      ]
+    },
+    {
+      id: 4,
+      name: 'Team Coordination & Meetings',
+      summary:
+        'Internal team meetings, standups, retrospectives, and cross-team collaboration discussions.',
+      size: 6,
+      items: [
+        {
+          id: 'item10',
+          title: 'Weekly Team Standup',
+          preview: "Notes from this week's team standup meeting..."
+        },
+        {
+          id: 'item11',
+          title: 'Sprint Retrospective',
+          preview: 'Key takeaways and action items from last sprint...'
+        },
+        {
+          id: 'item12',
+          title: 'Cross-team Collaboration',
+          preview: 'Discussion about shared resources with Design team...'
+        }
+      ]
+    }
+  ],
+  stats: {
+    totalItems: 41,
+    totalClusters: 4,
+    noisePoints: 0,
+    accuracy: 0.89,
+    processingTime: 2340
+  }
+}
 
 // --- Real Data Generation ---
 
@@ -57,15 +168,19 @@ export default function OnboardingClustering() {
   const [clusteringResults, setClusteringResults] = useState(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState(null)
-  
-  // New states for cluster acceptance
-  const [showAcceptanceUI, setShowAcceptanceUI] = useState(false)
-  const [selectedClusters, setSelectedClusters] = useState(new Set())
+
+  // New states for KB structure review flow
+  const [flowStage, setFlowStage] = useState('clustering') // 'clustering' | 'structure-review' | 'creating-kbs' | 'content-review'
+  const [createdKBs, setCreatedKBs] = useState([])
   const [isCreatingKBs, setIsCreatingKBs] = useState(false)
   const [creationProgress, setCreationProgress] = useState('')
-  
+  const [kbStructureChanges, setKbStructureChanges] = useState([])
+
   const { dupe } = useDupe()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+
+  const isTestMode = searchParams.get('test') === 'true'
 
   useEffect(() => {
     const integrationsComplete = sessionStorage.getItem('onboarding-integrations-complete')
@@ -74,9 +189,71 @@ export default function OnboardingClustering() {
     }
   }, [navigate])
 
+  // Create KB structure for review from clustering results for
+  const autoCreateKBsFromClusters = useCallback(async (clusteringResults) => {
+    try {
+      setIsCreatingKBs(true)
+      setCreationProgress('Preparing knowledge base structure for review...')
+
+      // Get all valid clusters (exclude noise cluster)
+      const validClusters = clusteringResults.clusters
+        .filter((cluster) => cluster.id !== -1)
+        .map((cluster) => ({
+          id: cluster.id,
+          name: cluster.name,
+          items: cluster.items
+        }))
+
+      console.log('Auto-creating KBs from clusters:', validClusters)
+
+      // Create KB structure for review (don't create real KBs yet)
+      console.log('Creating KB structure for review')
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+
+      const kbStructure = validClusters.map((cluster) => ({
+        id: `review-kb-${cluster.id}`,
+        name: cluster.name,
+        originalClusterId: cluster.id,
+        itemCount: cluster.items?.length || cluster.size || 0,
+        items: cluster.items || [],
+        canEdit: true
+      }))
+
+      setCreatedKBs(kbStructure)
+      setFlowStage('structure-review')
+      setCreationProgress('')
+      console.log('KB structure created for review:', kbStructure)
+    } catch (error) {
+      console.error('Failed to auto-create KBs:', error)
+      setError(`Failed to create knowledge bases: ${error.message}`)
+    } finally {
+      setIsCreatingKBs(false)
+    }
+  }, [])
+
+  // Mock clustering for testing
+  const runMockClustering = useCallback(async () => {
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      console.log('Running mock clustering for testing...')
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+
+      const formattedResults = clusteringAPI.formatForVisualization(MOCK_CLUSTERING_RESULTS)
+      setClusteringResults(formattedResults)
+      await autoCreateKBsFromClusters(formattedResults)
+    } catch (err) {
+      console.error('Mock clustering error:', err)
+      setError(err.message || 'Failed to run mock clustering')
+    } finally {
+      setIsLoading(false)
+    }
+  }, [autoCreateKBsFromClusters])
+
   const runRealClustering = useCallback(async () => {
     if (!dupe?.id) {
-      setError('Please select a dupe first')
+      setError('Please login first')
       return
     }
 
@@ -84,9 +261,8 @@ export default function OnboardingClustering() {
     setError(null)
 
     try {
-      // Clustering configuration for Shackleton test data
       const clusteringConfig = {
-        source: 'test-data', // Use Shackleton/Enron test data
+        source: 'test-data',
         hdbscan: {
           min_cluster_size: 4,
           min_samples: 2,
@@ -108,9 +284,7 @@ export default function OnboardingClustering() {
       }
 
       const request = {
-        source: clusteringConfig.source,
-        dupeId: dupe.id,
-        config: clusteringConfig
+        source: clusteringConfig.source
       }
 
       console.log('Running clustering for onboarding with config:', request)
@@ -119,13 +293,8 @@ export default function OnboardingClustering() {
       if (response.success) {
         const formattedResults = clusteringAPI.formatForVisualization(response.results)
         setClusteringResults(formattedResults)
-        console.log('Clustering results for onboarding:', formattedResults)
-        
-        // Initialize all valid clusters as selected by default
-        const validClusterIds = formattedResults.clusters
-          .filter(cluster => cluster.id !== -1)
-          .map(cluster => cluster.id)
-        setSelectedClusters(new Set(validClusterIds))
+
+        await autoCreateKBsFromClusters(response.results)
       } else {
         setError(response.error || 'Clustering failed')
       }
@@ -135,42 +304,50 @@ export default function OnboardingClustering() {
     } finally {
       setIsLoading(false)
     }
-  }, [dupe?.id])
+  }, [dupe?.id, autoCreateKBsFromClusters])
 
-  // Start clustering and particles on mount  
+  // Use ref to track clustering initiation without triggering re-renders
+  const clusteringInitiated = useRef(false)
+  const currentTestMode = useRef(isTestMode)
+
   useEffect(() => {
-    // Give arrival text time to appear before starting clustering and particles
-    const timer = setTimeout(() => {
-      setParticles(generateParticles(200)) // Start particles with clustering
-      runRealClustering()
-    }, 6000) // 6 second delay to see "Bringing your Dupe to life..."
-    
+    if (currentTestMode.current !== isTestMode) {
+      currentTestMode.current = isTestMode
+      clusteringInitiated.current = false
+    }
+    if (clusteringInitiated.current) return
+
+    const timer = setTimeout(
+      () => {
+        setParticles(generateParticles(200))
+        clusteringInitiated.current = true
+        if (isTestMode) {
+          runMockClustering()
+        } else {
+          runRealClustering()
+        }
+      },
+      isTestMode ? 2000 : 6000
+    )
+
     return () => clearTimeout(timer)
-  }, [runRealClustering])
+  }, [isTestMode, runMockClustering, runRealClustering])
 
-  // Show clusters when clustering results arrive
+  // Show clusters when clustering results arrive (only for visualization during clustering)
   useEffect(() => {
-    if (clusteringResults) {
+    if (clusteringResults && flowStage === 'clustering') {
       const formattedClusters = formatClustersForCanvas(clusteringResults)
-      
-      // Gradually introduce clusters with smoother timing
       setClusters([])
       formattedClusters.forEach((cluster, index) => {
         setTimeout(
           () => {
             setClusters((prev) => [...prev, cluster])
           },
-          index * 800 + Math.random() * 300 // Slower, more graceful timing
+          index * 800 + Math.random() * 300
         )
       })
-
-      // Show acceptance UI after all clusters are displayed
-      const totalDelay = formattedClusters.length * 800 + 2000 // Extra 2 seconds
-      setTimeout(() => {
-        setShowAcceptanceUI(true)
-      }, totalDelay)
     }
-  }, [clusteringResults])
+  }, [clusteringResults, flowStage])
 
   const handleSelectCluster = (id) => {
     console.log('Selected cluster:', id)
@@ -182,88 +359,153 @@ export default function OnboardingClustering() {
     }
   }
 
-  const handleToggleCluster = (clusterId) => {
-    setSelectedClusters(prev => {
-      const newSet = new Set(prev)
-      if (newSet.has(clusterId)) {
-        newSet.delete(clusterId)
-      } else {
-        newSet.add(clusterId)
-      }
-      return newSet
-    })
+  // KB Structure Management Functions
+  const handleMergeKBs = (sourceKbId, targetKbId) => {
+    const sourceKB = createdKBs.find((kb) => kb.id === sourceKbId)
+    const targetKB = createdKBs.find((kb) => kb.id === targetKbId)
+
+    if (!sourceKB || !targetKB) return
+
+    // Merge items and update target KB
+    const mergedItems = [...targetKB.items, ...sourceKB.items]
+    const mergedName = `${targetKB.name} & ${sourceKB.name}`
+
+    setCreatedKBs((prev) =>
+      prev
+        .filter((kb) => kb.id !== sourceKbId)
+        .map((kb) =>
+          kb.id === targetKbId
+            ? { ...kb, name: mergedName, items: mergedItems, itemCount: mergedItems.length }
+            : kb
+        )
+    )
+
+    // Track the change
+    setKbStructureChanges((prev) => [
+      ...prev,
+      { type: 'merge', sourceKbId, targetKbId, mergedName }
+    ])
   }
 
-  const handleAcceptAll = () => {
-    const validClusterIds = clusteringResults.clusters
-      .filter(cluster => cluster.id !== -1)
-      .map(cluster => cluster.id)
-    setSelectedClusters(new Set(validClusterIds))
+  const handleSplitKB = async () => {
+    // For now, just show an alert - we'll implement AI-suggested splits later
+    alert('Split functionality coming soon!')
   }
 
-  const handleAcceptSelected = async () => {
-    if (selectedClusters.size === 0) {
-      alert('Please select at least one cluster to create knowledge bases.')
+  const handleDeleteKB = (kbId) => {
+    setCreatedKBs((prev) => prev.filter((kb) => kb.id !== kbId))
+    setKbStructureChanges((prev) => [...prev, { type: 'delete', kbId }])
+  }
+
+  const handleFinalizeStructure = () => {
+    console.log('Structure changes to apply later:', kbStructureChanges)
+    setFlowStage('content-review')
+  }
+
+  // Content Management Functions
+  const handleRejectItem = (kbId, itemId) => {
+    console.log('Rejecting item:', { kbId, itemId })
+
+    setCreatedKBs((prev) =>
+      prev.map((kb) => {
+        if (kb.id === kbId) {
+          const updatedItems = kb.items.filter((item) => item.id !== itemId)
+          return {
+            ...kb,
+            items: updatedItems,
+            itemCount: updatedItems.length
+          }
+        }
+        return kb
+      })
+    )
+  }
+
+  const handleMoveItem = (sourceKbId, itemId, targetKbId) => {
+    console.log('Moving item:', { sourceKbId, itemId, targetKbId })
+
+    const sourceKB = createdKBs.find((kb) => kb.id === sourceKbId)
+    const itemToMove = sourceKB?.items.find((item) => item.id === itemId)
+
+    if (!itemToMove) return
+
+    setCreatedKBs((prev) =>
+      prev.map((kb) => {
+        if (kb.id === sourceKbId) {
+          return { ...kb, items: kb.items.filter((item) => item.id !== itemId) }
+        } else if (kb.id === targetKbId) {
+          return { ...kb, items: [...kb.items, itemToMove] }
+        }
+        return kb
+      })
+    )
+  }
+
+  const handleCreateKBFromItems = (items, sourceKbId, customName) => {
+    const newKB = {
+      id: `new-kb-${Date.now()}`,
+      name: customName || 'New Knowledge Area',
+      originalClusterId: null,
+      itemCount: items.length,
+      items: items,
+      canEdit: true
+    }
+
+    // Remove items from source KB and add new KB
+    setCreatedKBs((prev) => [
+      ...prev.map((kb) =>
+        kb.id === sourceKbId
+          ? {
+              ...kb,
+              items: kb.items.filter((item) => !items.some((newItem) => newItem.id === item.id))
+            }
+          : kb
+      ),
+      newKB
+    ])
+  }
+
+  const handleFinalizeContent = async () => {
+    console.log('Finalizing content review')
+
+    if (isTestMode) {
+      console.log('Test mode: Skipping real KB creation')
+      navigate('/kbmanager')
       return
     }
 
-    setIsCreatingKBs(true)
-    setCreationProgress('Preparing to create knowledge bases...')
-
     try {
-      // Get selected clusters with their data
-      const clustersToAccept = clusteringResults.clusters
-        .filter(cluster => selectedClusters.has(cluster.id))
-        .map(cluster => ({
-          id: cluster.id,
-          name: cluster.name,
-          items: cluster.items
-        }))
+      setIsCreatingKBs(true)
+      setCreationProgress('Creating your final knowledge bases...')
 
-      setCreationProgress(`Creating ${clustersToAccept.length} knowledge bases...`)
+      // Prepare final clusters for API
+      const finalClusters = createdKBs.map((kb) => ({
+        id: kb.originalClusterId || kb.id,
+        name: kb.name,
+        items: kb.items
+      }))
 
-      // Call the real API
-      const response = await clusteringAPI.acceptClusters(clustersToAccept, dupe.id)
-      
+      console.log('Creating real KBs:', finalClusters)
+      const response = await clusteringAPI.acceptClusters(finalClusters)
+
       if (!response.success) {
         throw new Error(response.error || 'Failed to create knowledge bases')
       }
 
-      // Show progress based on API response
-      const { summary } = response
-      
-      if (summary.failedKBs > 0) {
-        setCreationProgress(`Created ${summary.successfulKBs} knowledge bases with ${summary.totalItemsProcessed} items. ${summary.failedKBs} clusters failed to process.`)
-      } else {
-        setCreationProgress(`Successfully created ${summary.successfulKBs} knowledge bases with ${summary.totalItemsProcessed} items`)
-      }
-      
-      // Brief delay to show completion
-      await new Promise(resolve => setTimeout(resolve, 2000))
-
-      // Navigate to KB manager
+      console.log('Successfully created knowledge bases:', response)
       navigate('/kbmanager')
-
     } catch (error) {
-      console.error('Failed to create knowledge bases:', error)
+      console.error('Failed to create final knowledge bases:', error)
       setError(`Failed to create knowledge bases: ${error.message}`)
+    } finally {
       setIsCreatingKBs(false)
     }
   }
 
-  // const handleRestart = () => {
-  //   setParticles([])
-  //   setClusters([])
-  //   setClusteringResults(null)
-  //   setError(null)
-  //   setShowAcceptanceUI(false)
-  //   setSelectedClusters(new Set())
-  //   setIsCreatingKBs(false)
-  //   // Restart: particles start immediately, clustering starts after delay
-  //   setParticles(generateParticles(200))
-  // }
+  const handleGoBackToStructureReview = () => {
+    setFlowStage('structure-review')
+  }
 
-  // Show error state if clustering failed
   if (error) {
     return (
       <div className="relative min-h-screen bg-stone-800 text-stone-300 flex items-center justify-center">
@@ -296,7 +538,7 @@ export default function OnboardingClustering() {
     return (
       <div className="min-h-screen bg-stone-800 text-stone-300 flex items-center justify-center">
         <div className="text-center">
-          <div 
+          <div
             className="w-16 h-16 border-4 border-stone-600 rounded-full animate-spin mx-auto mb-6"
             style={{ borderTopColor: '#62add1', borderRightColor: '#62add1' }}
           ></div>
@@ -307,162 +549,95 @@ export default function OnboardingClustering() {
     )
   }
 
-  // Show cluster acceptance UI
-  if (showAcceptanceUI && clusteringResults) {
-    const validClusters = clusteringResults.clusters.filter(cluster => cluster.id !== -1)
-    
+  // Show KB structure review UI
+  if (flowStage === 'structure-review') {
     return (
-      <div className="min-h-screen bg-stone-800 text-stone-300 p-8">
-        <div className="max-w-6xl mx-auto">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-light mb-4">Your Knowledge</h1>
-            <p className="text-stone-400 text-lg">
-              We found {validClusters.length} themes in your data. 
-              Choose which ones to convert to knowledge spaces.
-            </p>
-          </div>
+      <KBStructureReview
+        kbs={createdKBs}
+        onMerge={handleMergeKBs}
+        onSplit={handleSplitKB}
+        onDelete={handleDeleteKB}
+        onFinalize={handleFinalizeStructure}
+      />
+    )
+  }
 
-          {/* Cluster Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-            {validClusters.map((cluster) => {
-              const isSelected = selectedClusters.has(cluster.id)
-              
-              return (
-                <div
-                  key={cluster.id}
-                  className={`relative p-6 rounded-lg border-2 transition-all cursor-pointer ${
-                    isSelected 
-                      ? 'border-stone-600 bg-stone-700/30 hover:border-stone-500' 
-                      : 'border-stone-600 bg-stone-700/30 hover:border-stone-500'
-                  }`}
-                  style={isSelected ? { 
-                    borderColor: '#62add1', 
-                    backgroundColor: 'rgba(98, 173, 209, 0.1)' 
-                  } : {}}
-                  onClick={() => handleToggleCluster(cluster.id)}
-                >
-                  {/* Selection indicator */}
-                  <div 
-                    className={`absolute top-3 right-3 w-6 h-6 rounded-full border-2 flex items-center justify-center ${
-                      isSelected ? '' : 'border-stone-500'
-                    }`}
-                    style={isSelected ? { 
-                      borderColor: '#62add1', 
-                      backgroundColor: '#62add1' 
-                    } : {}}
-                  >
-                    {isSelected && <FiCheck size={14} className="text-white" />}
-                  </div>
-
-                  {/* Cluster info */}
-                  <h3 className="text-lg font-medium mb-3 pr-8">{cluster.name}</h3>
-                  
-                  <div className="flex items-center gap-4 text-sm text-stone-400 mb-4">
-                    <div className="flex items-center gap-1">
-                      <FiFileText size={14} />
-                      <span>{cluster.size} items</span>
-                    </div>
-                  </div>
-
-                  {cluster.summary && (
-                    <p className="text-stone-300 text-sm leading-relaxed line-clamp-3">
-                      {cluster.summary}
-                    </p>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-
-          {/* Actions */}
-          <div className="flex items-center justify-between">
-            <div className="flex gap-3">
-              {/* <button
-                onClick={() => navigate(-1)}
-                className="flex items-center gap-2 px-4 py-2 bg-stone-600 hover:bg-stone-700 rounded-lg transition-colors"
-              >
-                <FiArrowLeft size={16} />
-                Back
-              </button>
-              <button
-                onClick={handleRestart}
-                className="flex items-center gap-2 px-4 py-2 bg-stone-600 hover:bg-stone-700 rounded-lg transition-colors"
-              >
-                <FiRefreshCw size={16} />
-                Regenerate
-              </button> */}
-            </div>
-
-            <div className="flex gap-3">
-              <button
-                onClick={handleAcceptAll}
-                className="px-4 py-2 bg-stone-600 hover:bg-stone-700 rounded-lg transition-colors"
-              >
-                Select All
-              </button>
-              <button
-                onClick={handleAcceptSelected}
-                disabled={selectedClusters.size === 0}
-                className="flex items-center gap-2 px-6 py-2 rounded-lg transition-colors font-medium text-white disabled:bg-stone-600 disabled:cursor-not-allowed"
-                style={selectedClusters.size > 0 ? { 
-                  backgroundColor: '#62add1' 
-                } : {}}
-                onMouseEnter={(e) => {
-                  if (selectedClusters.size > 0) {
-                    e.target.style.backgroundColor = '#4a8fb8'
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (selectedClusters.size > 0) {
-                    e.target.style.backgroundColor = '#62add1'
-                  }
-                }}
-              >
-                Create {selectedClusters.size} Knowledge Base{selectedClusters.size !== 1 ? 's' : ''}
-                <FiCheck size={16} />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+  // Show KB content review UI
+  if (flowStage === 'content-review') {
+    return (
+      <KBContentReview
+        kbs={createdKBs}
+        onRejectItem={handleRejectItem}
+        onMoveItem={handleMoveItem}
+        onCreateKBFromItems={handleCreateKBFromItems}
+        onFinalize={handleFinalizeContent}
+        onGoBack={handleGoBackToStructureReview}
+      />
     )
   }
 
   return (
     <div className="relative">
       <ClusterFormationCanvas
-        stage={isLoading ? 'ingesting' : clusteringResults ? 'review' : 'arrival'}
+        stage={
+          flowStage === 'clustering'
+            ? isLoading
+              ? 'ingesting'
+              : clusteringResults
+                ? 'review'
+                : 'arrival'
+            : 'complete'
+        }
         particles={particles}
         clusters={clusters}
         onSelectCluster={handleSelectCluster}
         stats={{ processed: 0, deduplicated: 0, themes: clusters.length }}
       />
-      {/* <div className="absolute top-4 right-4 z-30 flex gap-2">
-        <button
-          onClick={handleRestart}
-          className="flex items-center gap-2 px-3 py-1.5 bg-black/20 text-stone-300 hover:bg-black/40 rounded-lg transition-colors"
-        >
-          <FiRefreshCw size={14} />
-          <span>Restart</span>
-        </button>
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 px-3 py-1.5 bg-black/20 text-stone-300 hover:bg-black/40 rounded-lg transition-colors"
-        >
-          <FiArrowLeft size={14} />
-          <span>Back</span>
-        </button>
-      </div> */}
 
-      {/* Debug info - remove in production */}
-      {clusteringResults && (
-        <div className="absolute bottom-4 left-4 z-30 bg-black/20 text-stone-300 p-2 rounded-lg text-xs">
-          <div>Clusters: {clusteringResults.stats?.totalClusters || 0}</div>
-          <div>Items: {clusteringResults.stats?.totalItems || 0}</div>
-          <div>Processing: {isLoading ? 'Running...' : 'Complete'}</div>
+      {/* Test mode indicator */}
+      {isTestMode && (
+        <div className="absolute top-4 left-4 z-30 bg-yellow-900/80 text-yellow-300 px-3 py-2 rounded-lg text-sm font-medium border border-yellow-600/50">
+          TEST MODE
         </div>
       )}
+
+      {/* Clustering timing notice */}
+      {isLoading && (
+        <div className="absolute top-4 right-4 z-30 bg-stone-900/80 text-stone-200 px-4 py-3 rounded-lg text-sm border border-stone-600/50 backdrop-blur-sm">
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 bg-stone-400 rounded-full animate-pulse"></div>
+            <span className="font-medium">Analyzing your content</span>
+          </div>
+          <div className="text-xs text-stone-300 mt-1">This usually takes 2-5 minutes</div>
+        </div>
+      )}
+
+      {/* {(clusteringResults || isLoading) && (
+        <div className="absolute bottom-4 left-4 z-30 bg-black/30 text-stone-300 p-3 rounded-lg text-xs backdrop-blur-sm border border-stone-600/30">
+          {clusteringResults && (
+            <>
+              <div>Clusters: {clusteringResults.stats?.totalClusters || 0}</div>
+              <div>Items: {clusteringResults.stats?.totalItems || 0}</div>
+            </>
+          )}
+          <div className="flex items-center gap-2">
+            <span>Status:</span>
+            {isLoading ? (
+              <span className="text-stone-300 flex items-center gap-1">
+                <div className="w-1.5 h-1.5 bg-stone-400 rounded-full animate-pulse"></div>
+                Processing...
+              </span>
+            ) : (
+              <span className="text-green-300">Complete</span>
+            )}
+          </div>
+          {isLoading && (
+            <div className="text-stone-400 text-xs mt-1">
+              Please wait, this may take a few minutes
+            </div>
+          )}
+        </div>
+      )} */}
     </div>
   )
 }

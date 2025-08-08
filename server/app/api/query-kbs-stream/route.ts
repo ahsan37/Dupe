@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
-import { checkKnowledgeBaseAccess, getUserDupeInfo } from '@/lib/services/supabase';
+import { checkKnowledgeBaseAccess, getUserDupeInfo } from '@/lib/data/supabase';
 import type { KnowledgeBaseData } from '@/lib/types';
-import { pineconeService } from '@/lib/services/pinecone/pinecone-service';
+import { pineconeService } from '@/lib/services/vectorstore/pinecone-service';
 import { OpenAIService } from '@/lib/services/openai-service';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import type { QueryResponse } from '@/lib/types/pinecone';

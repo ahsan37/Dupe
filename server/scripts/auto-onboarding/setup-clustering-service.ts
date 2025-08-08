@@ -4,7 +4,7 @@
  * This script checks if the clustering service is running and provides
  * instructions on how to start it if it's not available.
  */
-import { clusteringClient } from '../../lib/services/auto-onboarding/clustering/clustering-client';
+import { clusteringClient } from '../../lib/services/onboarding/clustering/clustering-client';
 
 async function checkClusteringService() {
   console.log('🔍 Checking clustering service status...');

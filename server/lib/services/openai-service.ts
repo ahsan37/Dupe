@@ -9,7 +9,7 @@
 
 import OpenAI from 'openai/index.mjs';
 import type { Citation } from '@/lib/types/pinecone';
-import { getDupeDisplayNames } from '@/lib/services/supabase';
+import { getDupeDisplayNames } from '@/lib/data/supabase';
 import { createSupabaseAdminClient } from '@/lib/clients/supabase';
 
 interface OpenAIConfig {

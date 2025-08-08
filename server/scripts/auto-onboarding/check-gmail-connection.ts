@@ -3,7 +3,7 @@
  * Run this before running the clustering test to verify your Gmail connection is working
  */
 import 'dotenv/config';
-import { gmailService } from '../../lib/services/gmail-service';
+import { gmailService } from '../../lib/services/email/gmail-service';
 
 async function checkGmailConnection() {
   console.log('🔍 Checking Gmail connection...');
