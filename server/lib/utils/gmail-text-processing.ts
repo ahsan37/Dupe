@@ -75,67 +75,42 @@ export interface ProcessedGmailThread {
  * Handles common email reply patterns
  */
 export function removeQuotedContent(emailText: string): string {
-  const lines = emailText.split('\n');
-  const cleanLines: string[] = [];
-  let inQuotedSection = false;
+  // Normalize line endings and unicode spaces
+  let text = emailText
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/[\u00A0\u202F]/g, ' '); // non-breaking spaces -> normal space
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const trimmedLine = line.trim();
+  // Remove any lines starting with '>' (quoted)
+  text = text.replace(/^\s*>.*$/gm, '').trim();
 
-    // Detect start of quoted content (various patterns)
-    const quotePatterns = [
-      /^On .* wrote:$/,           // "On [date] [name] wrote:"
-      /^On .* at .* wrote:$/,     // "On [date] at [time] [name] wrote:"
-      /^From: .*/,                // "From: email@domain.com"
-      /^Sent: .*/,                // "Sent: date/time"
-      /^To: .*/,                  // "To: email@domain.com"
-      /^Subject: .*/,             // "Subject: Re: ..."
-      /^Date: .*/,                // "Date: [date]"
-      /^.*<.*@.*> wrote:$/,       // "Name <email@domain.com> wrote:"
-    ];
+  // Identify earliest quote marker and slice before it
+  const markers: RegExp[] = [
+    /\nOn [\s\S]*?wrote:\s*$/im,                    // Gmail style "On ... wrote:"
+    /\n-----Original Message-----/i,
+    /\nFrom:\s.*$/im,
+    /\nSent:\s.*$/im,
+    /\nTo:\s.*$/im,
+    /\nSubject:\s.*$/im
+  ];
 
-    // Check if this line starts a quoted section
-    const isQuoteStart = quotePatterns.some(pattern => pattern.test(trimmedLine));
-    
-    if (isQuoteStart) {
-      inQuotedSection = true;
-      continue;
-    }
-
-    // Skip quoted lines (lines starting with >)
-    if (trimmedLine.startsWith('>')) {
-      inQuotedSection = true;
-      continue;
-    }
-
-    // If we're in a quoted section and hit empty lines, we might be done
-    if (inQuotedSection && trimmedLine === '') {
-      // Look ahead to see if there's more content
-      const hasMoreContent = lines.slice(i + 1).some(l => l.trim() && !l.trim().startsWith('>'));
-      if (!hasMoreContent) {
-        break; // Stop here, rest is quoted
-      }
-      continue;
-    }
-
-    // If we were in a quoted section but now have non-quoted content, reset
-    if (inQuotedSection && trimmedLine && !trimmedLine.startsWith('>')) {
-      // Check if this looks like a signature or footer
-      if (trimmedLine.match(/^(Best|Regards|Thanks|Sincerely|Cheers)/i)) {
-        cleanLines.push(line);
-        continue;
-      }
-      inQuotedSection = false;
-    }
-
-    // Keep lines that aren't in quoted sections
-    if (!inQuotedSection) {
-      cleanLines.push(line);
+  let cutIndex: number | null = null;
+  for (const re of markers) {
+    const m = re.exec(text);
+    if (m && typeof m.index === 'number') {
+      const idx = m.index;
+      cutIndex = cutIndex === null ? idx : Math.min(cutIndex, idx);
     }
   }
 
-  return cleanLines.join('\n').trim();
+  if (cutIndex !== null) {
+    text = text.slice(0, cutIndex).trim();
+  }
+
+  // Collapse excessive blank lines
+  text = text.replace(/\n{3,}/g, '\n\n').trim();
+
+  return text;
 }
 
 /**

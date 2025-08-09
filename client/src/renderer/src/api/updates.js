@@ -88,26 +88,22 @@ class UpdatesAPI {
     try {
       console.log(`Fetching thread analysis for analysis ID: ${analysisId}`)
 
-      // Fetch directly from Supabase
-      const { data: analysis, error } = await supabase
-        .from('gmail_thread_analysis')
-        .select('id, thread_id, thread_subject, thread_content, thread_participants, message_count, created_at')
-        .eq('id', analysisId)
-        .single()
+      const authToken = await this.getAuthToken()
+      const response = await fetch(`${API_BASE_URL}/gmail/thread-analysis/${analysisId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        }
+      })
 
-      if (error) {
-        console.error('Supabase error:', error)
-        throw new Error(`Failed to fetch thread analysis: ${error.message}`)
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to fetch thread analysis')
       }
 
-      if (!analysis) {
-        throw new Error('Thread analysis not found')
-      }
-
-      console.log('Successfully fetched thread analysis:', analysis)
-
-      // Parse the thread content to extract individual emails
-      return this.parseThreadContent(analysis)
+      const result = await response.json()
+      return result
 
     } catch (error) {
       console.error('Error fetching thread details:', error)
@@ -144,16 +140,20 @@ class UpdatesAPI {
         const bestMatch = kbMatches.reduce((best, current) => 
           (current.matchScore > (best?.matchScore || 0)) ? current : best, null)
 
-        // Extract sender and snippet from the last email in thread_content
-        const lastEmailInfo = this.extractLastEmailInfo(analysis.threadContent)
+        // Prefer server-provided lastEmail details if present
+        const lastEmailSender = analysis.lastEmail?.fromName || analysis.lastEmail?.fromEmail || 'Unknown'
+        const lastEmailSnippet = analysis.lastEmail?.snippet
+
+        // Fallback to parsing stored content if needed
+        const fallback = this.extractLastEmailInfo(analysis.threadContent)
         
         return {
           space: bestMatch?.knowledgeBaseName || 'Unknown Space',
           dateSynced: this.formatDate(analysis.processedAt),
           subject: analysis.subject || 'No Subject',
-          sender: lastEmailInfo.sender,
-          snippet: lastEmailInfo.snippet,
-          analysisId: analysis.id // Use analysis ID for fetching thread content
+          sender: lastEmailSender || fallback.sender,
+          snippet: lastEmailSnippet || fallback.snippet,
+          analysisId: analysis.id
         }
       })
       .sort((a, b) => new Date(b.dateSynced) - new Date(a.dateSynced)) // Sort by date, newest first

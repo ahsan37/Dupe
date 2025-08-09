@@ -94,13 +94,11 @@ export default function Updates() {
   }
 
   const handlePrivacyCheckClick = () => {
-    console.log('Privacy check clicked')
-    // TODO: Implement privacy check functionality
+    navigate('/review/privacy')
   }
 
   const handleUnsortedItemsClick = () => {
-    console.log('Unsorted items clicked')
-    // TODO: Implement unsorted items functionality
+    navigate('/review/unsorted')
   }
 
   // Loading state

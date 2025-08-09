@@ -493,6 +493,25 @@ Determine which knowledge base(s) best fit this thread's content and provide det
       throw new Error(`Failed to create analysis record: ${error.message}`);
     }
 
+    // Also store structured participants as JSON (best-effort)
+    try {
+      // Convert "Name <email>" strings to objects { name, email }
+      const participantsJson = (threadData.participants || []).map(p => {
+        const match = p.match(/^(.*)<([^>]+)>/);
+        if (match) {
+          return { name: match[1].trim().replace(/\"/g, ''), email: match[2].trim() };
+        }
+        return { name: null, email: p };
+      });
+
+      await this.admin
+        .from('gmail_thread_analysis')
+        .update({ participants_json: participantsJson })
+        .eq('id', analysisId);
+    } catch (e) {
+      console.warn('[Thread Analysis] Failed to update participants_json:', e);
+    }
+
     return analysisId;
   }
 
