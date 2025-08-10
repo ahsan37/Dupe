@@ -53,6 +53,7 @@ export interface Citation {
     title?: string;                // For frontend citation display
     dupeId?: string;               // For OpenAI person attribution
   };
+  score?: number;                  // Similarity score from vector search
 }
 
 // RAG query response

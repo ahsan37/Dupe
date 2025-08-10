@@ -8,7 +8,7 @@
  * - Enhanced cost estimation for dense + sparse embeddings
  */
 
-import { RecursiveCharacterTextSplitter } from 'langchain/text_splitter';
+import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
 import { PINECONE_CONFIG } from '@/lib/config/pinecone';
 import { v4 as uuidv4 } from 'uuid';
 import type { ChunkingResult } from '@/lib/types/pinecone';
@@ -285,31 +285,3 @@ export function preprocessText(text: string, preserveStructure: boolean = true):
   }
 }
 
-/**
- * Estimate embedding cost for both dense and sparse
- */
-export function estimateEmbeddingCost(text: string): {
-  dense: { tokens: number; cost: number };
-  sparse: { tokens: number; cost: number };
-  total: { tokens: number; cost: number };
-} {
-  const tokens = estimateTokenCount(text);
-  
-  const denseCost = (tokens / 1_000_000) * PINECONE_CONFIG.denseEmbedding.costPer1MTokens;
-  const sparseCost = 0; // Pinecone sparse embeddings are typically free
-  
-  return {
-    dense: {
-      tokens,
-      cost: Number(denseCost.toFixed(6))
-    },
-    sparse: {
-      tokens,
-      cost: Number(sparseCost.toFixed(6))
-    },
-    total: {
-      tokens: tokens * 2, // Both dense and sparse
-      cost: Number(denseCost.toFixed(6))
-    }
-  };
-} 

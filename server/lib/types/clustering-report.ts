@@ -4,6 +4,7 @@
  */
 
 import type { ClusterMergeResult, ClusterMergeAnalysis } from './ai-clustering';
+import { HDBSCANConfig } from './clustering';
 
 export interface ClusteringReport {
   reportId: string;
@@ -35,8 +36,13 @@ export interface ClusteringReport {
   
   // Configuration used
   configuration: {
-    hdbscan: any;
-    umap: any;
+    hdbscan: HDBSCANConfig;
+    umap: {
+      n_neighbors: number;
+      n_components: number;
+      min_dist: number;
+      metric: string;
+    };
     analysis: {
       enableAINaming: boolean;
       enableNoisreclassification: boolean;
@@ -106,7 +112,12 @@ export interface DimensionalityReductionStage {
   
   originalDimensions?: number;
   reducedDimensions?: number;
-  umapConfig?: any;
+  umapConfig?: {
+    n_neighbors?: number;
+    min_dist?: number;
+    n_components?: number;
+    metric?: string;
+  };
   
   decisions: Array<{
     type: 'parameter_optimization' | 'dimension_selection' | 'metric_choice';
@@ -126,7 +137,7 @@ export interface ClusteringStage {
   
   clustersFound?: number;
   noisePointsInitial?: number;
-  hdbscanConfig?: any;
+  hdbscanConfig?: HDBSCANConfig;
   serviceHealth?: boolean;
   
   decisions: Array<{
@@ -235,6 +246,6 @@ export interface FormattingStage {
 export interface ReportUpdate {
   reportId: string;
   stage: keyof ClusteringReport['stages'];
-  update: Partial<any>; // Specific to the stage being updated
+  update: Partial<DataLoadingStage | EmbeddingStage | DimensionalityReductionStage | ClusteringStage | AiAnalysisStage | MergingStage | FormattingStage>;
   timestamp: string;
 }

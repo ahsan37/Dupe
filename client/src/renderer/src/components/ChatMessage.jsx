@@ -36,7 +36,7 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
   const getContributingDupes = () => {
     // Handle backward compatibility - convert old respondingKB to array format
     let allRespondingKBs = []
-    
+
     if (respondingKBs && Array.isArray(respondingKBs)) {
       allRespondingKBs = respondingKBs
     } else if (respondingKB) {
@@ -44,9 +44,9 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
       allRespondingKBs = [respondingKB]
     } else {
       // Fallback to current selection for very old messages
-      allRespondingKBs = selectedKBs.map(kbId => 
-        availableKBs.find(kb => kb.id === kbId)
-      ).filter(Boolean)
+      allRespondingKBs = selectedKBs
+        .map((kbId) => availableKBs.find((kb) => kb.id === kbId))
+        .filter(Boolean)
     }
 
     // If no citations, return all responding KBs
@@ -65,15 +65,19 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
   // Group contributing dupes by owner for display
   const getUniqueOwners = () => {
     const ownerMap = new Map()
-    
-    contributingDupes.forEach(kb => {
+
+    contributingDupes.forEach((kb) => {
       let ownerKey, ownerInfo
-      
+
       if (kb.is_own) {
         ownerKey = 'current_user'
         ownerInfo = {
           isOwn: true,
-          displayName: dupe?.display_name || profile?.display_name || user?.user_metadata?.display_name || 'My Dupe',
+          displayName:
+            dupe?.display_name ||
+            profile?.display_name ||
+            user?.user_metadata?.display_name ||
+            'My Dupe',
           avatarUrl: profile?.avatar_url || null,
           kbs: []
         }
@@ -86,14 +90,14 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
           kbs: []
         }
       }
-      
+
       if (!ownerMap.has(ownerKey)) {
         ownerMap.set(ownerKey, ownerInfo)
       }
-      
+
       ownerMap.get(ownerKey).kbs.push(kb)
     })
-    
+
     return Array.from(ownerMap.values())
   }
 
@@ -157,9 +161,9 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
   const UserAvatar = ({ size = 32 }) => (
     <div
       className={`rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 shadow-md`}
-      style={{ 
-        width: size, 
-        height: size, 
+      style={{
+        width: size,
+        height: size,
         backgroundColor: '#62add1'
       }}
     >
@@ -184,14 +188,16 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
     // Create tooltip text for multiple contributors
     const getTooltipText = () => {
       if (uniqueOwners.length <= 1) return null
-      
-      const names = uniqueOwners.map(owner => {
-        if (owner.isOwn) {
-          return 'My Dupe'
-        }
-        const name = owner.displayName
-        return name.endsWith(' Dupe') ? name.slice(0, -5) + ' Dupe' : name
-      }).join(', ')
+
+      const names = uniqueOwners
+        .map((owner) => {
+          if (owner.isOwn) {
+            return 'My Dupe'
+          }
+          const name = owner.displayName
+          return name.endsWith(' Dupe') ? name.slice(0, -5) + ' Dupe' : name
+        })
+        .join(', ')
       return `Response from: ${names}`
     }
 
@@ -201,10 +207,10 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
       const hasMoreIndicator = uniqueOwners.length > 3
       const totalAvatars = hasMoreIndicator ? 4 : visibleCount
       const containerWidth = size + (totalAvatars - 1) * (size * 0.6) // Better spacing calculation
-      
+
       return (
-        <div 
-          className="flex -space-x-2" 
+        <div
+          className="flex -space-x-2"
           style={{ width: containerWidth, height: size }}
           title={getTooltipText()}
         >
@@ -217,16 +223,20 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
                 height: size * 0.8,
                 background: owner.avatarUrl
                   ? 'transparent'
-                  : owner.isOwn 
-                  ? 'linear-gradient(to bottom right, #62add1, #4a8fb8)'
-                  : 'linear-gradient(to bottom right, #78716c, #57534e)',
+                  : owner.isOwn
+                    ? 'linear-gradient(to bottom right, #62add1, #4a8fb8)'
+                    : 'linear-gradient(to bottom right, #78716c, #57534e)',
                 borderColor: '#62add1',
                 zIndex: 10 - index // Start from higher z-index
               }}
               title={owner.displayName}
             >
               {owner.avatarUrl ? (
-                <img src={owner.avatarUrl} alt={owner.displayName} className="w-full h-full object-cover" />
+                <img
+                  src={owner.avatarUrl}
+                  alt={owner.displayName}
+                  className="w-full h-full object-cover"
+                />
               ) : (
                 <span className="text-white text-xs font-bold">
                   {owner.displayName?.charAt(0).toUpperCase() || 'AI'}
@@ -264,14 +274,18 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
           height: size,
           background: owner.avatarUrl
             ? 'transparent'
-            : owner.isOwn 
-            ? 'linear-gradient(to bottom right, #62add1, #4a8fb8)'
-            : 'linear-gradient(to bottom right, #78716c, #57534e)',
+            : owner.isOwn
+              ? 'linear-gradient(to bottom right, #62add1, #4a8fb8)'
+              : 'linear-gradient(to bottom right, #78716c, #57534e)',
           borderColor: '#62add1' // All responding dupes get blue border
         }}
       >
         {owner.avatarUrl ? (
-          <img src={owner.avatarUrl} alt={owner.displayName} className="w-full h-full object-cover" />
+          <img
+            src={owner.avatarUrl}
+            alt={owner.displayName}
+            className="w-full h-full object-cover"
+          />
         ) : (
           <span className="text-white text-sm font-bold">
             {owner.displayName?.charAt(0).toUpperCase() || 'AI'}
@@ -322,16 +336,16 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
   if (type === 'assistant') {
     const getDupeName = () => {
       if (uniqueOwners.length === 0) return 'Assistant'
-      
+
       if (uniqueOwners.length === 1) {
         const owner = uniqueOwners[0]
         return owner.displayName
       }
-      
+
       // Multiple owners - show actual names
-      const ownKBCount = uniqueOwners.filter(owner => owner.isOwn).length
-      const otherOwners = uniqueOwners.filter(owner => !owner.isOwn)
-      
+      const ownKBCount = uniqueOwners.filter((owner) => owner.isOwn).length
+      const otherOwners = uniqueOwners.filter((owner) => !owner.isOwn)
+
       if (ownKBCount > 0 && otherOwners.length === 0) {
         return 'My Dupe'
       } else if (ownKBCount === 0 && otherOwners.length > 0) {
@@ -339,11 +353,11 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
           return otherOwners[0].displayName
         } else {
           // Extract names, remove " Dupe" suffix if present, and join
-          const names = otherOwners.map(owner => {
+          const names = otherOwners.map((owner) => {
             const name = owner.displayName
             return name.endsWith(' Dupe') ? name.slice(0, -5) : name
           })
-          
+
           if (names.length <= 3) {
             return `${names.join(', ')} Dupe`
           } else {
@@ -352,11 +366,11 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
         }
       } else {
         // Mix of own and others
-        const otherNames = otherOwners.map(owner => {
+        const otherNames = otherOwners.map((owner) => {
           const name = owner.displayName
           return name.endsWith(' Dupe') ? name.slice(0, -5) : name
         })
-        
+
         if (otherNames.length === 0) {
           return 'My Dupe'
         } else if (otherNames.length <= 2) {
@@ -461,12 +475,12 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
                             const citation = citations[citeId - 1]
                             if (!citation) return null
 
+                            const citationTitle =
+                              citation.pineconeData?.title || citation.title || `Source ${citeId}`
                             const citationText =
                               citation.pineconeData?.snippet ||
                               citation.snippet ||
                               'No text available'
-                            const citationTitle =
-                              citation.pineconeData?.title || citation.title || `Source ${citeId}`
 
                             return (
                               <motion.div
@@ -500,14 +514,14 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
                             const citation = citations[expandedCitation - 1]
                             if (!citation) return null
 
-                            const citationText =
-                              citation.pineconeData?.snippet ||
-                              citation.snippet ||
-                              'No text available'
                             const citationTitle =
                               citation.pineconeData?.title ||
                               citation.title ||
                               `Source ${expandedCitation}`
+                            const citationText =
+                              citation.pineconeData?.snippet ||
+                              citation.snippet ||
+                              'No text available'
 
                             return (
                               <motion.div
@@ -567,14 +581,16 @@ ChatMessage.propTypes = {
       owner_avatar_url: PropTypes.string,
       selectedKBs: PropTypes.arrayOf(PropTypes.string)
     }),
-    respondingKBs: PropTypes.arrayOf(PropTypes.shape({
-      id: PropTypes.string,
-      name: PropTypes.string,
-      is_own: PropTypes.bool,
-      owner_display_name: PropTypes.string,
-      owner_avatar_url: PropTypes.string,
-      selectedKBs: PropTypes.arrayOf(PropTypes.string)
-    }))
+    respondingKBs: PropTypes.arrayOf(
+      PropTypes.shape({
+        id: PropTypes.string,
+        name: PropTypes.string,
+        is_own: PropTypes.bool,
+        owner_display_name: PropTypes.string,
+        owner_avatar_url: PropTypes.string,
+        selectedKBs: PropTypes.arrayOf(PropTypes.string)
+      })
+    )
   }).isRequired,
 
   availableKBs: PropTypes.array.isRequired,

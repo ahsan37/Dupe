@@ -12,7 +12,7 @@ RETURNS TABLE(
     name text,
     visibility text,
     created_at timestamptz,
-    graphlit_collection_id uuid,
+    summary text,
     dupe_id uuid,
     document_count integer,
     is_own boolean,
@@ -37,7 +37,7 @@ BEGIN
         kb.name,
         kb.visibility,
         kb.created_at,
-        kb.graphlit_collection_id,
+        kb.summary,
         kb.dupe_id,
         COALESCE((
             SELECT COUNT(*)::INTEGER 
@@ -64,7 +64,7 @@ BEGIN
         kb.name,
         kb.visibility,
         kb.created_at,
-        kb.graphlit_collection_id,
+        kb.summary,
         kb.dupe_id,
         COALESCE((
             SELECT COUNT(*)::INTEGER 
@@ -98,7 +98,7 @@ BEGIN
         kb.name,
         kb.visibility,
         kb.created_at,
-        kb.graphlit_collection_id,
+        kb.summary,
         kb.dupe_id,
         COALESCE((
             SELECT COUNT(*)::INTEGER 

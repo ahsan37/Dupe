@@ -6,15 +6,12 @@ import { pineconeAPI } from '../api'
 import KBSelector from '../components/KBSelector'
 import AskCard from '../components/AskCard'
 import ChatMessage from '../components/ChatMessage'
-
-
 const createUserMessage = (content) => ({
   id: Date.now(),
   type: 'user',
   content,
   timestamp: new Date()
 })
-
 const createAssistantMessage = (id, respondingKBs) => ({
   id,
   type: 'assistant',
@@ -24,7 +21,6 @@ const createAssistantMessage = (id, respondingKBs) => ({
   timestamp: new Date(),
   respondingKBs // Only store the KB info we need, not redundant selectedKBs array
 })
-
 const createErrorMessage = (content) => ({
   id: Date.now(),
   type: 'error',
@@ -42,8 +38,17 @@ export default function Ask() {
   const [hasStartedChat, setHasStartedChat] = useState(false)
   const [isStreaming, setIsStreaming] = useState(false)
   const [streamingMessageId, setStreamingMessageId] = useState(null)
+  const [lastResponseId, setLastResponseId] = useState(null)
 
   const messagesEndRef = useRef(null)
+
+  // Reset conversation context
+  const resetConversation = useCallback(() => {
+    setMessages([])
+    setLastResponseId(null)
+    setHasStartedChat(false)
+    setError(null)
+  }, [])
 
   const availableKBs = useMemo(
     () =>
@@ -69,7 +74,7 @@ export default function Ask() {
         setSelectedKBs([knowledgeBases[0].id])
       }
     }
-  }, [kbLoading, knowledgeBases, selectedKBs.length]) 
+  }, [kbLoading, knowledgeBases, selectedKBs.length])
 
   // Auto-scroll to bottom when new messages are added
   useEffect(() => {
@@ -95,8 +100,6 @@ export default function Ask() {
     // Create placeholder assistant message for streaming
     const assistantMessageId = Date.now() + 1
     setStreamingMessageId(assistantMessageId)
-
- 
     const respondingKBsInfo = selectedKBs
       .map((kbId) => {
         const kb = kbLookup.get(kbId)
@@ -145,9 +148,15 @@ export default function Ask() {
                 ...(chunk.metadata && {
                   tokensUsed: chunk.metadata.tokens_used,
                   generationTime: chunk.metadata.generation_time_ms,
-                  aiModel: chunk.metadata.ai_model
+                  aiModel: chunk.metadata.ai_model,
+                  // Store response_id for next conversation turn
+                  ...(chunk.metadata.response_id && { responseId: chunk.metadata.response_id })
                 })
               })
+              // Store the response ID for the next conversation turn
+              if (chunk.metadata?.response_id) {
+                setLastResponseId(chunk.metadata.response_id)
+              }
               break
 
             case 'done':
@@ -158,6 +167,10 @@ export default function Ask() {
             case 'error':
               throw new Error(chunk.error)
           }
+        },
+        { 
+          // Pass previous response ID for conversation continuity (responses API)
+          previousResponseId: lastResponseId 
         }
       )
 

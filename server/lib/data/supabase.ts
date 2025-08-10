@@ -93,7 +93,6 @@ export async function createTextKnowledgeItem(
     kb_id: string,
     text: string,
     title: string | undefined,
-    graphlitContentId: string,
     supabaseClient: SupabaseClient,
     sourceType = 'text_note'
 ): Promise<void> {
@@ -102,13 +101,12 @@ export async function createTextKnowledgeItem(
         const { error: createItemError } = await supabaseClient.rpc('create_knowledge_item', {
             p_kb_id: kb_id,
             p_source_type: sourceType,
-            p_source_ref: `graphlit:${graphlitContentId}`,
+            p_source_ref: 'text:direct',
             p_storage_path: null, // No storage path for text
             p_metadata: {
                 text_length: text.length,
                 created_via: 'api'
             },
-            p_graphlit_content_id: graphlitContentId,
             p_title: title,
             p_raw_text: text
         });
@@ -262,6 +260,7 @@ export async function checkKnowledgeBaseAccess(
     //     return { accessible, inaccessible };
     // }
 
+    
     // Regular user authentication required
     if (!user?.id) {
         throw new Error('User not authenticated');

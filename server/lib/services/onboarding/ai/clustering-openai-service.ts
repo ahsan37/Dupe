@@ -31,7 +31,7 @@ export class ClusteringOpenAIService {
           { role: 'user', content: userPrompt }
         ],
         max_tokens: maxTokens,
-        temperature: 0.1, // Low temperature for consistent structured output
+        temperature: 0.1, 
         response_format: { type: 'json_object' }
       });
 

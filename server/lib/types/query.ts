@@ -10,13 +10,11 @@
 export interface QueryKBsRequest {
   kb_ids: string[];
   question: string;
-  options?: {
-    top_k?: number;
-    min_score?: number;
-    hybrid_alpha?: number;
-    ai_model?: string;
-    use_ai?: boolean;
-  };
+  /**
+   * Optional prior conversation turns for multi‑turn conversations.
+   * The server will append the current question as the latest user turn.
+   */
+  previous_response_id?: string;
 }
 
 export interface QueryKBsResponse {

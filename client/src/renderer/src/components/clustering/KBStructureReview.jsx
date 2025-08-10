@@ -220,7 +220,7 @@ export default function KBStructureReview({ kbs, onMerge, onDelete, onFinalize }
 KBStructureReview.propTypes = {
   kbs: PropTypes.array.isRequired,
   onMerge: PropTypes.func.isRequired,
-  onSplit: PropTypes.func.isRequired,
+  // onSplit: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
   onFinalize: PropTypes.func.isRequired
 }

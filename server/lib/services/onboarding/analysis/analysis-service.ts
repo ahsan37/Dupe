@@ -49,10 +49,28 @@ export class AnalysisService {
 
   async summarizeCluster(cluster: ClusteredPoint[]): Promise<string> {
     const systemPrompt = `
-      You are an expert data analyst. Your task is to provide a concise, one-sentence summary of a cluster of email threads.
-      The summary should explain the central theme of the documents.
-      You will receive both email subjects and content previews to understand the topic.
-      Respond with ONLY the summary, and nothing else.
+      You are an expert data analyst. Your task is to create a concise topic summary from a group of related emails.
+      
+      WRITING STYLE:
+      - Write as a topic summary, not as a sentence about what "the emails discuss"
+      - Start with key nouns/topics, not phrases like "The emails cover" or "This involves"
+      - Be information-dense and specific
+      - Use 2-3 sentences maximum
+      
+      AVOID these patterns and words:
+      - "The emails discuss..."
+      - "This cluster covers..."  
+      - "The content focuses on..."
+      - "These messages involve..."
+      - "summary" or similar words
+      - "emails" or similar words
+      - "clusters" or similar words
+      
+      GOOD PATTERNS:
+      - Use specific terminology from the domain
+      - Include key entities, processes, or focus areas mentioned
+      
+      Respond with ONLY the topic summary, nothing else.
     `;
 
     // Extract subjects and content previews

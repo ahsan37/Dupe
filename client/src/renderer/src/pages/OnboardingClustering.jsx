@@ -201,6 +201,7 @@ export default function OnboardingClustering() {
         .map((cluster) => ({
           id: cluster.id,
           name: cluster.name,
+          summary: cluster.summary,
           items: cluster.items
         }))
 
@@ -213,6 +214,7 @@ export default function OnboardingClustering() {
       const kbStructure = validClusters.map((cluster) => ({
         id: `review-kb-${cluster.id}`,
         name: cluster.name,
+        summary: cluster.summary,
         originalClusterId: cluster.id,
         itemCount: cluster.items?.length || cluster.size || 0,
         items: cluster.items || [],
@@ -387,10 +389,6 @@ export default function OnboardingClustering() {
     ])
   }
 
-  const handleSplitKB = async () => {
-    // For now, just show an alert - we'll implement AI-suggested splits later
-    alert('Split functionality coming soon!')
-  }
 
   const handleDeleteKB = (kbId) => {
     setCreatedKBs((prev) => prev.filter((kb) => kb.id !== kbId))
@@ -482,6 +480,7 @@ export default function OnboardingClustering() {
       const finalClusters = createdKBs.map((kb) => ({
         id: kb.originalClusterId || kb.id,
         name: kb.name,
+        summary: kb.summary,
         items: kb.items
       }))
 
@@ -555,7 +554,6 @@ export default function OnboardingClustering() {
       <KBStructureReview
         kbs={createdKBs}
         onMerge={handleMergeKBs}
-        onSplit={handleSplitKB}
         onDelete={handleDeleteKB}
         onFinalize={handleFinalizeStructure}
       />

@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { username, slug, password, kb_ids, question, options = {} } = body;
+    const { username, slug, password, kb_ids, question, options = {}, previous_response_id } = body;
 
     if (!username || !slug) {
       return NextResponse.json(
@@ -180,16 +180,10 @@ export async function POST(req: NextRequest) {
       kbIds: kb_ids
     }];
 
-    const searchOptions = {
-      topK:    options.top_k     ?? 10,
-      minScore:options.min_score ?? 0.008,
-      hybridAlpha: options.hybrid_alpha ?? 0.5
-    };
 
     const searchResults: QueryResponse = await pineconeService.queryKnowledgeBases(
       dupeKBPairs,
       question,
-      searchOptions
     );
 
 
@@ -244,7 +238,8 @@ export async function POST(req: NextRequest) {
             {
               model: options.ai_model || 'gpt-4o',
               maxTokens: 1000,
-              temperature: 0.3
+              temperature: 0.3,
+              previousResponseId: previous_response_id
             },
             // Stream callback
             (chunk) => {

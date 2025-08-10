@@ -19,7 +19,7 @@
 
 import { pinecone } from '@/lib/clients/pinecone';
 import { PINECONE_CONFIG, VOYAGE_CONFIG } from '@/lib/config/pinecone';
-import { chunkText, generateVectorId, validateTextForEmbedding, preprocessText, estimateEmbeddingCost } from '@/lib/utils/text-processing';
+import { chunkText, generateVectorId, validateTextForEmbedding, preprocessText } from '@/lib/utils/text-processing';
 import type { VectorRecord, VectorMetadata, SearchResponse, Citation, QueryResponse, IngestionResult, OperationResult } from '@/lib/types/pinecone';
 
 class PineconeService {
@@ -443,16 +443,6 @@ class PineconeService {
       console.log(`[Pinecone] Completed parallel upserts in ${upsertDuration}ms`);
 
       if (denseResult.success && sparseResult.success) {
-        const costEstimate = estimateEmbeddingCost(cleanText);
-        
-        console.log(`[Pinecone] Hybrid ingestion completed successfully:`, {
-          chunksProcessed: denseVectors.length,
-          tokensUsed: chunkResult.totalTokens,
-          cost: costEstimate.total.cost,
-          vectorIds: denseVectors.map(v => v.id),
-          denseVectors: denseVectors.length,
-          sparseVectors: sparseVectors.length
-        });
         
         return {
           success: true,
@@ -492,80 +482,535 @@ class PineconeService {
    * Query across knowledge bases using hybrid search (dense + sparse)
    * Now supports cross-dupe queries!
    */
-  async queryKnowledgeBases(
-    dupeKBPairs: Array<{ dupeId: string; kbIds: string[] }>, 
-    question: string
-  ): Promise<QueryResponse> {
-    // Adjust search parameters based on single vs multi-dupe search
-    const isMultiDupe = dupeKBPairs.length > 1;
+  // async queryKnowledgeBases(
+  //   dupeKBPairs: Array<{ dupeId: string; kbIds: string[] }>,
+  //   question: string
+  // ): Promise<QueryResponse> {
+  //   const isMultiDupe = dupeKBPairs.length > 1;
+  
+  //   // --- 1) Retrieval knobs (bigger k for recall, smaller later) ---
+  //   const cfg = {
+  //     // per-retriever first-stage recall
+  //     denseTopK: 50,
+  //     sparseTopK: 50,
+  //     // how many total we keep post-fusion before MMR
+  //     keepAfterFusion: 80,
+  //     // diversity selector
+  //     mmr: { lambda: 0.7, finalK: isMultiDupe ? 10 : 8 },
+  //     // rerank stage (optional but recommended)
+  //     rerank: { enabled: true, maxCandidates: 40, finalK: 6 }, // set enabled=false to skip
+  //     // RRF
+  //     rrfK: 60,
+  //   };
     
-    const searchConfig = isMultiDupe 
-      ? {
-          topK: 15,           // More results for diverse sources
-          minScore: 0.016,    // Stricter threshold for cross-dupe noise
-          rrfK: 80,           // More democratic fusion across dupes
-          searchMultiplier: 4 // Get more raw results for better fusion
-        }
-      : {
-          topK: 10,           // Standard results for single source
-          minScore: 0.012,    // More permissive for homogeneous content
-          rrfK: 60,           // Standard fusion
-          searchMultiplier: 3 // Standard multiplier
-        };
-    
-    try {
-      const { dense: denseIndexName, sparse: sparseIndexName } = PINECONE_CONFIG.getIndexNames();
+  //   try {
+  //     const { dense: denseIndexName, sparse: sparseIndexName } = PINECONE_CONFIG.getIndexNames();
 
-      // Generate both dense and sparse query embeddings in parallel
-      const [denseQueryVector, sparseQueryVector] = await Promise.all([
-        this.generateQueryEmbedding(question),
-        this.generateSparseQueryEmbedding(question)
-      ]);
+  //   // --- 2) Query rewrite & sparse shaping (helps sparse hit exact terms) ---
+  //     const rewritten = await this.rewriteQueryForSparse(question);
+  //     const [denseQueryVector, sparseQueryVector] = await Promise.all([
+  //       this.generateQueryEmbedding(question),
+  //       this.generateSparseQueryEmbedding(rewritten)
+  //     ]);
 
-      // Build filter for cross-dupe, cross-KB query
-      const searchOptions = {
-        topK: searchConfig.topK * searchConfig.searchMultiplier, 
-        filter: PINECONE_CONFIG.buildCrossQueryFilter(dupeKBPairs)
-      };
+  //     const sparseQueryVector = this.boostSparseEntities(sparseQueryVectorRaw); // NEW: boost rare tokens/IDs
 
-      const [denseResults, sparseResults] = await Promise.all([
-        this.searchDenseVectors(denseIndexName, denseQueryVector, searchOptions),
-        this.searchSparseVectors(sparseIndexName, sparseQueryVector, searchOptions)
-      ]);
+  //   // --- 3) Server-side filter to reduce search space ---
+  //   const filter = PINECONE_CONFIG.buildCrossQueryFilter(dupeKBPairs); 
+
+  //   // --- 4) Dual retrieval in parallel (dense + sparse) ---
+  //   const [denseResults, sparseResults] = await Promise.all([
+  //     this.searchDenseVectors(denseIndexName, denseQueryVector, { topK: cfg.denseTopK, filter }),
+  //     this.searchSparseVectors(sparseIndexName, sparseQueryVector, { topK: cfg.sparseTopK, filter })
+  //   ]);
+
+  //   // --- 5) RRF fusion (rank-robust, ignores score calibration) ---
+  //   const fused = this.fuseRRF(denseResults, sparseResults, cfg.rrfK);
 
 
-      // Merge and deduplicate results using adaptive RRF parameter  
-      const mergedResults = this.fuseRRF(denseResults, sparseResults, searchConfig.rrfK)
+  //   // Keep a larger working set for MMR/rerank; DO NOT threshold by score here
+  //   const fusedTop = fused.matches.slice(0, cfg.keepAfterFusion);
 
-      // Process search results and apply final filtering
-      const citations: Citation[] = mergedResults.matches
-        .slice(0, searchConfig.topK) 
-        .filter(match => (match.score || 0) >= searchConfig.minScore) 
-        .map(match => {
-          const meta = match.metadata as VectorMetadata;
-          return {
-            text: typeof meta.text === 'string' ? meta.text : '',
-            source: {
-              title: typeof meta.title === 'string' ? meta.title : undefined, 
-              dupeId: typeof meta.dupeId === 'string' ? meta.dupeId : undefined 
-            }
-          };
-        });
+
+  //     // Merge and deduplicate results using adaptive RRF parameter  
+  //     const mergedResults = this.fuseRRF(denseResults, sparseResults, searchConfig.rrfK)
+
+  //     // Process search results and apply final filtering
+  //     const topPreview = mergedResults.matches.slice(0, 5).map(m => ({ score: m.score, dupeId: (m.metadata as VectorMetadata).dupeId, kbId: (m.metadata as VectorMetadata).kbId }));
+  //     console.log('[Pinecone] Fused results preview (top 5):', topPreview, 'minScore:', searchConfig.minScore);
+  //     const aboveThreshold = mergedResults.matches
+  //       .filter(match => (match.score || 0) >= searchConfig.minScore);
+  //     console.log('[Pinecone] Matches above threshold:', aboveThreshold.length, 'of', mergedResults.matches.length);
+
+  //     // Dupe-aware diversification for multi-dupe queries
+  //     let diversified: typeof aboveThreshold = aboveThreshold;
+  //     if (isMultiDupe && aboveThreshold.length > 0) {
+  //       const byDupe = new Map<string, typeof aboveThreshold>();
+  //       for (const m of aboveThreshold) {
+  //         const dupeId = (m.metadata as VectorMetadata).dupeId;
+  //         if (!byDupe.has(dupeId)) byDupe.set(dupeId, []);
+  //         byDupe.get(dupeId)!.push(m);
+  //       }
+
+  //       const queues = [...byDupe.entries()].map(([dupeId, arr]) => ({ dupeId, arr, idx: 0 }));
+  //       const selected: typeof aboveThreshold = [];
+  //       // Round-robin pick across dupes to encourage coverage
+  //       while (selected.length < searchConfig.topK && queues.some(q => q.idx < q.arr.length)) {
+  //         for (const q of queues) {
+  //           if (selected.length >= searchConfig.topK) break;
+  //           if (q.idx < q.arr.length) {
+  //             selected.push(q.arr[q.idx]);
+  //             q.idx += 1;
+  //           }
+  //         }
+  //       }
+  //       diversified = selected;
+
+  //       const perDupeCounts = Object.fromEntries(
+  //         queues.map(q => [q.dupeId, Math.min(q.idx, q.arr.length)])
+  //       );
+  //       console.log('[Pinecone] Dupe-diversified selection counts:', perDupeCounts);
+  //     }
+
+  //     let citations: Citation[] = diversified
+  //       .slice(0, searchConfig.topK)
+  //       .map(match => {
+  //         const meta = match.metadata as VectorMetadata;
+  //         return {
+  //           text: typeof meta.text === 'string' ? meta.text : '',
+  //           source: {
+  //             title: typeof meta.title === 'string' ? meta.title : undefined,
+  //             dupeId: typeof meta.dupeId === 'string' ? meta.dupeId : undefined
+  //           },
+  //           score: match.score || 0
+  //         };
+  //       });
+
+  //     // Safety fallback: if multi-dupe yields nothing at current threshold, relax slightly
+  //     if (isMultiDupe && citations.length === 0 && mergedResults.matches.length > 0) {
+  //       console.warn('[Pinecone] No matches passed threshold for multi-dupe query; returning top fused results without threshold');
+  //       citations = mergedResults.matches
+  //         .slice(0, Math.min(5, searchConfig.topK))
+  //         .map(match => {
+  //           const meta = match.metadata as VectorMetadata;
+  //           return {
+  //             text: typeof meta.text === 'string' ? meta.text : '',
+  //             source: {
+  //               title: typeof meta.title === 'string' ? meta.title : undefined,
+  //               dupeId: typeof meta.dupeId === 'string' ? meta.dupeId : undefined
+  //             },
+  //             score: match.score || 0
+  //           };
+  //         });
+  //     }
 
   
 
-      return {
-        answer: '', 
-        citations,
-        tokensUsed: 0, 
-        generationTime: 0
-      };
+  //     return {
+  //       answer: '', 
+  //       citations,
+  //       tokensUsed: 0, 
+  //       generationTime: 0
+  //     };
 
-    } catch (error) {
-      console.error('[Pinecone] Hybrid search failed:', error);
-      throw new Error(`Hybrid search failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  //   } catch (error) {
+  //     console.error('[Pinecone] Hybrid search failed:', error);
+  //     throw new Error(`Hybrid search failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  //   }
+  // }
+
+  /**
+ * Query across knowledge bases using hybrid search (dense + sparse)
+ * Now supports cross-dupe queries!
+ */
+async queryKnowledgeBases(
+  dupeKBPairs: Array<{ dupeId: string; kbIds: string[] }>,
+  question: string
+): Promise<QueryResponse> {
+  const isMultiDupe = dupeKBPairs.length > 1;
+
+  // --- 1) Retrieval knobs (bigger k for recall, smaller later) ---
+  const cfg = {
+    // per-retriever first-stage recall
+    denseTopK: 50,
+    sparseTopK: 50,
+    // how many total we keep post-fusion before MMR
+    keepAfterFusion: 80,
+    // diversity selector
+    mmr: { lambda: 0.7, finalK: isMultiDupe ? (PINECONE_CONFIG.multiDupe.mmrFinalK || 10) : 8 },
+    // rerank stage (optional; disabled for now)
+    rerank: { enabled: false, maxCandidates: 40, finalK: 6 },
+    // RRF
+    rrfK: 60,
+    // gating
+    denseMinScore: 0.4,
+  };
+
+  try {
+    const { dense: denseIndexName, sparse: sparseIndexName } = PINECONE_CONFIG.getIndexNames();
+
+    // Build a sparse-oriented rewrite to reduce off-topic drift (e.g., drop celebrity names unrelated to KB)
+    const rewrittenForSparse = await this.rewriteQueryForSparse(question);
+    const [denseQueryVector, sparseQueryVector]= await Promise.all([
+      this.generateQueryEmbedding(question),
+      this.generateSparseQueryEmbedding(rewrittenForSparse) 
+    ]);
+
+    // --- 3) Server-side filter to reduce search space ---
+    const filter = PINECONE_CONFIG.buildCrossQueryFilter(dupeKBPairs); // e.g., { dupeId: { $in: [...] }, kbId: { $in: [...] } }
+
+    // --- 4) Dual retrieval in parallel (dense + sparse) ---
+    const [denseResults, sparseResults] = await Promise.all([
+      this.searchDenseVectors(denseIndexName, denseQueryVector, { topK: cfg.denseTopK, filter }),
+      this.searchSparseVectors(sparseIndexName, sparseQueryVector, { topK: cfg.sparseTopK, filter })
+    ]);
+
+    // --- 4.1) Compute gates but do not early return; we will combine with sparse + lexical evidence later
+    const denseTopScore = denseResults.matches[0]?.score ?? 0;
+    const denseGate = isMultiDupe 
+      ? Math.max(0, cfg.denseMinScore - (PINECONE_CONFIG.multiDupe.denseGateDelta || 0.05))
+      : cfg.denseMinScore;
+    const sparseTopScore = sparseResults.matches[0]?.score ?? 0;
+    console.log('[Pinecone] Gate metrics', {
+      denseTopScore: Number(denseTopScore.toFixed(4)),
+      denseGate,
+      sparseTopScore: Number(sparseTopScore.toFixed(4))
+    });
+
+    // Observability: Log top matches from each retriever before fusion
+    try {
+      const previewLimit = 10;
+      const mapPreview = (arr: typeof denseResults.matches) => arr.slice(0, previewLimit).map(m => {
+        const meta = m.metadata as VectorMetadata;
+        const text = typeof meta.text === 'string' ? meta.text : '';
+        return {
+          id: m.id,
+          score: Number((m.score || 0).toFixed(4)),
+          dupeId: meta.dupeId,
+          kbId: meta.kbId,
+          title: meta.title,
+          textPreview: text.length > 120 ? `${text.slice(0, 120)}…` : text,
+          textLength: text.length,
+        };
+      });
+      console.log('[Pinecone] Dense top matches (pre-fusion)', mapPreview(denseResults.matches));
+      console.log('[Pinecone] Sparse top matches (pre-fusion)', mapPreview(sparseResults.matches));
+    } catch (logErr) {
+      console.warn('[Pinecone] Failed to log pre-fusion matches:', logErr);
     }
+
+    // --- 5) RRF fusion (rank-robust, ignores score calibration) ---
+    const fused = this.fuseRRF(denseResults, sparseResults, cfg.rrfK);
+
+    // Keep a larger working set for MMR/rerank; DO NOT threshold by score here
+    const fusedTop = fused.matches.slice(0, cfg.keepAfterFusion);
+
+    // --- 5.1) Lexical guard with rare tokens from the query ---
+    const rareTokens = this.extractRareTokensFromQuery(question);
+    try {
+      console.log('[Pinecone] Rare tokens extracted from query for lexical guard', rareTokens);
+    } catch {}
+
+    const lexicalFiltered = fusedTop.filter(m => {
+      const meta = m.metadata as VectorMetadata;
+      const text = typeof meta.text === 'string' ? meta.text : '';
+      const title = typeof meta.title === 'string' ? meta.title : '';
+      return this.textContainsAnyToken(text, rareTokens) || this.textContainsAnyToken(title, rareTokens);
+    });
+
+    // If nothing lexically relevant, we will still allow soft per-dupe inclusion below
+    // rather than returning immediately.
+
+    // Build lookup maps for soft per-dupe inclusion
+    const denseScoreById = new Map<string, number>(denseResults.matches.map(m => [m.id, m.score || 0]));
+    const sparseScoreById = new Map<string, number>(sparseResults.matches.map(m => [m.id, m.score || 0]));
+
+    // --- 5.2) Multi-dupe soft inclusion: ensure each dupe can contribute if somewhat relevant
+    // Criteria for soft inclusion (any one): lexical match OR dense >= softDense OR sparse >= softSparse
+    const softDense = isMultiDupe 
+      ? Math.max(0, denseGate - (PINECONE_CONFIG.multiDupe.softDenseDelta || 0.02)) 
+      : cfg.denseMinScore;
+    const softSparse = (PINECONE_CONFIG.multiDupe.softSparse ?? 0.4);
+
+    const softPicksByDupe = new Map<string, typeof fusedTop[number]>();
+    if (isMultiDupe) {
+      for (const m of fusedTop) {
+        const meta = m.metadata as VectorMetadata;
+        const dupeId = meta.dupeId || 'unknown';
+        if (softPicksByDupe.has(dupeId)) continue;
+        const text = typeof meta.text === 'string' ? meta.text : '';
+        const title = typeof meta.title === 'string' ? meta.title : '';
+        const lexical = this.textContainsAnyToken(text, rareTokens) || this.textContainsAnyToken(title, rareTokens);
+        const dScore = denseScoreById.get(m.id) || 0;
+        const sScore = sparseScoreById.get(m.id) || 0;
+        if (lexical || dScore >= softDense || sScore >= softSparse) {
+          softPicksByDupe.set(dupeId, m);
+        }
+      }
+    }
+
+    // Union lexicalFiltered with soft per-dupe picks (unique by id)
+    const unionMap = new Map<string, typeof fusedTop[number]>();
+    for (const it of lexicalFiltered) unionMap.set(it.id, it);
+    for (const it of softPicksByDupe.values()) unionMap.set(it.id, it);
+    const unionCandidates = Array.from(unionMap.values());
+
+    if (unionCandidates.length === 0) {
+      // Allow final rejection only when both dense and sparse are weak
+      if (denseTopScore < denseGate && sparseTopScore < (PINECONE_CONFIG.multiDupe.softSparse ?? 0.4)) {
+        console.log('[Pinecone] All candidates filtered and both dense/sparse weak. Returning no citations.');
+        return { answer: '', citations: [], tokensUsed: 0, generationTime: 0 };
+      }
+      // Otherwise, proceed with the widest available fused set as a last resort
+      console.log('[Pinecone] No lexical/soft picks but at least one retriever shows signal; proceeding with fusedTop fallback.');
+      unionCandidates.push(...fusedTop.slice(0, cfg.keepAfterFusion));
+    }
+
+    // Observability: Log fused RRF top matches before round-robin/MMR
+    try {
+      const previewLimit = 15;
+      const fusedPreview = fusedTop.slice(0, previewLimit).map(m => {
+        const meta = m.metadata as VectorMetadata;
+        const text = typeof meta.text === 'string' ? meta.text : '';
+        return {
+          id: m.id,
+          rrfScore: Number((m.score || 0).toFixed(4)),
+          dupeId: meta.dupeId,
+          kbId: meta.kbId,
+          title: meta.title,
+          textPreview: text.length > 140 ? `${text.slice(0, 140)}…` : text,
+          textLength: text.length,
+        };
+      });
+      console.log('[Pinecone] Fused RRF top matches (pre-round-robin/MMR)', fusedPreview);
+    } catch (logErr) {
+      console.warn('[Pinecone] Failed to log fused matches:', logErr);
+    }
+
+    // --- 6) Dupe-aware balancing (yours) BEFORE MMR to avoid starvation ---
+    const balanced = isMultiDupe
+      ? this.roundRobinByDupe(unionCandidates, cfg.keepAfterFusion, { perDupeCap: PINECONE_CONFIG.multiDupe.perDupeCap || 3 })
+      : unionCandidates;
+
+    // --- 7) MMR diversity (kills near-duplicates while staying relevant) ---
+    const mmrSelected = this.applyMMR(balanced, {
+      lambda: cfg.mmr.lambda,
+      finalK: cfg.mmr.finalK
+    }); // NEW
+
+    // --- 8) Rerank stage disabled: use MMR selection as final context ---
+    let finalContext = mmrSelected;
+    if (cfg.rerank.enabled) {
+      const candidatesForRerank = balanced.slice(0, cfg.rerank.maxCandidates);
+      const finalRanked = await this.rerank(question, candidatesForRerank);
+      const mmrSet = new Set(mmrSelected.map(x => x.id));
+      const preferred = finalRanked.filter(x => mmrSet.has(x.id));
+      const supplemented = finalRanked.filter(x => !mmrSet.has(x.id));
+      finalContext = [...preferred, ...supplemented].slice(0, cfg.rerank.finalK);
+    }
+
+    // Log the final selection with scores and previews for observability
+    try {
+      const previewList = finalContext.map(m => {
+        const meta = m.metadata as VectorMetadata;
+        const text = typeof meta.text === 'string' ? meta.text : '';
+        return {
+          id: m.id,
+          score: Number((m.score || 0).toFixed(4)),
+          dupeId: meta.dupeId,
+          kbId: meta.kbId,
+          title: meta.title,
+          textPreview: text.length > 160 ? `${text.slice(0, 160)}…` : text,
+          textLength: text.length,
+        };
+      });
+      console.log('[Pinecone] Final selected chunks (post-MMR)', previewList);
+    } catch (logErr) {
+      console.warn('[Pinecone] Failed to log final selected chunks:', logErr);
+    }
+
+    const citations: Citation[] = finalContext.map(m => {
+      const meta = m.metadata as VectorMetadata;
+      return {
+        text: typeof meta.text === 'string' ? meta.text : '',
+        source: {
+          title: typeof meta.title === 'string' ? meta.title : undefined,
+          dupeId: typeof meta.dupeId === 'string' ? meta.dupeId : undefined
+        },
+        score: m.score || 0
+      };
+    });
+
+    return { answer: '', citations, tokensUsed: 0, generationTime: 0 };
+
+  } catch (error) {
+    console.error('[Pinecone] Hybrid search failed:', error);
+    throw new Error(`Hybrid search failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
+}
+
+// ============================================================================ 
+private applyMMR(
+  items: Array<{ id: string; score: number; values?: number[]; metadata: VectorMetadata }>,
+  opts: { lambda: number; finalK: number }
+) {
+  // require vectors; ensure includeValues=true in Pinecone queries
+  const vectors = items.map(it => it.values || []);
+  const picked: number[] = [];
+  const remaining = new Set(items.map((_, i) => i));
+
+  // precompute norms for cosine
+  const norms = vectors.map(v => Math.sqrt(v.reduce((s, x) => s + x*x, 0)) || 1e-9);
+  const cos = (a: number, b: number) => {
+    const va = vectors[a], vb = vectors[b];
+    let dot = 0; for (let i=0;i<va.length && i<vb.length;i++) dot += va[i]*vb[i];
+    return dot / (norms[a]*norms[b]);
+  };
+
+  while (picked.length < Math.min(opts.finalK, items.length)) {
+    let bestI = -1, bestScore = -Infinity;
+
+    for (const i of remaining) {
+      const relevance = items[i].score; // use fused rank-derived score as base relevance
+      let diversityPenalty = 0;
+      for (const j of picked) diversityPenalty = Math.max(diversityPenalty, cos(i, j)); // max similarity to selected
+      const mmr = opts.lambda * relevance - (1 - opts.lambda) * diversityPenalty;
+      if (mmr > bestScore) { bestScore = mmr; bestI = i; }
+    }
+    if (bestI === -1) break;
+    picked.push(bestI);
+    remaining.delete(bestI);
+  }
+  return picked.map(i => items[i]);
+}
+
+
+// Simple lexical helpers for gating
+private extractRareTokensFromQuery(q: string): string[] {
+  const stopwords = new Set([
+    'the','a','an','and','or','but','of','in','on','at','to','for','from','with','by','as','is','are','was','were','be','been','being','it','this','that','these','those','i','you','he','she','we','they','them','his','her','their','our','your','who','what','when','where','why','how','which'
+  ]);
+  const tokens = q
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .filter(t => t.length >= 4 && !stopwords.has(t));
+  // dedupe and cap
+  return Array.from(new Set(tokens)).slice(0, 8);
+}
+
+private textContainsAnyToken(text: string, tokens: string[]): boolean {
+  if (!text || tokens.length === 0) return false;
+  for (const t of tokens) {
+    const pattern = new RegExp(`\\b${this.escapeRegExp(t)}\\b`, 'i');
+    if (pattern.test(text)) return true;
+  }
+  return false;
+}
+
+private escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Light query rewrite for sparse retriever: drop obvious off-domain celebrity/news tokens,
+// normalize common typos (e.g., "savor" -> "saver"), and remove filler words.
+private async rewriteQueryForSparse(q: string): Promise<string> {
+  const lower = q.toLowerCase();
+  const typoNormalized = lower.replace(/\bsavor\b/gi, 'saver');
+
+  const celebrityBlacklist = new Set([
+    'obama','barack','elon','musk','chris','pratt','taylor','swift','beyonce','kim','kardashian','trump','biden'
+  ]);
+  const filler = new Set([
+    'the','a','an','and','or','but','of','in','on','at','to','for','from','with','by','as','is','are','was','were','be','been','being','it','this','that','these','those','who','what','when','where','why','how','which','about','tell','me','please','info','information','regarding'
+  ]);
+
+  const tokens = typoNormalized.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const kept: string[] = [];
+  for (const t of tokens) {
+    if (celebrityBlacklist.has(t)) continue;
+    if (filler.has(t)) continue;
+    kept.push(t);
+  }
+  // If rewrite is too aggressive, fall back to original normalization
+  const rewritten = kept.join(' ').trim();
+  if (rewritten.split(/\s+/).filter(Boolean).length < 2) {
+    return typoNormalized.trim();
+  }
+  return rewritten;
+}
+
+private roundRobinByDupe<T extends { metadata: VectorMetadata }>(
+  items: T[],
+  limit: number,
+  opts?: { perDupeCap?: number }
+): T[] {
+  if (!items.length || limit <= 0) return [];
+
+  // 1) Preserve original order; group by dupeId in first-seen order
+  const groups = new Map<string, T[]>();
+  const order: string[] = [];
+  for (const item of items) {
+    const dupeId = item.metadata?.dupeId || 'unknown';
+    if (!groups.has(dupeId)) {
+      groups.set(dupeId, []);
+      order.push(dupeId);
+    }
+    groups.get(dupeId)!.push(item);
+  }
+
+  // 2) Optional cap per dupe (default: unlimited)
+  const cap = opts?.perDupeCap ?? Number.POSITIVE_INFINITY;
+  const picked: T[] = [];
+  const idxByDupe = new Map(order.map(d => [d, 0]));
+  const usedByDupe = new Map(order.map(d => [d, 0]));
+
+  // 3) Round-robin until we hit the limit or exhaust all queues
+  while (picked.length < limit) {
+    let progressed = false;
+
+    for (const d of order) {
+      if (picked.length >= limit) break;
+
+      const used = usedByDupe.get(d)!;
+      if (used >= cap) continue;
+
+      const arr = groups.get(d)!;
+      const i = idxByDupe.get(d)!;
+      if (i >= arr.length) continue;
+
+      picked.push(arr[i]);
+      idxByDupe.set(d, i + 1);
+      usedByDupe.set(d, used + 1);
+      progressed = true;
+    }
+
+    if (!progressed) break; // nothing more to take
+  }
+
+  return picked;
+}
+
+
+
+private async rerank(
+  query: string,
+  items: Array<{ id: string; metadata: VectorMetadata; score: number }>
+) {
+  // call your reranker here; fallback: keep original order
+  // expected to return the same array re-ordered by relevance
+  try {
+    // Example pseudo:
+    // const ranked = await voyage.rerank({ query, documents: items.map(i => i.metadata.text) });
+    // return ranked.indices.map(idx => items[idx]);
+    return items;
+  } catch {
+    return items;
+  }
+}
+
+// ============================================================================ 
+
 
   /**
    * Delete vector items (chunks) by ID from both dense and sparse indexes
@@ -700,7 +1145,6 @@ class PineconeService {
 }
 
 export const pineconeService = new PineconeService();
-
 
 
 

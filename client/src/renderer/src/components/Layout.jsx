@@ -1,7 +1,7 @@
 import { useAuth } from '../hooks/useAuth'
 import { useDupe } from '../hooks/useDupe'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { FiMessageCircle, FiUsers, FiLogOut, FiTarget, FiBarChart } from 'react-icons/fi'
+import { FiMessageCircle, FiUsers, FiLogOut } from 'react-icons/fi'
 import PropTypes from 'prop-types'
 import { supabase } from '../supabaseClient'
 
@@ -24,18 +24,18 @@ export default function Layout({ children }) {
       icon: FiUsers,
       current: location.pathname === '/connections'
     },
-    {
-      name: 'Clustering',
-      href: '/clustering',
-      icon: FiTarget,
-      current: location.pathname === '/clustering'
-    },
-    {
-      name: 'Clustering Report',
-      href: '/clustering-report',
-      icon: FiBarChart,
-      current: location.pathname === '/clustering-report'
-    }
+    // {
+    //   name: 'Clustering',
+    //   href: '/clustering',
+    //   icon: FiTarget,
+    //   current: location.pathname === '/clustering'
+    // },
+    // {
+    //   name: 'Clustering Report',
+    //   href: '/clustering-report',
+    //   icon: FiBarChart,
+    //   current: location.pathname === '/clustering-report'
+    // }
   ]
 
   const handleSignOut = async () => {

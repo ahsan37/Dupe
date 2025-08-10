@@ -9,7 +9,7 @@ interface AccessibleKBData {
     name: string;
     visibility: string;
     created_at: string;
-    graphlit_collection_id: string | null;
+    summary: string | null;
     dupe_id: string;
     document_count: number;
     is_own: boolean;        // Required field from SQL
@@ -115,7 +115,8 @@ export async function POST(req: NextRequest) {
             .rpc('create_knowledge_base', {
                 p_dupe_id: dupe_id,
                 p_name: name,
-                p_visibility: visibility
+                p_visibility: visibility,
+                p_summary: body.summary || null
             });
 
         if (error) {

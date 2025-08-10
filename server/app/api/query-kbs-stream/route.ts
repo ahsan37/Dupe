@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
 
 
     const body: QueryKBsRequest = await req.json();
-    const { kb_ids, question } = body;
+    const { kb_ids, question, previous_response_id } = body;
 
     if (!kb_ids || !Array.isArray(kb_ids) || kb_ids.length === 0) {
       return NextResponse.json(
@@ -153,6 +153,25 @@ export async function POST(req: NextRequest) {
         const encoder = new TextEncoder();
 
         try {
+          // Send initial metadata with citations from search results
+          const initialMetadataEvent = {
+            type: 'metadata',
+            citations: searchResults.citations.map(citation => ({
+              text: citation.text,
+              source: citation.source,
+              score: citation.score
+            })),
+            metadata: {
+              kb_count: kb_ids.length,
+              accessible_kb_count: accessible.length,
+              dupes_queried: dupeKBPairs.length,
+              citations_found: searchResults.citations.length,
+              search_time_ms: Date.now() - startTime
+            }
+          };
+          const initialMetadataChunk = `data: ${JSON.stringify(initialMetadataEvent)}\n\n`;
+          controller.enqueue(encoder.encode(initialMetadataChunk));
+
           // Generate AI response with streaming
           const openaiService = new OpenAIService();
           let finalCitations = searchResults.citations;
@@ -165,7 +184,8 @@ export async function POST(req: NextRequest) {
               model: 'gpt-4o',
               allQueriedDupeNames: Array.from(dupeNameMap.values()),
               maxTokens: 1000,
-              temperature: 0.4
+              temperature: 0.4,
+              previousResponseId: previous_response_id
             },
             // Stream callback
             (chunk) => {
@@ -179,14 +199,17 @@ export async function POST(req: NextRequest) {
                     type: 'metadata',
                     citations: finalCitations.map(citation => ({
                       text: citation.text,
-                      source: citation.source
+                      source: citation.source,
+                      score: citation.score
                     })),
                     metadata: {
                       kb_count: kb_ids.length,
                       accessible_kb_count: accessible.length,
                       dupes_queried: dupeKBPairs.length,
                       citations_found: finalCitations.length,
-                      search_time_ms: Date.now() - startTime
+                      search_time_ms: Date.now() - startTime,
+                      response_id: chunk.metadata?.response_id
+
                     }
                   };
                   const metadataChunk = `data: ${JSON.stringify(metadataEvent)}\n\n`;

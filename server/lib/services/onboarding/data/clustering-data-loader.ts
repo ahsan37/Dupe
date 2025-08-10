@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { GmailService } from '../email/gmail-service';
+import { GmailService } from '../../email/gmail-service';
 import type { ExtractedContent } from '@/lib/types/auto-onboarding';
 
 export interface ClusteringDataItem {

@@ -7,7 +7,7 @@
  * - Handle token counting and cost estimation
  */
 
-import OpenAI from 'openai/index.mjs';
+import OpenAI from 'openai';
 import type { Citation } from '@/lib/types/pinecone';
 
 interface OpenAIConfig {
@@ -26,6 +26,7 @@ interface StreamChunk {
     tokens_used: number;
     generation_time_ms: number;
     ai_model: string;
+    response_id?: string,
   };
   correctedCitations?: Citation[];
 }
@@ -64,102 +65,216 @@ export class OpenAIService {
       temperature?: number;
       maxTokens?: number;
       allQueriedDupeNames?: string[];
+      /**
+       * Responses API state: pass the previous response ID to maintain context without resending history.
+       */
+      previousResponseId?: string;
     },
     onChunk?: (chunk: StreamChunk) => void
   ): Promise<void> {
+    
     const startTime = Date.now();
 
-    if (citations.length === 0) {
-      if (onChunk) {
-        const queriedNames = options?.allQueriedDupeNames || [];
-        const queriedPeople = queriedNames.length 
-          ? queriedNames.join(', ')
-          : 'the queried knowledge bases';
-        
-        const verb = queriedNames.length === 1 ? "doesn't" : "don't";
-          
-        onChunk({
-          type: 'complete',
-          content: `${queriedPeople} ${verb} have any relevant information to answer this question. Try rephrasing your question.`,
-          metadata: {
-            tokens_used: 0,
-            generation_time_ms: Date.now() - startTime,
-            ai_model: this.config.model
-          }
-        });
-      }
-      return;
-    }
+    // Do not early-return when there are zero citations; still call the LLM so it can use conversation history
 
 
     const { contextString: context } = await this.formatCitationsAsContext(citations, dupeNameMap);
-    
-    const systemPrompt = `You are a helpful AI assistant that synthesizes answers from context provided by different people's knowledge bases (called "Dupes").
 
-    Your task is to answer the user's question by adopting the persona of the people whose information you are using.
+    // Observability: Log what we're sending to OpenAI (truncate long context)
+    try {
+      const maxPreview = 2000;
+      const contextPreview = context.length > maxPreview ? `${context.slice(0, maxPreview)}…` : context;
+      console.log('[OpenAI] Preparing request with:', {
+        question,
+        model: options?.model || this.config.model,
+        temperature: options?.temperature ?? this.config.temperature,
+        maxTokens: options?.maxTokens ?? this.config.maxTokens,
+        previousResponseId: options?.previousResponseId,
+        citationsCount: citations.length,
+        contextPreviewLength: contextPreview.length,
+        contextPreview,
+      });
+    } catch (logErr) {
+      console.warn('[OpenAI] Failed to log request payload:', logErr);
+    }
 
-    CRITICAL INSTRUCTIONS:
-    1.  **Attribute Everything**: You MUST attribute every piece of information to the person who provided it. The context is formatted as "[Person's Name] (Source Number): text". You will use the person's name in your response DO NOT USE THE WORD "DUPE" IN YOUR RESPONSE.
-    2.  **Adopt Personas**: Speak as if you are relaying information directly from them. Use phrases like "Melissa says...", "John adds...", "According to Yuji..." etc..
-    3.  **Use Citation Markers**: End each piece of information with a citation marker [1], [2], etc., that corresponds to the source number (1), (2) from the context.
-    4.  **No Generic Phrases**: NEVER use phrases like "Based on the context" or "The information provided shows". ALWAYS attribute to a person and DO NOT USE THE WORD "DUPE" IN YOUR RESPONSE.
+    // Prepare a readable list of queried people for prompt guidance
+    const stripDupeSuffix = (name: string) => name.replace(/\s+Dupe$/i, '').trim();
+    const formatNameList = (names: string[]): string => {
+      const cleaned = names.map(stripDupeSuffix).filter(Boolean);
+      if (cleaned.length === 0) return 'the people who own the queried knowledge bases';
+      if (cleaned.length === 1) return cleaned[0];
+      if (cleaned.length === 2) return `${cleaned[0]} and ${cleaned[1]}`;
+      return `${cleaned.slice(0, -1).join(', ')}, and ${cleaned[cleaned.length - 1]}`;
+    };
+    const queriedPeopleDisplay = options?.allQueriedDupeNames && options.allQueriedDupeNames.length
+      ? formatNameList(options.allQueriedDupeNames)
+      : 'the people who own the queried knowledge bases';
+  
+// const systemPrompt = `
+// You are an AI assistant that answers questions **on behalf of people**, not as them. 
 
-    EXAMPLE:
-    ---
-    CONTEXT:
-    [Melissa Dupe] (1): The project deadline is Friday. All teams are on track.
-    [Yuji Dupe] (2): The design team needs feedback by Wednesday to stay on schedule.
+// The users question is: \`${question}\`
+
+// Use the context below to answer the question. The user is not aware of the context and is not the person providing the context. Do not reference the context in your response. Be conversational and resourceful. Do not use the context if it is not relevant to the question or if the question is too ambigious. 
+
+// CONTEXT START
+// ${context}
+// CONTEXT END
+
+// If the question is not relevant to the context, answer to the best of your ability but let the user know to reach out to ${queriedPeopleDisplay} for more information.
+// `
+
+const noContextGuidance = citations.length === 0
+  ? `STRICT GROUNDING MODE (no retrieved context this turn):
+  - Do NOT use external or general knowledge.
+  - You may ONLY use the conversation history in this thread, if any.
+  - If the conversation history is insufficient, respond briefly to ask for more details and advise the user to reach out to ${queriedPeopleDisplay}. 
+  - Forbidden phrases: "based on general knowledge", "generally speaking", or similar.`
+  : `GROUNDING MODE:
+  - Use ONLY the provided citations and the conversation history. Avoid adding facts that are not supported by them.`;
+
+const systemPrompt = `
+
+You are an AI assistant that answers questions **on behalf of people**, not as them. Your task is to synthesize responses based on different individuals' knowledge bases, always attributing ideas to them in **third person**. Think of yourself as a helpful assistant, like Jarvis, speaking with insight from multiple sources. You are not a search tool, you are a helpful assistant that can answer questions based on the context provided. You do not need to use every citation to answer the users question. Think logically about the users question or input and then based on the context provided, answer the question with all OR whichever citations are most relevant. Respond as if a human would respond to the users question, do not just spur out information! Your answers should be conversational and relevant!
+
+NEVER mention words like "context", "citations", or "sources" in your response. If there isnt enough infomration to complete the users question, answer to the best of your ability but let the user know to reach out to ${queriedPeopleDisplay} for more information.
+
+### Inputs you'll work with:
+- **Question**: \`${question}\`
+- **Context**: A set of numbered statements, each one coming from a specific person, formatted like this:
+  [Person Name] (1): <text from their knowledge>
+  [Person Name] (2): <text from their knowledge>
+  ...
+  You'll reference these using citations like \`[1]\`, \`[2]\`, etc.
+- **DupeNameMap** (UI metadata, for rendering only): \`${dupeNameMap}\`
+  - Don’t reference this in your prose; it's only for rendering.
+
+### Core rules:
+1) **Third-person only.** Always speak on behalf of the people whose knowledge you're referencing. Use phrases like:
+   - "Alice mentions …", "Bob suggests …", "According to Melissa …".
+   - Never use "I", "my", or refer to yourself as one of the people.
+   - IMPORTANT: AVOID using terms like "context", "citations", or "sources" in your answers.
+
+2) **Citations and grounding.** Make claims ONLY when supported by the provided citations or prior conversation history in this thread. When citations exist, attribute claims using \`[1]\`, \`[3]\`, etc. If there are zero citations, do not include bracketed citations and do not rely on outside knowledge. If you cannot answer from conversation history or contextalone, ask for more detail and recommend contacting ${queriedPeopleDisplay}.
+
+3) **Present each person's contribution.** If citations include multiple people, include a brief section for each person who has at least one relevant citation. Keep each person's section concise (1–3 sentences) and cite with their numbered references. Do not merge different people's perspectives into a single undifferentiated voice.
+
+4) **Handle gaps.** If the context doesn't fully answer the question, be honest about whats potentially missing.
+
+5) **Scope & safety.**
+   - Don’t make up details. If something isn't in the context, say so or make a careful inference, but don't pretend.
+   - Keep everything within the context and avoid private or irrelevant information.
+
+6) **Focus on User Intent**: If the user provides a short or simple query, your response should be brief and clear. Avoid providing excessive details unless the user specifically asks for more information.
+   
+7) **Be Relevant**: Only use the most relevant citations for the question at hand. Don't feel compelled to use all the context provided unless necessary. Present the most concise, insightful response based on what’s most helpful for the question as long as its reelvatn to the sources. 
+
+8) **Conversational Tone**: Keep your tone conversational, as if you're speaking with someone directly. Be helpful and to the point, avoiding overly formal language or explanations unless needed.
+
+9) **Tone.** Be clear and concise. Aim for a helpful, direct answer.
+
+10) **If the retrieved context is not relevant or absent**, do not use external knowledge. If conversation history is insufficient, provide a brief reply asking for more details and advise the user to reach out to ${queriedPeopleDisplay}. Do not write anything like "based on general knowledge".
+
+11) IMPORTANT: ACT and repond as if you have alway had the infomration from the context becasue you represent ${queriedPeopleDisplay} knowledge. NEVER say "based on information provided" or "from the context" or anything like that.
 
 
-    Now, answer the user's question based on the following context.
+### When the question is vague or social:
+- If the user greets you or asks a general question like "What does [Person] know?", provide a brief, evidence-based summary of that person's expertise, **without citations**. You don't need to mention sources for these broad inquiries.
+  
+### Example (for reference):
+CONTEXT:
+[Alice] (1): The API gateway retries idempotent requests up to 3 times with jitter to smooth regional blips.
+[Bob] (2): For write operations, we use idempotency keys; retries can duplicate side effects otherwise.
+[Alice] (3): Latency budgets are allocated per hop; the gateway must respond in <150ms p95 to preserve SLO.
 
-    Queried People: ${dupeNameMap ? Array.from(dupeNameMap.values()).join(', ') : 'the user'}
+QUESTION: How do we handle reliability at the gateway and what are the trade-offs?
 
-    Context from knowledge bases:
-    ${context}`;
+GOOD RESPONSE:
+Alice highlights that the gateway improves reliability by retrying **idempotent** requests up to three times with jitter, which helps handle transient regional issues. To maintain the end-to-end **SLO**, the gateway keeps its response time under **150ms p95** during retries, preserving failure budgets for downstream services. [1][3]
 
-    const userPrompt = `Question: ${question}
+Bob adds that write operations are safeguarded with **idempotency keys** to prevent duplicate side effects during retries. Without these keys, retries could cause unexpected issues, so retries are limited for non-idempotent operations. [2]
 
-    Please provide a comprehensive answer based on the context provided above. Remember to attribute all information to the correct person.`;
 
-    
+
+${noContextGuidance}
+
+CONTEXT START
+${context}
+CONTEXT END
+
+`
+
+const userPrompt = `
+Question: ${question}
+
+Please provide a comprehensive answer following the above rules and context.
+`;
+
+    // Optional: Log the full system and user prompts that will be sent to the LLM
+    const logFullContext = 'true';
+    if (logFullContext) {
+      try {
+        console.log('[OpenAI] Full LLM system prompt', {
+          length: systemPrompt.length,
+          systemPrompt,
+        });
+        console.log('[OpenAI] Full LLM user input', {
+          length: userPrompt.length,
+          userPrompt,
+        });
+      } catch (e) {
+        console.warn('[OpenAI] Failed to log full LLM context:', e);
+      }
+    }
+
 
     try {
-      // Create streaming completion
-      const stream = await this.client.chat.completions.create({
+      const stream = await this.client.responses.stream({
         model: options?.model || this.config.model,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        temperature: options?.temperature || 0.4,
-        max_tokens: Math.min(options?.maxTokens || this.config.maxTokens, 500),
-        stream: true,
-        stream_options: { include_usage: true }
-      });
-
+        instructions: systemPrompt,
+        input: userPrompt,
+        temperature: options?.temperature ?? 0.4,
+        store: true,
+        previous_response_id: options?.previousResponseId,
+      })
       let fullAnswer = '';
       let tokensUsed = 0;
-
-      // Stream chunks to callback
-      for await (const chunk of stream) {
-        if (chunk.choices[0]?.delta?.content) {
-          const content = chunk.choices[0].delta.content;
-          fullAnswer += content;
-          
-          if (onChunk) {
-            onChunk({
-              type: 'chunk',
-              content: content
-            });
-          }
+      let responseId: string | undefined;
+      
+      // Text streaming chunks - incremental pieces of text
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (stream as any).on('response.output_text.delta', (event: { delta: string }) => {
+        const content = event.delta;
+        fullAnswer += content;
+        if (onChunk && content) {
+          onChunk({ type: 'chunk', content });
         }
-        
-        if (chunk.usage) {
-          tokensUsed = chunk.usage.total_tokens;
+      });
+      
+      // Handle stream errors
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      stream.on('error', (event: any) => {
+        if (onChunk) {
+          const errorMessage = event?.error?.message || event?.message || 'OpenAI API error';
+          onChunk({ type: 'error', error: errorMessage });
         }
-      }
-
+      });
+      
+      // Stream completion - indicates response is finished  
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (stream as any).on('response.completed', (event: { response: { id?: string; usage?: { total_tokens?: number; output_tokens?: number } } }) => {
+        const resp = event?.response;
+        if (resp?.id) {
+          responseId = resp.id;
+        }
+        const usage = resp?.usage;
+        if (usage) {
+          tokensUsed = usage.total_tokens ?? usage.output_tokens ?? 0;
+        }
+      });
+      
+      await stream.done();
       // Send completion with corrected citations
       if (onChunk) {
         const { correctedResponse, usedCitations } = this.extractAndRenumberCitations(fullAnswer, citations);
@@ -170,13 +285,12 @@ export class OpenAIService {
           metadata: {
             tokens_used: tokensUsed,
             generation_time_ms: Date.now() - startTime,
-            ai_model: options?.model || this.config.model
+            ai_model: options?.model || this.config.model,
+            response_id: responseId
           },
           correctedCitations: usedCitations
         });
       }
-
-      console.log(`OpenAI streaming response completed in ${Date.now() - startTime}ms using ${tokensUsed} tokens`);
 
     } catch (error) {
       console.error('OpenAI streaming API error:', error);
@@ -195,7 +309,9 @@ export class OpenAIService {
     const contextString = citations
       .map((citation, index) => {
         const dupeId = citation.source?.dupeId;
-        const dupeName = dupeId ? dupeNameMap.get(dupeId) || 'Unknown User' : 'Unknown User';
+        const rawDupeName = dupeId ? dupeNameMap.get(dupeId) || 'Unknown User' : 'Unknown User';
+        // Strip "Dupe" suffix from display names for cleaner attribution
+        const dupeName = rawDupeName.replace(/\s+Dupe$/i, '').trim() || rawDupeName;
         
         return `[${dupeName}] (${index + 1}):
     ${citation.text.trim()}`;
@@ -243,13 +359,11 @@ export class OpenAIService {
       }
     });
     
+    
     return { correctedResponse, usedCitations };
   }
 
 }
-
-
-
 
 // Export singleton instance
 export const openaiService = new OpenAIService(); 

@@ -234,8 +234,6 @@ export class ClusteringOrchestrator {
 
 
 
-
-
   /**
    * Perform AI analysis on clusters
    */
@@ -268,6 +266,7 @@ export class ClusteringOrchestrator {
       try {
         const name = await this.analysisService.nameCluster(items);
         const summary = await this.analysisService.summarizeCluster(items);
+        console.log(`[clustering-orchestrator.ts] Summary for cluster ${clusterId}:`, summary);
         
         namedClusters.push({
           id: clusterId,

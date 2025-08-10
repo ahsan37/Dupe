@@ -3,7 +3,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
 import { fetchKnowledgeBaseDetails } from '@/lib/data/supabase';
 import { createKnowledgeItemWithStatus, updateKnowledgeItemStatus, updateKnowledgeItemSuccess } from '@/lib/data/ingestion';
-import { pineconeVectorService } from '@/lib/services/vectorstore/pinecone-service';
+import { pineconeService } from '@/lib/services/vectorstore/pinecone-service';
 import { extractAndValidateTextData } from '@/lib/utils/validation';
 import { handleApiError } from '@/lib/utils/api-error-handling';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
@@ -147,7 +147,7 @@ async function processInBackground(
         console.log(`🔧 Using shared indexes with namespace for KB: ${kb_id}`);
 
         // Process with Pinecone
-        const ingestionResult = await pineconeVectorService.ingestText(
+        const ingestionResult = await pineconeService.ingestText(
             dupeId,
             kb_id,
             text,

@@ -89,18 +89,16 @@ class PineconeAPI {
     }
   }
 
-
   /**
    * Query knowledge bases using Pinecone vector search with streaming support
    * @param {string[]} kbIds - Array of knowledge base IDs to search
    * @param {string} question - The question to ask
-   * @param {Object} [options] - Query options
-   * @param {number} [options.top_k=5] - Number of results to return
-   * @param {number} [options.min_score=0.6] - Minimum similarity score
    * @param {Function} [onChunk] - Callback for streaming chunks
+   * @param {Object} [options] - Query options
+   * @param {string} [options.previousResponseId] - Previous response ID for conversation continuity (responses API)
    * @returns {Promise<Object>} Response with answer and citations (or streaming data)
    */
-  async queryStreaming(kbIds, question, onChunk = null) {
+  async queryStreaming(kbIds, question, onChunk = null, options = {}) {
     try {
       const authToken = await this.getAuthToken()
 
@@ -109,7 +107,12 @@ class PineconeAPI {
 
       const requestBody = {
         kb_ids: kbIds,
-        question: question,
+        question: question
+      }
+
+      // Include previous response ID if provided (for responses API conversation continuity)
+      if (options && options.previousResponseId) {
+        requestBody.previous_response_id = options.previousResponseId
       }
 
       // Use fetch with streaming support
@@ -177,7 +180,7 @@ class PineconeAPI {
       try {
         while (true) {
           const { done, value } = await reader.read()
-          
+
           if (done) {
             console.log('Stream completed')
             break
@@ -185,7 +188,7 @@ class PineconeAPI {
 
           // Decode chunk and add to buffer
           buffer += decoder.decode(value, { stream: true })
-          
+
           // Process complete lines
           const lines = buffer.split('\n')
           buffer = lines.pop() || '' // Keep incomplete line in buffer
@@ -194,7 +197,7 @@ class PineconeAPI {
             if (line.startsWith('data: ')) {
               try {
                 const eventData = JSON.parse(line.slice(6)) // Remove 'data: ' prefix
-                
+
                 switch (eventData.type) {
                   case 'metadata':
                     citations = this.formatCitations(eventData.citations)
@@ -271,7 +274,6 @@ class PineconeAPI {
         metadata,
         isStreaming: true
       }
-
     } catch (error) {
       console.error('Pinecone streaming query error:', error)
       if (onChunk) {
@@ -309,7 +311,7 @@ class PineconeAPI {
         id: citation.id || index + 1,
         title: citation.source?.title || `Document ${index + 1}`,
         snippet: citation.text || 'No preview available',
-        score: citation.score || 0,
+        score: citation.score !== undefined ? citation.score : 0,
         sourceUrl: null,
         // Pinecone-specific metadata
         kb_id: citation.source?.kb_id || null,
