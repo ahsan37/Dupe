@@ -22,13 +22,21 @@ function extractEmailText(email: GmailEmail): ExtractedEmailContent {
 
   let text = '';
 
-  // Extract text from email body
+  // Extract text from email body (base64url → base64)
+  const decodePart = (data?: string) => {
+    if (!data) return '';
+    try {
+      const b64 = data.replace(/-/g, '+').replace(/_/g, '/');
+      return Buffer.from(b64, 'base64').toString('utf-8');
+    } catch { return ''; }
+  };
+
   if (email.payload.body?.data) {
-    text = Buffer.from(email.payload.body.data, 'base64').toString('utf-8');
+    text = decodePart(email.payload.body.data);
   } else if (email.payload.parts) {
     for (const part of email.payload.parts) {
       if (part.mimeType === 'text/plain' && part.body?.data) {
-        text += Buffer.from(part.body.data, 'base64').toString('utf-8');
+        text += decodePart(part.body.data);
       }
     }
   }

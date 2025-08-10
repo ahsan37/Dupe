@@ -5,6 +5,7 @@ import { oauth2Client } from '@/lib/clients/gmail';
 import type { GmailOAuthTokens, GmailEmail, GmailConnectionData, EmailSyncResult, ExtractedEmailContent } from '@/lib/types/gmail';
 import { threadAnalysisService, type ThreadData } from './thread-analysis-service';
 import { removeQuotedContent } from '@/lib/utils/gmail-text-processing';
+import { fetchAndParseRawMessage, normalizeParsedMail, pickDisplayText } from '@/lib/services/email/gmail-parser';
 
 /**
  * Gmail Service
@@ -356,31 +357,12 @@ export class GmailService {
 
     console.log(`[Gmail] After URL decoding: ${cleanedText.length} chars`);
 
-    // 2. Remove very long tracking URLs (over 80 chars) but keep shorter URLs
-    cleanedText = cleanedText.replace(
-      /https?:\/\/[^\s\)\]]{80,}/g, 
-      '[TRACKING_URL_REMOVED]'
-    );
+    // NOTE: We intentionally stop deleting long URLs or base64-looking strings to avoid nuking legitimate content.
+    // If needed, handle display-time truncation on the frontend instead.
 
-    console.log(`[Gmail] After URL removal: ${cleanedText.length} chars`);
-
-    // 3. Remove base64-looking tracking parameters (60+ chars) but be more selective
-    cleanedText = cleanedText.replace(
-      /[A-Za-z0-9_-]{60,}/g, 
-      (match) => {
-        // Keep normal words and shorter identifiers
-        if (match.match(/^[A-Z][a-z]+$/) || match.includes(' ') || match.length < 100) {
-          return match; // Keep normal words and shorter strings
-        }
-        return '[TRACKING_ID_REMOVED]';
-      }
-    );
-
-    console.log(`[Gmail] After base64 removal: ${cleanedText.length} chars`);
-
-    // 4. Remove email tracking patterns but keep important content
+    // 4. Remove email tracking patterns but keep important content (kept conservative)
     const trackingPatterns = [
-      /\( https?:\/\/[^)]{50,}\)/g,               // Only very long links in parentheses
+      /\( https?:\/\/[^)]{50,}\)/g,               // Very long links in parentheses
       /Get (iPhone|Android) app\s*\([^)]+\)/g,   // App download links
       /FAQ & Support\s*\([^)]+\)/g,              // Support links
       /unsubscribe[^.\n]*\)/gi,                  // Unsubscribe links
@@ -397,7 +379,7 @@ export class GmailService {
     // 5. Clean up common email footer junk - be more specific
     cleanedText = cleanedText.replace(
       /©\s*\d{4}\s+[^.\n]*\d{5}[\s\S]*$/m, 
-      '' // Remove copyright footers and everything after (single line mode)
+      ''
     );
 
     console.log(`[Gmail] After footer removal: ${cleanedText.length} chars`);
@@ -430,11 +412,12 @@ export class GmailService {
     const from = headers.find(h => h.name === 'From')?.value || 'Unknown Sender';
     const date = headers.find(h => h.name === 'Date')?.value || new Date(parseInt(email.internalDate)).toISOString();
 
-    // Helper to decode base64 body
+    // Helper to decode base64 body (Gmail uses base64url)
     const decodeBody = (data?: string): string => {
       if (!data) return '';
       try {
-        return Buffer.from(data, 'base64').toString('utf-8');
+        const b64 = data.replace(/-/g, '+').replace(/_/g, '/');
+        return Buffer.from(b64, 'base64').toString('utf-8');
       } catch {
         return '';
       }
@@ -1175,33 +1158,32 @@ export class GmailService {
           const message = messageAdded.message
           if (!message?.id || !message?.threadId) continue
 
-          // Check if message is in SENT folder (new sent email from us)
-          const isSentEmail = message.labelIds?.includes('SENT')
-          
+          // Determine labels and status
+          const labelIds = message.labelIds || []
+          const isSentEmail = labelIds.includes('SENT')
+          const isInboxEmail = labelIds.includes('INBOX')
+          const isDraft = labelIds.includes('DRAFT') || labelIds.includes('SCHEDULED') || labelIds.includes('CHAT')
           // Check if message is in a tracked thread (response from others)
           const isTrackedThread = trackedThreadIds.has(message.threadId)
 
-          if (isSentEmail) {
+          // We only process: sent emails, or inbox messages in tracked threads. Skip drafts/scheduled/chat.
+          if (isSentEmail && !isDraft) {
             console.log(`[Gmail History] Found sent email: ${message.id} in thread ${message.threadId}`)
             
-            // Get full message details (best-effort)
-            let fullMessage: any | null = null
+            // Get full message details via RAW + mailparser
+            let normalized: any | null = null
             try {
-              const resp = await gmail.users.messages.get({ userId: 'me', id: message.id, format: 'full' })
-              fullMessage = resp.data
-            } catch (e: any) {
-              if (e?.code === 404) {
-                console.warn(`[Gmail History] Message ${message.id} not found (404). Proceeding with thread fetch only.`)
-              } else {
-                console.warn(`[Gmail History] Failed to fetch message ${message.id}:`, e)
+              const parsed = await fetchAndParseRawMessage(gmail, message.id)
+              if (parsed) {
+                // Attach id and threadId for downstream
+                ;(parsed as any).id = message.id
+                ;(parsed as any).threadId = message.threadId
+                normalized = normalizeParsedMail(parsed as any)
               }
+            } catch (e: any) {
+              console.warn(`[Gmail History] Failed to parse message ${message.id} via mailparser:`, e)
             }
 
-            if (fullMessage) {
-              // Extract email details
-              const emailData = this.extractEmailText(fullMessage as any)
-            }
-            
             // Get or create full thread context
             const threadData = await this.getFullThreadForMessage(
               gmail,
@@ -1220,6 +1202,22 @@ export class GmailService {
               // Persist normalized thread + messages
               await this.saveThreadToDB(userId, threadData);
 
+              // If we have rich parsed content, persist to message row
+              if (normalized) {
+                try {
+                  await this.admin
+                    .from('gmail_messages')
+                    .update({
+                      html_raw: normalized.html || null,
+                      segments_json: normalized.segments || []
+                    })
+                    .eq('user_id', userId)
+                    .eq('gmail_message_id', message.id)
+                } catch (e) {
+                  console.warn('[Gmail] Failed to persist parsed segments/html:', e)
+                }
+              }
+
               // Add thread to tracking
               await this.admin.rpc('add_tracked_thread', {
                 p_user_id: userId,
@@ -1237,7 +1235,7 @@ export class GmailService {
                 p_from_email: threadData.sentMessage.from,
                 p_to_emails: [threadData.sentMessage.to],
                 p_subject: threadData.sentMessage.subject,
-                p_snippet: fullMessage?.snippet || '',
+                p_snippet: normalized ? pickDisplayText(normalized).substring(0, 200) : (''),
                 p_activity_type: 'sent',
                 p_activity_date: new Date(threadData.sentMessage.date).toISOString()
               })
@@ -1249,29 +1247,28 @@ export class GmailService {
                 console.error(`[Gmail History] Thread analysis failed for sent email ${message.id}:`, error)
               })
             }
-          } else if (isTrackedThread && !isSentEmail) {
+          } else if (isTrackedThread && isInboxEmail && !isDraft) {
             console.log(`[Gmail History] Found response in tracked thread: ${message.id} in thread ${message.threadId}`)
             
-            // Get full message details for tracked thread response (best-effort)
-            let fullMessage: any | null = null
+            // Get full message details via RAW + mailparser
+            let normalized: any | null = null
             try {
-              const resp = await gmail.users.messages.get({ userId: 'me', id: message.id, format: 'full' })
-              fullMessage = resp.data
-            } catch (e: any) {
-              if (e?.code === 404) {
-                console.warn(`[Gmail History] Message ${message.id} not found (404). Proceeding with thread fetch only.`)
-              } else {
-                console.warn(`[Gmail History] Failed to fetch message ${message.id}:`, e)
+              const parsed = await fetchAndParseRawMessage(gmail, message.id)
+              if (parsed) {
+                ;(parsed as any).id = message.id
+                ;(parsed as any).threadId = message.threadId
+                normalized = normalizeParsedMail(parsed as any)
               }
+            } catch (e: any) {
+              console.warn(`[Gmail History] Failed to parse message ${message.id} via mailparser:`, e)
             }
 
-            let emailData: any = null
             let toEmail = ''
-            if (fullMessage) {
-              emailData = this.extractEmailText(fullMessage as any)
-              const headers = fullMessage.payload?.headers || []
-              const toHeader = headers.find((h: any) => h.name?.toLowerCase() === 'to')
-              toEmail = toHeader?.value || ''
+            if (normalized) {
+              try {
+                const toHeader = parsedHeaderValue(normalized, 'to')
+                toEmail = toHeader || ''
+              } catch {}
             }
             
             // Get updated thread context
@@ -1285,40 +1282,56 @@ export class GmailService {
               console.log(`📬 RESPONSE IN TRACKED THREAD:`)
               console.log(`Thread ID: ${threadData.threadId}`)
               console.log(`Subject: ${threadData.subject}`)
-              if (emailData) {
-                console.log(`New message from: ${emailData.from}`)
-                console.log(`Message preview: ${emailData.text.substring(0, 100)}...`)
+              if (normalized) {
+                console.log(`New message from: ${normalized.from}`)
+                console.log(`Message preview: ${pickDisplayText(normalized).substring(0, 100)}...`)
               }
               console.log(`Updated thread has ${threadData.emails.length} total messages`)
 
               // Persist normalized thread + messages
               await this.saveThreadToDB(userId, threadData);
 
-              // Record the received activity (skip if message fetch failed)
-              if (fullMessage && emailData) {
+              // Persist parsed segments/html for this message
+              if (normalized) {
+                try {
+                  await this.admin
+                    .from('gmail_messages')
+                    .update({
+                      html_raw: normalized.html || null,
+                      segments_json: normalized.segments || []
+                    })
+                    .eq('user_id', userId)
+                    .eq('gmail_message_id', message.id)
+                } catch (e) {
+                  console.warn('[Gmail] Failed to persist parsed segments/html:', e)
+                }
+              }
+
+              // Record the received activity
+              if (normalized) {
                 await this.admin.rpc('record_thread_activity', {
                   p_user_id: userId,
                   p_thread_id: message.threadId,
                   p_message_id: message.id,
-                  p_from_email: emailData.from,
+                  p_from_email: normalized.from,
                   p_to_emails: toEmail ? [toEmail] : [],
-                  p_subject: emailData.subject,
-                  p_snippet: fullMessage.snippet || '',
+                  p_subject: normalized.subject,
+                  p_snippet: pickDisplayText(normalized).substring(0, 200),
                   p_activity_type: 'received',
-                  p_activity_date: new Date(emailData.date).toISOString()
+                  p_activity_date: new Date(normalized.date).toISOString()
                 })
               }
 
               trackedResponses.push({
                 ...threadData,
-                newMessage: fullMessage && emailData ? {
+                newMessage: normalized ? {
                   id: message.id,
-                  from: emailData.from,
+                  from: normalized.from,
                   to: toEmail,
-                  date: emailData.date,
-                  subject: emailData.subject,
-                  text: emailData.text,
-                  snippet: fullMessage.snippet
+                  date: normalized.date,
+                  subject: normalized.subject,
+                  text: pickDisplayText(normalized),
+                  snippet: normalized.snippet || ''
                 } : undefined
               })
 
@@ -1327,6 +1340,9 @@ export class GmailService {
                 console.error(`[Gmail History] Thread analysis failed for tracked response ${message.id}:`, error)
               })
             }
+          } else {
+            // Skip drafts/scheduled/chat or non-inbox messages for received path
+            console.log(`[Gmail History] Skipping non-finalized message ${message.id}. Labels: ${labelIds.join(',')}`)
           }
         }
       }
@@ -1388,21 +1404,26 @@ export class GmailService {
       });
 
       const threadMessages = threadResponse.data.messages || [];
+      // Filter out drafts/scheduled/chat messages so they never get stored or shown
+      const filteredMessages = threadMessages.filter((msg: any) => {
+        const labels: string[] = msg.labelIds || []
+        return !labels.includes('DRAFT') && !labels.includes('SCHEDULED') && !labels.includes('CHAT')
+      })
       
-      if (threadMessages.length === 0) {
+      if (filteredMessages.length === 0) {
         console.log(`[Gmail Thread] No messages found in thread ${threadId}`);
         return null;
       }
 
       // Find the specific sent message
-      const sentMessageData = threadMessages.find((msg: any) => msg.id === messageId);
+      const sentMessageData = filteredMessages.find((msg: any) => msg.id === messageId);
       if (!sentMessageData) {
         console.log(`[Gmail Thread] Sent message ${messageId} not found in thread`);
         return null;
       }
 
       // Extract data from all messages in the thread
-      const emails = threadMessages.map((message: any) => {
+      const emails = filteredMessages.map((message: any) => {
         const extracted = this.extractEmailText(message);
         const headers = message.payload.headers;
         const to = headers.find((h: any) => h.name === 'To')?.value || '';
@@ -1558,6 +1579,23 @@ export class GmailService {
       throw error
     }
   }
+}
+
+// Helper to pluck a header value from a NormalizedEmail or ParsedMail-like object
+function parsedHeaderValue(normalized: any, name: string): string | undefined {
+  const lower = name.toLowerCase()
+  if (normalized && normalized.headers && typeof normalized.headers.get === 'function') {
+    const v = normalized.headers.get(lower) || normalized.headers.get(name)
+    if (typeof v === 'string') return v
+    if (v && typeof v.value === 'string') return v.value
+  }
+  if (normalized && Array.isArray(normalized.headers)) {
+    const h = normalized.headers.find((h: any) => (h.name || '').toLowerCase() === lower)
+    if (h) return h.value
+  }
+  // Fallback to fields we materialize on NormalizedEmail
+  if (lower === 'from' && normalized.from) return normalized.from
+  return undefined
 }
 
 export const gmailService = new GmailService(); 
