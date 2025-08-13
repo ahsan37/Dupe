@@ -18,7 +18,6 @@ export const PINECONE_CONFIG = {
     model: 'voyage-3-large',
     dimension: 1024, 
     maxTokens: 32000, 
-    costPer1MTokens: 0.13 
   },
 
   sparseEmbedding: {
@@ -47,9 +46,25 @@ export const PINECONE_CONFIG = {
   },
 
   search: {
-    topK: 20,
+    topK: 30,
     includeMetadata: true,
-    includeValues: false,
+    includeValues: true,
+  },
+
+  // Tunable knobs for multi-dupe queries
+  multiDupe: {
+    // Lower the dense gate threshold by this delta when querying multiple dupes
+    denseGateDelta: parseFloat(process.env.MULTIDUPE_DENSE_GATE_DELTA || '0.05'),
+    // Lower the soft dense inclusion threshold by this delta relative to the dense gate
+    softDenseDelta: parseFloat(process.env.MULTIDUPE_SOFT_DENSE_DELTA || '0.02'),
+    // Sparse inclusion threshold (model-specific scale)
+    softSparse: parseFloat(process.env.MULTIDUPE_SOFT_SPARSE || '0.4'),
+    // Limit per dupe when round-robin balancing
+    perDupeCap: parseInt(process.env.MULTIDUPE_PER_DUPE_CAP || '3', 10),
+    // Final number of items after MMR for multi-dupe
+    mmrFinalK: parseInt(process.env.MULTIDUPE_MMR_FINAL_K || '10', 10),
+    // Minimum token length used for lexical guard in multi-dupe mode
+    lexicalMinTokenLength: parseInt(process.env.MULTIDUPE_LEXICAL_MIN_TOKEN_LENGTH || '4', 10),
   },
 
   getIndexNames(): { dense: string; sparse: string } {
@@ -68,7 +83,6 @@ export const PINECONE_CONFIG = {
   // Build filters for cross-dupe, cross-KB queries
   buildCrossQueryFilter(dupeKBPairs: Array<{ dupeId: string; kbIds: string[] }>): Record<string, unknown> {
     if (dupeKBPairs.length === 0) return {};
-    
     if (dupeKBPairs.length === 1) {
       const pair = dupeKBPairs[0];
       return {

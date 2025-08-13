@@ -30,18 +30,18 @@ export default function Layout({ children }) {
       icon: FiUsers,
       current: location.pathname === '/connections'
     },
-    {
-      name: 'Clustering',
-      href: '/clustering',
-      icon: FiTarget,
-      current: location.pathname === '/clustering'
-    },
-    {
-      name: 'Clustering Report',
-      href: '/clustering-report',
-      icon: FiBarChart,
-      current: location.pathname === '/clustering-report'
-    }
+    // {
+    //   name: 'Clustering',
+    //   href: '/clustering',
+    //   icon: FiTarget,
+    //   current: location.pathname === '/clustering'
+    // },
+    // {
+    //   name: 'Clustering Report',
+    //   href: '/clustering-report',
+    //   icon: FiBarChart,
+    //   current: location.pathname === '/clustering-report'
+    // }
   ]
 
   const handleSignOut = async () => {

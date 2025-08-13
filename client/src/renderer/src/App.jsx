@@ -4,7 +4,6 @@ import { AuthProvider } from './components/AuthProvider'
 import Layout from './components/Layout'
 import Login from './pages/Login'
 import Welcome from './pages/Welcome'
-import OnboardingIntegrations from './pages/OnboardingIntegrations'
 import Ask from './pages/Ask'
 import Dashboard from './pages/Dashboard'
 
@@ -14,14 +13,17 @@ import AddContent from './pages/AddContent'
 import UserProfile from './pages/UserProfile'
 import Integrations from './pages/Integrations'
 import Connections from './pages/Connections'
+
 // import ConnectionsTest from './pages/ConnectionsTest'
-import Clustering from './pages/Clustering'
-import ClusteringReport from './pages/ClusteringReport'
+  // import Clustering from './pages/Clustering'
+  // import ClusteringReport from './pages/ClusteringReport'
+  
 import OnboardingClustering from './pages/OnboardingClustering'
 import Updates from './pages/Updates'
 import ThreadDetail from './pages/ThreadDetail'
 import GmailCallback from './pages/GmailCallback'
 import ReviewList from './pages/ReviewList'
+import OnboardingIntegrations from './pages/OnboardingIntegrations'
 import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
@@ -44,7 +46,6 @@ export default function App() {
             }
           />
 
-          {/* Onboarding Integrations - standalone without Layout */}
           <Route
             path="/onboarding-integrations"
             element={
@@ -54,7 +55,6 @@ export default function App() {
             }
           />
 
-          {/* Onboarding Clustering - standalone without Layout */}
           <Route
             path="/onboarding-clustering"
             element={
@@ -83,8 +83,8 @@ export default function App() {
                     <Route path="/integrations" element={<Integrations />} />
                     <Route path="/connections" element={<Connections />} />
                     {/* <Route path="/connections-test" element={<ConnectionsTest />} /> */}
-                    <Route path="/clustering" element={<Clustering />} />
-                    <Route path="/clustering-report" element={<ClusteringReport />} />
+                    {/* <Route path="/clustering" element={<Clustering />} />
+                    <Route path="/clustering-report" element={<ClusteringReport />} /> */}
                     <Route path="/dashboard" element={<Dashboard />} />
                     <Route path="*" element={<Navigate to="/ask" replace />} />
                   </Routes>

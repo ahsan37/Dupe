@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { username, slug, password, kb_ids, question, options = {} } = body;
+    const { username, slug, password, kb_ids, question, options = {}, previous_response_id } = body;
 
     if (!username || !slug) {
       return NextResponse.json(
@@ -180,16 +180,10 @@ export async function POST(req: NextRequest) {
       kbIds: kb_ids
     }];
 
-    const searchOptions = {
-      topK:    options.top_k     ?? 10,
-      minScore:options.min_score ?? 0.008,
-      hybridAlpha: options.hybrid_alpha ?? 0.5
-    };
 
     const searchResults: QueryResponse = await pineconeService.queryKnowledgeBases(
       dupeKBPairs,
       question,
-      searchOptions
     );
 
 
@@ -201,25 +195,20 @@ export async function POST(req: NextRequest) {
         const encoder = new TextEncoder();
 
         try {
-          const metadataEvent = {
-            type: 'metadata',
-            citations: searchResults.citations.map(citation => ({
-              text: citation.text,
-              score: citation.score,
-              source: citation.source
-            })),
-            metadata: {
-              kb_count: kb_ids.length,
-              citations_found: searchResults.citations.length,
-              search_time_ms: Date.now() - startTime
-            }
-          };
-
-          const metadataChunk = `data: ${JSON.stringify(metadataEvent)}\n\n`;
-          controller.enqueue(encoder.encode(metadataChunk));
-
           // If no citations found, send completion and close
           if (searchResults.citations.length === 0) {
+            const metadataEvent = {
+              type: 'metadata',
+              citations: [],
+              metadata: {
+                kb_count: kb_ids.length,
+                citations_found: 0,
+                search_time_ms: Date.now() - startTime
+              }
+            };
+            const metadataChunk = `data: ${JSON.stringify(metadataEvent)}\n\n`;
+            controller.enqueue(encoder.encode(metadataChunk));
+            
             const noResultsEvent = {
               type: 'complete',
               content: "I couldn't find any relevant information in the shared knowledge bases to answer this question. Try rephrasing your question or the content may not contain relevant information."
@@ -237,20 +226,53 @@ export async function POST(req: NextRequest) {
           const openaiService = new OpenAIService();
           const dupeName = matchingDupe.display_name;
 
+          // Create dupeNameMap for the single dupe
+          const dupeNameMap = new Map<string, string>();
+          dupeNameMap.set(matchingDupe.id, dupeName);
+          let finalCitations = searchResults.citations;
+
           await openaiService.generateStreamingResponseFromCitations(
             question,
             searchResults.citations,
+            dupeNameMap,
             {
               model: options.ai_model || 'gpt-4o',
-              dupeName: dupeName,
               maxTokens: 1000,
-              temperature: 0.3
+              temperature: 0.3,
+              previousResponseId: previous_response_id
             },
             // Stream callback
             (chunk) => {
               try {
-                const eventData = `data: ${JSON.stringify(chunk)}\n\n`;
-                controller.enqueue(encoder.encode(eventData));
+                // If this is a complete chunk with corrected citations, send metadata with corrected citations
+                if (chunk.type === 'complete' && chunk.correctedCitations) {
+                  finalCitations = chunk.correctedCitations;
+                  
+                  // Send metadata event with corrected citations
+                  const metadataEvent = {
+                    type: 'metadata',
+                    citations: finalCitations.map(citation => ({
+                      text: citation.text,
+                      source: citation.source
+                    })),
+                    metadata: {
+                      kb_count: kb_ids.length,
+                      citations_found: finalCitations.length,
+                      search_time_ms: Date.now() - startTime
+                    }
+                  };
+                  const metadataChunk = `data: ${JSON.stringify(metadataEvent)}\n\n`;
+                  controller.enqueue(encoder.encode(metadataChunk));
+                  
+                  // Send completion without correctedCitations
+                  const chunkWithoutCitations = { ...chunk };
+                  delete chunkWithoutCitations.correctedCitations;
+                  const eventData = `data: ${JSON.stringify(chunkWithoutCitations)}\n\n`;
+                  controller.enqueue(encoder.encode(eventData));
+                } else {
+                  const eventData = `data: ${JSON.stringify(chunk)}\n\n`;
+                  controller.enqueue(encoder.encode(eventData));
+                }
               } catch (error) {
                 console.error('[Public Query Stream] Error encoding chunk:', error);
               }

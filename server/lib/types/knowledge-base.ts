@@ -24,7 +24,7 @@ export interface ProcessKbResult {
 export interface KnowledgeBaseData {
     id: string;
     name: string;
-    graphlit_collection_id: string | null;
+    summary: string | null;
     dupe_id: string;
     visibility: string;
     created_at: string;

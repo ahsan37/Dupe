@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
-import { pineconeVectorService } from '@/lib/services/vectorstore/pinecone-service';
+import { pineconeService } from '@/lib/services/vectorstore/pinecone-service';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import { handleApiError } from '@/lib/utils/api-error-handling';
 
 interface ClusterData {
   id: number;
   name: string;
+  summary?: string;
   items: Array<{
     id: string;
     title: string;
@@ -80,10 +81,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Get the user's dupe ID automatically
+    // Get the user's dupe ID and name automatically
     const { data: dupeData, error: dupeError } = await supabaseClient
       .from('dupes')
-      .select('id')
+      .select('id, display_name')
       .eq('user_id', user.id)
       .single();
 
@@ -101,16 +102,28 @@ export async function POST(req: NextRequest) {
     const results: AcceptClustersResponse['results'] = [];
     let totalItemsProcessed = 0;
 
-    // Process each cluster sequentially to avoid overwhelming the system
+    // Simple utility to chunk an array into fixed-size batches
+    const chunkArray = <T,>(arr: T[], size: number): T[][] => {
+      const chunks: T[][] = [];
+      for (let i = 0; i < arr.length; i += size) {
+        chunks.push(arr.slice(i, i + size));
+      }
+      return chunks;
+    };
+
+    // Tuneable concurrency for per-cluster item processing
+    const ITEMS_CONCURRENCY = Number(process.env.PINECONE_INGEST_CONCURRENCY || 4);
+
     for (const cluster of body.clusters) {
       try {
         console.log(`[accept-clusters] Processing cluster "${cluster.name}" with ${cluster.items.length} items`);
 
-                 // Create knowledge base
+        // Create knowledge base with summary when available
          const { data: newKB, error: kbError } = await supabaseClient.rpc('create_knowledge_base', {
            p_dupe_id: dupeId,
            p_name: cluster.name,
-           p_visibility: 'public'
+           p_visibility: 'public',
+           p_summary: cluster.summary || null
          });
 
         if (kbError || !newKB) {
@@ -127,64 +140,81 @@ export async function POST(req: NextRequest) {
         const kbId = newKB.id;
         console.log(`[accept-clusters] Created KB "${cluster.name}" with ID: ${kbId}`);
 
-        // Process items in this cluster
+        // Process items in this cluster with limited concurrency
         const vectorIds: string[] = [];
         let itemsProcessed = 0;
 
-                 for (const item of cluster.items) {
-           try {
-             console.log(`[accept-clusters] Creating knowledge item: "${item.title}" for KB ${kbId}`);
-             
-             // Create knowledge item
-             const { data: newItem, error: itemError } = await supabaseClient.rpc('create_knowledge_item', {
-               p_kb_id: kbId,
-               p_source_type: 'text_note',
-               p_source_ref: `cluster_item_${item.id}`,
-               p_storage_path: null,
-               p_metadata: {
-                 original_cluster_id: cluster.id,
-                 cluster_name: cluster.name,
-                 source: item.source,
-                 created_via: 'clustering_onboarding'
-               },
-               p_graphlit_content_id: null,
-               p_title: item.title,
-               p_raw_text: item.preview // Full content despite field name
-             });
+        const itemBatches = chunkArray(cluster.items, Math.max(1, ITEMS_CONCURRENCY));
+        for (const batch of itemBatches) {
+          const batchResults = await Promise.allSettled(
+            batch.map(async (item) => {
+              try {
+                console.log(`[accept-clusters] Creating knowledge item: "${item.title}" for KB ${kbId}`);
 
-             if (itemError) {
-               console.error(`[accept-clusters] Failed to create knowledge item for "${item.title}":`, itemError);
-               console.error(`[accept-clusters] Full error details:`, JSON.stringify(itemError, null, 2));
-               continue;
-             }
+                // Create knowledge item
+                const { data: newItem, error: itemError } = await supabaseClient.rpc('create_knowledge_item', {
+                  p_kb_id: kbId,
+                  p_source_type: 'text_note',
+                  p_source_ref: `cluster_item_${item.id}`,
+                  p_storage_path: null,
+                  p_metadata: {
+                    original_cluster_id: cluster.id,
+                    cluster_name: cluster.name,
+                    source: item.source,
+                    created_via: 'clustering_onboarding'
+                  },
+                  p_title: item.title,
+                  p_raw_text: item.preview
+                });
 
-             if (newItem) {
-               console.log(`[accept-clusters] Successfully created knowledge item with ID: ${newItem.id || 'unknown'}`);
-             } else {
-               console.warn(`[accept-clusters] Knowledge item created but no data returned for "${item.title}"`);
-             }
+                if (itemError) {
+                  throw new Error(`create_knowledge_item failed: ${itemError.message || 'Unknown error'}`);
+                }
 
-            // Generate embeddings using existing Pinecone pipeline
-            const ingestionResult = await pineconeVectorService.ingestText(
-              dupeId,
-              kbId,
-              item.preview, // Full content
-              {
-                title: item.title,
-                fileType: 'text/plain',
-                fileName: `cluster_item_${item.id}`
+                if (!newItem) {
+                  console.warn(`[accept-clusters] Knowledge item created but no data returned for "${item.title}"`);
+                } else {
+                  console.log(`[accept-clusters] Successfully created knowledge item with ID: ${newItem.id || 'unknown'}`);
+                }
+
+                // Generate embeddings using existing Pinecone pipeline
+                const ingestionResult = await pineconeService.ingestText(
+                  dupeId,
+                  kbId,
+                  item.preview,
+                  {
+                    title: item.title,
+                    fileType: 'text/plain',
+                    fileName: `cluster_item_${item.id}`
+                  }
+                );
+
+                if (!ingestionResult.success) {
+                  throw new Error(ingestionResult.error || 'Unknown ingestion error');
+                }
+
+                if (ingestionResult.data?.vectorIds) {
+                  return { ok: true as const, vectorIds: ingestionResult.data.vectorIds };
+                }
+                return { ok: true as const, vectorIds: [] as string[] };
+              } catch (err) {
+                console.error(`[accept-clusters] Error processing item "${item.title}":`, err);
+                return { ok: false as const, error: err instanceof Error ? err.message : 'Unknown error' };
               }
-            );
+            })
+          );
 
-            if (ingestionResult.success && ingestionResult.data?.vectorIds) {
-              vectorIds.push(...ingestionResult.data.vectorIds);
-              itemsProcessed++;
+          for (const r of batchResults) {
+            if (r.status === 'fulfilled') {
+              if (r.value.ok) {
+                vectorIds.push(...r.value.vectorIds);
+                itemsProcessed++;
+              } else {
+                // already logged
+              }
             } else {
-              console.error(`[accept-clusters] Failed to create embeddings for "${item.title}":`, ingestionResult.error);
+              // already logged in worker
             }
-
-          } catch (itemError) {
-            console.error(`[accept-clusters] Error processing item "${item.title}":`, itemError);
           }
         }
 
@@ -199,21 +229,6 @@ export async function POST(req: NextRequest) {
           itemsProcessed,
           vectorIds
         });
-
-                 // Verify knowledge items were actually created
-         const { data: createdItems, error: verifyError } = await supabaseClient
-           .from('knowledge_items')
-           .select('id, title')
-           .eq('kb_id', kbId);
-
-         if (verifyError) {
-           console.error(`[accept-clusters] Error verifying created items for KB ${kbId}:`, verifyError);
-         } else {
-           console.log(`[accept-clusters] Verification: ${createdItems?.length || 0} items found in KB ${kbId}`);
-           if (createdItems && createdItems.length > 0) {
-             console.log(`[accept-clusters] First few items:`, createdItems.slice(0, 3).map(i => i.title));
-           }
-         }
 
          console.log(`[accept-clusters] Successfully processed cluster "${cluster.name}": ${itemsProcessed}/${cluster.items.length} items`);
 

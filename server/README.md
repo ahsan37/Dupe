@@ -1,6 +1,6 @@
 # Dupe Backend
 
-This is the Next.js backend for the Dupe application, which handles file ingestion to knowledge bases using Graphlit and Supabase.
+This is the Next.js backend for the Dupe application, which handles file ingestion to knowledge bases using Supabase.
 
 ## 🏗️ API Architecture & Organization
 
@@ -55,25 +55,13 @@ lib/
 │   └── ingestion-helpers.ts ← Shared ingestion functions
 └── utils/                   ← General utilities
     ├── auth-utils.ts        ← Authentication
-    ├── graphlit.ts          ← Graphlit client
+    ├── (Graphlit removed)
     ├── kb-crud-utils.ts     ← Knowledge base operations
     └── supabase-client.ts   ← Supabase client
 ```
 
-## 🔧 Why graphlit-client.d.ts?
-
-**Short Answer:** The `graphlit-client` npm package has **incomplete TypeScript definitions**.
-
-**Detailed Explanation:**
-1. **Missing Method Definitions** - The package doesn't export TypeScript definitions for `ingestUri()` and other methods we use
-2. **Auto-generated vs Manual** - Graphlit's TypeScript client is auto-generated from their GraphQL schema, but doesn't always include all methods
-3. **Module Augmentation** - Our `.d.ts` file uses TypeScript's module augmentation to add missing type definitions
-4. **Version Independent** - Once we define the types, they work across different versions of the client
-
-**You won't need to update it often** because:
-- We only define the specific methods we use
-- The core method signatures rarely change
-- If Graphlit updates their official types, we can remove our custom ones
+## Note
+Graphlit integration has been removed.
 
 ## 📁 Recommended Project Structure
 
@@ -106,7 +94,7 @@ app/api/
 - **Modular architecture** with shared utilities
 - **Type-safe** API with comprehensive TypeScript support
 - **Supabase integration** for authentication and storage
-- **Graphlit integration** for content processing
+- Supabase-only content processing
 
 ## 🚀 Setup
 
@@ -123,11 +111,7 @@ SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key_here
 # File Upload Configuration
 FILE_UPLOAD_BUCKET_NAME=your_bucket_name_here
 
-# Graphlit Configuration
-GRAPHLIT_ORGANIZATION_ID=your_graphlit_org_id_here
-GRAPHLIT_ENVIRONMENT_ID=your_graphlit_env_id_here
-GRAPHLIT_JWT_SECRET=your_graphlit_jwt_secret_here
-GRAPHLIT_API_URI=your_graphlit_api_uri_here
+# (Graphlit configuration removed)
 
 # Next.js Configuration
 NEXTJS_URL=http://localhost:3000
@@ -168,7 +152,7 @@ Ingests a file into one or more knowledge bases.
     {
       "kb_id": "string",
       "success": boolean,
-      "graphlit_content_id": "string",
+      
       "knowledge_item_uri": "string", 
       "storage_path": "string",
       "error": "string" // only if success is false
@@ -199,7 +183,7 @@ Lists user's knowledge bases.
       "name": "string", 
       "visibility": "string",
       "created_at": "string",
-      "graphlit_collection_id": "string"
+      
     }
   ]
 }
@@ -242,13 +226,10 @@ const response = await fetch('/api/ingest-video', {
 
 - Node.js 18+ 
 - Supabase project with the required database schema
-- Graphlit account and API credentials
+- Supabase credentials
 - Environment variables properly configured
 
 ## 🗄️ Database Schema
 
 Make sure your Supabase database has the required tables and functions:
-- `knowledge_bases` table with `graphlit_collection_id` column
-- `knowledge_items` table with `graphlit_content_id` column  
-- `create_knowledge_item` RPC function
-- `update_knowledge_base_with_graphlit_id` RPC function
+- `knowledge_bases` includes a `summary` column. Graphlit columns/functions removed.

@@ -14,23 +14,37 @@ const MOCK_CLUSTERING_RESULTS = {
       id: 1,
       name: 'Project Management & Planning',
       summary:
-        'Emails about project timelines, deliverables, milestone tracking, and team coordination for various client projects.',
-      size: 12,
+        'Timelines, deliverables, dependencies, and stakeholder coordination across ongoing projects.',
       items: [
         {
           id: 'item1',
-          title: 'Q4 Project Timeline Update',
-          preview: "Here's the updated timeline for our Q4 deliverables..."
+          title: 'Q4 timeline update',
+          preview: 'Updated dates for mobile release and web GA…'
         },
         {
           id: 'item2',
-          title: 'Client Milestone Review',
-          preview: 'Meeting notes from milestone review with ABC Corp...'
+          title: 'Risk register – October',
+          preview: 'Identified risks and mitigation owners…'
         },
         {
           id: 'item3',
-          title: 'Sprint Planning Session',
-          preview: "Action items from this week's sprint planning..."
+          title: 'Sprint planning notes',
+          preview: 'Capacity, carryovers, and top priorities for next sprint…'
+        },
+        {
+          id: 'item4',
+          title: 'Client milestone review',
+          preview: 'Feedback from ABC on the design deliverables…'
+        },
+        {
+          id: 'item5',
+          title: 'Launch checklist draft',
+          preview: 'Go/no-go criteria and comms plan outline…'
+        },
+        {
+          id: 'item6',
+          title: 'Dependencies with data team',
+          preview: 'Sequencing work with analytics for handoff…'
         }
       ]
     },
@@ -38,23 +52,32 @@ const MOCK_CLUSTERING_RESULTS = {
       id: 2,
       name: 'Client Communications',
       summary:
-        'Direct client correspondence, feedback sessions, requirement clarifications, and relationship management.',
-      size: 8,
+        'Client feedback, requirement clarifications, SOW changes, support escalations, and relationship updates.',
       items: [
         {
-          id: 'item4',
-          title: 'ABC Corp Feedback Session',
-          preview: 'Summary of feedback received on the latest prototype...'
+          id: 'item7',
+          title: 'ABC Corp feedback',
+          preview: 'Prototype usability notes and follow-ups…'
         },
         {
-          id: 'item5',
-          title: 'Client Requirements Update',
-          preview: 'Updated requirements document from XYZ Inc...'
+          id: 'item8',
+          title: 'SOW change request',
+          preview: 'Scope adjustment for integration timeline…'
         },
         {
-          id: 'item6',
-          title: 'Quarterly Business Review',
-          preview: 'Notes from QBR with major client stakeholders...'
+          id: 'item9',
+          title: 'Quarterly business review',
+          preview: 'Account health, usage, and expansion opportunities…'
+        },
+        {
+          id: 'item10',
+          title: 'Support escalation thread',
+          preview: 'Priority bug affecting export for VIP client…'
+        },
+        {
+          id: 'item11',
+          title: 'Renewal discussion',
+          preview: 'Pricing questions and contract terms…'
         }
       ]
     },
@@ -62,23 +85,37 @@ const MOCK_CLUSTERING_RESULTS = {
       id: 3,
       name: 'Technical Architecture & Development',
       summary:
-        'Technical discussions, architecture decisions, code reviews, and development process improvements.',
-      size: 15,
+        'Architecture decisions, PR reviews, migration plans, and code-level implementation details.',
       items: [
         {
-          id: 'item7',
-          title: 'API Architecture Discussion',
-          preview: 'Technical proposal for the new microservices architecture...'
+          id: 'item12',
+          title: 'Microservices proposal',
+          preview: 'Event-driven design and service boundaries…'
         },
         {
-          id: 'item8',
-          title: 'Code Review Guidelines',
-          preview: 'Updated guidelines for code review process...'
+          id: 'item13',
+          title: 'Database migration plan',
+          preview: 'Zero-downtime cutover strategy and rollback…'
         },
         {
-          id: 'item9',
-          title: 'Database Migration Plan',
-          preview: 'Step-by-step plan for migrating to the new database...'
+          id: 'item14',
+          title: 'API versioning approach',
+          preview: 'Deprecation policy and compatibility notes…'
+        },
+        {
+          id: 'item15',
+          title: 'Code review guidelines',
+          preview: 'Standards for tests, security, and performance…'
+        },
+        {
+          id: 'item16',
+          title: 'Auth token refresh bug',
+          preview: 'Root cause and patch PR link…'
+        },
+        {
+          id: 'item17',
+          title: 'Caching strategy update',
+          preview: 'CDN rules and edge invalidation policy…'
         }
       ]
     },
@@ -86,33 +123,108 @@ const MOCK_CLUSTERING_RESULTS = {
       id: 4,
       name: 'Team Coordination & Meetings',
       summary:
-        'Internal team meetings, standups, retrospectives, and cross-team collaboration discussions.',
-      size: 6,
+        'Weekly standups, retrospectives, cross-team syncs, and planning workshops.',
       items: [
         {
-          id: 'item10',
-          title: 'Weekly Team Standup',
-          preview: "Notes from this week's team standup meeting..."
+          id: 'item18',
+          title: 'Weekly team standup',
+          preview: 'Blockers, progress, and priorities…'
         },
         {
-          id: 'item11',
-          title: 'Sprint Retrospective',
-          preview: 'Key takeaways and action items from last sprint...'
+          id: 'item19',
+          title: 'Sprint retrospective',
+          preview: 'What went well and action items…'
         },
         {
-          id: 'item12',
-          title: 'Cross-team Collaboration',
-          preview: 'Discussion about shared resources with Design team...'
+          id: 'item20',
+          title: 'Design <> Eng sync',
+          preview: 'Handoff readiness and open questions…'
+        },
+        {
+          id: 'item21',
+          title: 'Incident postmortem',
+          preview: 'Timeline, impact, and prevention measures…'
+        }
+      ]
+    },
+    {
+      id: 5,
+      name: 'Sales & Pipeline',
+      summary:
+        'Prospect outreach, discovery notes, deal stages, objections, and next steps.',
+      items: [
+        {
+          id: 'item22',
+          title: 'Discovery call notes – Acme',
+          preview: 'Pain points around onboarding and analytics…'
+        },
+        {
+          id: 'item23',
+          title: 'Follow-up template v2',
+          preview: 'Refined messaging for security-conscious prospects…'
+        },
+        {
+          id: 'item24',
+          title: 'Pipeline review – Week 42',
+          preview: 'Stage changes, forecast, and risks…'
+        },
+        {
+          id: 'item25',
+          title: 'Pricing objection handling',
+          preview: 'Bundling strategy and ROI calculator…'
+        },
+        {
+          id: 'item26',
+          title: 'Legal redlines – MSA',
+          preview: 'Data residency and liability clauses…'
+        }
+      ]
+    },
+    {
+      id: 6,
+      name: 'Product Strategy & Roadmap',
+      summary:
+        'Vision docs, prioritization debates, user research insights, and roadmap planning.',
+      items: [
+        {
+          id: 'item27',
+          title: '2025 product bets',
+          preview: 'Platform unification and AI-powered workflows…'
+        },
+        {
+          id: 'item28',
+          title: 'Roadmap prioritization',
+          preview: 'RICE scores and dependency notes…'
+        },
+        {
+          id: 'item29',
+          title: 'User interviews – highlights',
+          preview: 'Top friction points and requested outcomes…'
+        },
+        {
+          id: 'item30',
+          title: 'Competitive analysis',
+          preview: 'Feature gaps versus top 3 alternatives…'
+        },
+        {
+          id: 'item31',
+          title: 'Launch comms plan',
+          preview: 'Channels, audiences, and success metrics…'
+        },
+        {
+          id: 'item32',
+          title: 'OKR draft – H1',
+          preview: 'Themes, key results, and owners…'
         }
       ]
     }
   ],
   stats: {
-    totalItems: 41,
-    totalClusters: 4,
-    noisePoints: 0,
-    accuracy: 0.89,
-    processingTime: 2340
+    totalItems: 32,
+    totalClusters: 6,
+    noisePoints: 2,
+    accuracy: 0.91,
+    processingTime: 3540
   }
 }
 
@@ -190,46 +302,165 @@ export default function OnboardingClustering() {
   }, [navigate])
 
   // Create KB structure for review from clustering results for
-  const autoCreateKBsFromClusters = useCallback(async (clusteringResults) => {
-    try {
-      setIsCreatingKBs(true)
-      setCreationProgress('Preparing knowledge base structure for review...')
+  const autoCreateKBsFromClusters = useCallback(
+    async (clusteringResults) => {
+      try {
+        setIsCreatingKBs(true)
+        setCreationProgress('Preparing knowledge base structure for review...')
 
-      // Get all valid clusters (exclude noise cluster)
-      const validClusters = clusteringResults.clusters
-        .filter((cluster) => cluster.id !== -1)
-        .map((cluster) => ({
-          id: cluster.id,
-          name: cluster.name,
-          items: cluster.items
-        }))
+        // Get all valid clusters (exclude noise cluster)
+        const validClusters = clusteringResults.clusters
+          .filter((cluster) => cluster.id !== -1)
+          .map((cluster) => ({
+            id: cluster.id,
+            name: cluster.name,
+            summary: cluster.summary,
+            items: cluster.items
+          }))
 
-      console.log('Auto-creating KBs from clusters:', validClusters)
+        console.log('Auto-creating KBs from clusters:', validClusters)
 
-      // Create KB structure for review (don't create real KBs yet)
-      console.log('Creating KB structure for review')
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+        // Create KB structure for review (don't create real KBs yet)
+        console.log('Creating KB structure for review')
+        await new Promise((resolve) => setTimeout(resolve, isTestMode ? 2000 : 1000))
 
-      const kbStructure = validClusters.map((cluster) => ({
-        id: `review-kb-${cluster.id}`,
-        name: cluster.name,
-        originalClusterId: cluster.id,
-        itemCount: cluster.items?.length || cluster.size || 0,
-        items: cluster.items || [],
-        canEdit: true
-      }))
+        const desiredTestCounts = [64, 34, 42, 15, 10, 14]
+        // Enrich first two items in each KB with more realistic email metadata/content (test mode only)
+        const createMockEmail = (kbName, item, idx) => {
+          const dateBase = idx === 0 ? '2025-06-01' : '2025-06-02'
+          const time = idx === 0 ? '09:34' : '14:12'
+          const commonSig = '\n\n—\nBest,\n'
+          if (/Project Management/i.test(kbName)) {
+            return {
+              from: idx === 0 ? 'Priya Shah <priya@company.com>' : 'Jon Ortega <jon@company.com>',
+              to: 'Product Team <product@company.com>',
+              cc: 'Stakeholders <stakeholders@company.com>',
+              date: `${dateBase} ${time}`,
+              content:
+                `${item.title || 'Update'}\n\nHi team,\n\nHere are the latest updates on timelines and deliverables:` +
+                `\n• Adjusted mobile release to 11/14 to align QA availability` +
+                `\n• Web GA remains on track for 12/01 pending final approvals` +
+                `\n• Dependencies with Analytics confirmed for week 45` +
+                `\n\nAction Items:\n• Priya to confirm comms plan draft\n• Jon to finalize dependency matrix` +
+                commonSig + (idx === 0 ? 'Priya' : 'Jon')
+            }
+          }
+          if (/Client Communications/i.test(kbName)) {
+            return {
+              from: idx === 0 ? 'Alex Rivera <alex@company.com>' : 'Support Escalations <support@company.com>',
+              to: idx === 0 ? 'Dana (ABC Corp) <dana@abccorp.com>' : 'VIP Watchlist <vip@company.com>',
+              cc: idx === 0 ? 'CSM Team <csm@company.com>' : 'SE Team <solutions@company.com>',
+              date: `${dateBase} ${time}`,
+              content:
+                `${item.title || 'Client thread'}\n\nHi ${idx === 0 ? 'Dana' : 'team'},\n\n` +
+                (idx === 0
+                  ? 'Thanks for the prototype feedback. We addressed the navigation issue and improved initial load times. Next steps:'
+                  : 'High-priority export bug affecting VIP client has been mitigated. Summary and follow-ups:') +
+                `\n• Patch deployed to staging for validation\n• Tracking performance over the next 48 hours\n• Preparing hotfix for production if needed` +
+                commonSig + (idx === 0 ? 'Alex' : 'Support')
+            }
+          }
+          if (/Technical Architecture/i.test(kbName)) {
+            return {
+              from: idx === 0 ? 'Mei Lin <mei@company.com>' : 'Arjun Patel <arjun@company.com>',
+              to: 'Engineering <eng@company.com>',
+              cc: 'Architecture Review Board <arb@company.com>',
+              date: `${dateBase} ${time}`,
+              content:
+                `${item.title || 'Design note'}\n\nOverview:\nWe propose adopting an event-driven approach with clearly defined boundaries.` +
+                `\n\nKey Decisions:\n• Use Kafka topics per bounded context\n• Version API via Accept headers\n• Introduce read replicas for analytics` +
+                `\n\nRisks:\n• Cross-context coupling\n• Migration complexity` +
+                commonSig + (idx === 0 ? 'Mei' : 'Arjun')
+            }
+          }
+          if (/Team Coordination/i.test(kbName)) {
+            return {
+              from: idx === 0 ? 'Team Bot <noreply@company.com>' : 'Scrum Master <scrum@company.com>',
+              to: 'Engineering <eng@company.com>',
+              date: `${dateBase} ${time}`,
+              content:
+                `${item.title || 'Standup' }\n\nYesterday:\n• Finished auth token refresh\n• Reviewed caching PR` +
+                `\n\nToday:\n• Ship export hotfix\n• Pair on data ingestion` +
+                `\n\nBlockers:\n• Awaiting credentials for partner sandbox` +
+                commonSig + (idx === 0 ? 'Team Bot' : 'Rae')
+            }
+          }
+          if (/Sales & Pipeline/i.test(kbName)) {
+            return {
+              from: idx === 0 ? 'Jordan (AE) <jordan@company.com>' : 'Jordan (AE) <jordan@company.com>',
+              to: idx === 0 ? 'Acme Buying Team <team@acme.com>' : 'Sales Leadership <sales@company.com>',
+              cc: idx === 0 ? 'SE Team <solutions@company.com>' : 'RevOps <revops@company.com>',
+              date: `${dateBase} ${time}`,
+              content:
+                `${item.title || 'Discovery notes'}\n\nHighlights from the discovery:` +
+                `\n• Onboarding friction around SSO setup\n• Need export audit logs\n• Security review in two weeks` +
+                `\n\nNext Steps:\n• Share revised proposal\n• Schedule technical validation` +
+                commonSig + 'Jordan'
+            }
+          }
+          if (/Product Strategy/i.test(kbName)) {
+            return {
+              from: idx === 0 ? 'Maya (PM) <maya@company.com>' : 'Rahul (PMM) <rahul@company.com>',
+              to: 'Leadership <leaders@company.com>',
+              cc: 'Product <product@company.com>',
+              date: `${dateBase} ${time}`,
+              content:
+                `${item.title || 'Roadmap discussion'}\n\nContext:\nWe synthesized research and competitive analysis.` +
+                `\n\nTop Themes:\n• Platform unification\n• AI-assisted workflows\n• Admin productivity` +
+                `\n\nProposed Bets:\n• Consolidate editors\n• Embed summarization and routing\n• Improve permissions UX` +
+                commonSig + (idx === 0 ? 'Maya' : 'Rahul')
+            }
+          }
+          // Fallback
+          return {
+            from: 'System <noreply@company.com>',
+            to: 'User <you@company.com>',
+            date: `${dateBase} ${time}`,
+            content: `${item.title || 'Message'}\n\nAutomated notice.`
+          }
+        }
 
-      setCreatedKBs(kbStructure)
-      setFlowStage('structure-review')
-      setCreationProgress('')
-      console.log('KB structure created for review:', kbStructure)
-    } catch (error) {
-      console.error('Failed to auto-create KBs:', error)
-      setError(`Failed to create knowledge bases: ${error.message}`)
-    } finally {
-      setIsCreatingKBs(false)
-    }
-  }, [])
+        const kbStructure = validClusters.map((cluster, index) => {
+          const baseItems = cluster.items || []
+          const enrichedItems = baseItems.map((item, idx) => {
+            if (isTestMode && idx < 2) {
+              return {
+                ...item,
+                ...createMockEmail(cluster.name || '', item, idx)
+              }
+            }
+            return item
+          })
+
+          const itemCount =
+            isTestMode && desiredTestCounts[index] != null
+              ? desiredTestCounts[index]
+              : baseItems.length || cluster.size || 0
+
+          return {
+            id: `review-kb-${cluster.id}`,
+            name: cluster.name,
+            summary: cluster.summary,
+            originalClusterId: cluster.id,
+            itemCount,
+            items: enrichedItems,
+            canEdit: true
+          }
+        })
+
+        setCreatedKBs(kbStructure)
+        setFlowStage('structure-review')
+        setCreationProgress('')
+        console.log('KB structure created for review:', kbStructure)
+      } catch (error) {
+        console.error('Failed to auto-create KBs:', error)
+        setError(`Failed to create knowledge bases: ${error.message}`)
+      } finally {
+        setIsCreatingKBs(false)
+      }
+    },
+    [isTestMode]
+  )
 
   // Mock clustering for testing
   const runMockClustering = useCallback(async () => {
@@ -238,7 +469,7 @@ export default function OnboardingClustering() {
 
     try {
       console.log('Running mock clustering for testing...')
-      await new Promise((resolve) => setTimeout(resolve, 1500))
+      await new Promise((resolve) => setTimeout(resolve, 20000))
 
       const formattedResults = clusteringAPI.formatForVisualization(MOCK_CLUSTERING_RESULTS)
       setClusteringResults(formattedResults)
@@ -327,7 +558,7 @@ export default function OnboardingClustering() {
           runRealClustering()
         }
       },
-      isTestMode ? 2000 : 6000
+      isTestMode ? 4000 : 6000
     )
 
     return () => clearTimeout(timer)
@@ -385,11 +616,6 @@ export default function OnboardingClustering() {
       ...prev,
       { type: 'merge', sourceKbId, targetKbId, mergedName }
     ])
-  }
-
-  const handleSplitKB = async () => {
-    // For now, just show an alert - we'll implement AI-suggested splits later
-    alert('Split functionality coming soon!')
   }
 
   const handleDeleteKB = (kbId) => {
@@ -482,6 +708,7 @@ export default function OnboardingClustering() {
       const finalClusters = createdKBs.map((kb) => ({
         id: kb.originalClusterId || kb.id,
         name: kb.name,
+        summary: kb.summary,
         items: kb.items
       }))
 
@@ -555,7 +782,6 @@ export default function OnboardingClustering() {
       <KBStructureReview
         kbs={createdKBs}
         onMerge={handleMergeKBs}
-        onSplit={handleSplitKB}
         onDelete={handleDeleteKB}
         onFinalize={handleFinalizeStructure}
       />
@@ -596,13 +822,16 @@ export default function OnboardingClustering() {
 
       {/* Test mode indicator */}
       {isTestMode && (
-        <div className="absolute top-4 left-4 z-30 bg-yellow-900/80 text-yellow-300 px-3 py-2 rounded-lg text-sm font-medium border border-yellow-600/50">
+        <div
+          className="absolute top-4 left-4 z-30 px-3 py-2 rounded-lg text-sm font-medium border"
+          style={{ borderColor: '#62add1', color: '#62add1' }}
+        >
           TEST MODE
         </div>
       )}
 
       {/* Clustering timing notice */}
-      {isLoading && (
+      {/* {isLoading && (
         <div className="absolute top-4 right-4 z-30 bg-stone-900/80 text-stone-200 px-4 py-3 rounded-lg text-sm border border-stone-600/50 backdrop-blur-sm">
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 bg-stone-400 rounded-full animate-pulse"></div>
@@ -610,7 +839,7 @@ export default function OnboardingClustering() {
           </div>
           <div className="text-xs text-stone-300 mt-1">This usually takes 2-5 minutes</div>
         </div>
-      )}
+      )} */}
 
       {/* {(clusteringResults || isLoading) && (
         <div className="absolute bottom-4 left-4 z-30 bg-black/30 text-stone-300 p-3 rounded-lg text-xs backdrop-blur-sm border border-stone-600/30">

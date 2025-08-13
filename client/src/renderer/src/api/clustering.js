@@ -166,71 +166,71 @@ class ClusteringAPI {
     }
   }
 
-  /**
-   * Run clustering analysis with real-time streaming updates
-   * @param {Object} request - Clustering request
-   * @param {Function} onUpdate - Callback for real-time updates
-   * @returns {Promise<Object>} Clustering results
-   */
-  async runClusteringStream(request, onUpdate) {
-    try {
-      const authToken = await this.getAuthToken()
-      const apiUrl = `${API_BASE_URL}/clustering/stream`
+  // /**
+  //  * Run clustering analysis with real-time streaming updates
+  //  * @param {Object} request - Clustering request
+  //  * @param {Function} onUpdate - Callback for real-time updates
+  //  * @returns {Promise<Object>} Clustering results
+  //  */
+  // async runClusteringStream(request, onUpdate) {
+  //   try {
+  //     const authToken = await this.getAuthToken()
+  //     const apiUrl = `${API_BASE_URL}/clustering/stream`
 
-      console.log(`Running streaming clustering for source: ${request.source}`)
+  //     console.log(`Running streaming clustering for source: ${request.source}`)
 
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        },
-        body: JSON.stringify(request)
-      })
+  //     const response = await fetch(apiUrl, {
+  //       method: 'POST',
+  //       headers: {
+  //         'Content-Type': 'application/json',
+  //         Authorization: `Bearer ${authToken}`
+  //       },
+  //       body: JSON.stringify(request)
+  //     })
 
-      if (!response.ok) {
-        throw new Error(`Stream request failed with status: ${response.status}`)
-      }
+  //     if (!response.ok) {
+  //       throw new Error(`Stream request failed with status: ${response.status}`)
+  //     }
 
-      const reader = response.body.getReader()
-      const decoder = new TextDecoder()
-      let buffer = ''
+  //     const reader = response.body.getReader()
+  //     const decoder = new TextDecoder()
+  //     let buffer = ''
 
-      while (true) {
-        const { done, value } = await reader.read()
+  //     while (true) {
+  //       const { done, value } = await reader.read()
         
-        if (done) break
+  //       if (done) break
 
-        buffer += decoder.decode(value, { stream: true })
-        const lines = buffer.split('\n')
-        buffer = lines.pop() || '' // Keep incomplete line in buffer
+  //       buffer += decoder.decode(value, { stream: true })
+  //       const lines = buffer.split('\n')
+  //       buffer = lines.pop() || '' // Keep incomplete line in buffer
 
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            try {
-              const data = JSON.parse(line.slice(6))
-              onUpdate(data)
+  //       for (const line of lines) {
+  //         if (line.startsWith('data: ')) {
+  //           try {
+  //             const data = JSON.parse(line.slice(6))
+  //             onUpdate(data)
               
-              // Return final result when complete
-              if (data.type === 'complete') {
-                return data.result
-              }
+  //             // Return final result when complete
+  //             if (data.type === 'complete') {
+  //               return data.result
+  //             }
               
-              // Throw error if failed
-              if (data.type === 'error') {
-                throw new Error(data.error)
-              }
-            } catch (parseError) {
-              console.error('Failed to parse streaming data:', parseError)
-            }
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Streaming clustering error:', error)
-      throw error
-    }
-  }
+  //             // Throw error if failed
+  //             if (data.type === 'error') {
+  //               throw new Error(data.error)
+  //             }
+  //           } catch (parseError) {
+  //             console.error('Failed to parse streaming data:', parseError)
+  //           }
+  //         }
+  //       }
+  //     }
+  //   } catch (error) {
+  //     console.error('Streaming clustering error:', error)
+  //     throw error
+  //   }
+  // }
 
   
   
@@ -285,9 +285,6 @@ class ClusteringAPI {
       }
 
       const result = await response.json()
-      console.log(
-        `Successfully accepted clusters: ${result.summary?.successfulKBs || 0}/${result.summary?.totalClusters || 0} KBs created`
-      )
       console.log('Accept clusters result:', result)
 
       return result

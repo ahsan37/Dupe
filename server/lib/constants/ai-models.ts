@@ -16,7 +16,7 @@ export interface AIModelConfig {
   customApiKey?: string;
   customModelName?: string;
   isDefault: boolean;
-  graphlitSpecificationId: string; // Pre-created Graphlit specification ID
+  // Graphlit removed
 }
 
 export const AI_MODELS: AIModelConfig[] = [
@@ -30,8 +30,7 @@ export const AI_MODELS: AIModelConfig[] = [
     temperature: 0.3,
     probability: 0.95,
     completionTokenLimit: 2048,
-    isDefault: true,
-    graphlitSpecificationId: 'c17f3806-4973-4243-ae8b-301ea6ff673d'
+    isDefault: true
   },
   {
     id: 'analytical-gpt4',
@@ -43,8 +42,7 @@ export const AI_MODELS: AIModelConfig[] = [
     temperature: 0.3,
     probability: 0.95,
     completionTokenLimit: 3072,
-    isDefault: false,
-    graphlitSpecificationId: 'c6a3a269-75fb-4e11-98e7-3f60068720b2'
+    isDefault: false
   },
   {
     id: 'creative-gpt4',
@@ -56,8 +54,7 @@ export const AI_MODELS: AIModelConfig[] = [
     temperature: 0.9,
     probability: 0.9,
     completionTokenLimit: 2048,
-    isDefault: false,
-    graphlitSpecificationId: 'd2029436-9b50-4bdf-b743-d2b4ddb730ef'
+    isDefault: false
   }
 ];
 
