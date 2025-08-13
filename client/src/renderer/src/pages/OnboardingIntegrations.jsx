@@ -75,6 +75,11 @@ export default function OnboardingIntegrations() {
     navigate('/onboarding-clustering')
   }
 
+  const handleTestClustering = () => {
+    sessionStorage.setItem('onboarding-integrations-complete', 'true')
+    navigate('/onboarding-clustering?test=true')
+  }
+
   const connectedCount = Object.values(connected).filter(Boolean).length
 
   return (
@@ -118,9 +123,9 @@ export default function OnboardingIntegrations() {
                 }
               >
                 <div className="flex flex-col items-center gap-3">
-                  <Icon 
-                    size={24} 
-                    className={isConnected ? 'text-stone-300' : 'text-stone-400'} 
+                  <Icon
+                    size={24}
+                    className={isConnected ? 'text-stone-300' : 'text-stone-400'}
                     style={isConnected ? { color: '#62add1' } : {}}
                   />
                   <span className="text-sm text-stone-300 font-medium">{integration.name}</span>
@@ -144,7 +149,7 @@ export default function OnboardingIntegrations() {
           })}
         </div>
 
-        {/* Bottom Action */}
+        {/* Bottom Actions */}
         <div className="text-center">
           {connectedCount > 0 ? (
             <button
@@ -163,6 +168,18 @@ export default function OnboardingIntegrations() {
               skip for now
             </button>
           )}
+
+          {/* Temporary: Navigate to test clustering flow */}
+          <div className="mt-4">
+            <button
+              onClick={handleTestClustering}
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-lg transition-all duration-200 text-sm font-medium border hover:opacity-90"
+              style={{ borderColor: '#62add1', color: '#62add1' }}
+            >
+              Test Mode
+              <FiArrowRight size={16} />
+            </button>
+          </div>
         </div>
       </div>
     </div>

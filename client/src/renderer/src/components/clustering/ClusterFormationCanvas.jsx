@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
 import { motion, AnimatePresence } from 'framer-motion'
 import { memo } from 'react'
@@ -24,6 +24,36 @@ ParticleLayer.propTypes = {
 
 const ClusterFormationCanvas = ({ clusters, particles, stage, onSelectCluster }) => {
   const [selectedClusterId, setSelectedClusterId] = useState(null)
+  const [phraseIndex, setPhraseIndex] = useState(0)
+  const [showPhrase, setShowPhrase] = useState(false)
+
+  const phrases = [
+    '… uncovering your areas of expertise',
+    '… thinking deeply about your conversations',
+    '… grouping related topics',
+    '… finding patterns in your content'
+  ]
+
+  // Rotate friendly phrases during ingesting/forming for a calm, cohesive vibe
+  useEffect(() => {
+    if (!(stage === 'ingesting' || stage === 'forming')) return
+    const interval = setInterval(() => {
+      setPhraseIndex((prev) => (prev + 1) % phrases.length)
+    }, 5500)
+    return () => clearInterval(interval)
+  }, [stage, phrases.length])
+
+  // Delay the initial appearance by ~2s when entering ingesting/forming
+  useEffect(() => {
+    if (stage === 'ingesting' || stage === 'forming') {
+      setShowPhrase(false)
+      const t = setTimeout(() => setShowPhrase(true), 2000)
+      return () => clearTimeout(t)
+    }
+    // Ensure hidden when leaving stage
+    setShowPhrase(false)
+    return undefined
+  }, [stage])
 
   const handleSelect = (clusterId) => {
     setSelectedClusterId(clusterId)
@@ -78,6 +108,44 @@ const ClusterFormationCanvas = ({ clusters, particles, stage, onSelectCluster })
             </motion.div>
           </motion.div>
         )}
+
+        {/* Subtle rotating phrases (top-right) during ingesting/forming */}
+        {(stage === 'ingesting' || stage === 'forming') && showPhrase && (
+          <motion.div
+            key={`corner-phrases-${phraseIndex}`}
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.5, ease: 'easeOut' }}
+            className="absolute inset-0 z-20 pointer-events-none"
+            aria-live="polite"
+          >
+            <div className="absolute top-4 right-4">
+              <motion.div
+                className="text-stone-300 text-sm sm:text-base font-light tracking-wide whitespace-nowrap"
+                variants={{
+                  show: { transition: { staggerChildren: 0.03 } },
+                  hidden: {}
+                }}
+                initial="hidden"
+                animate="show"
+              >
+                {Array.from(phrases[phraseIndex]).map((char, i) => (
+                  <motion.span
+                    key={`${phraseIndex}-${i}-${char}`}
+                    className="inline-block"
+                    variants={{
+                      hidden: { opacity: 0, y: 2 },
+                      show: { opacity: 1, y: 0, transition: { duration: 0.28, ease: 'easeOut' } }
+                    }}
+                  >
+                    {char === ' ' ? '\u00A0' : char}
+                  </motion.span>
+                ))}
+              </motion.div>
+            </div>
+          </motion.div>
+        )}
       </AnimatePresence>
 
       {/* Particles will now render as long as they exist in state */}
@@ -93,7 +161,7 @@ const ClusterFormationCanvas = ({ clusters, particles, stage, onSelectCluster })
             onClick={() => handleSelect(cluster.id)}
           />
         ))}
-      </div>c
+      </div>
 
       {/* Ingestion UI */}
       {/* {stage === 'ingesting' && (

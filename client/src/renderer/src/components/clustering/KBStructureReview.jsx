@@ -1,12 +1,6 @@
 import { useState } from 'react'
 import PropTypes from 'prop-types'
-import {
-  FiFileText,
-  FiCheck,
-  FiGitMerge,
-  FiTrash2,
-  FiChevronDown
-} from 'react-icons/fi'
+import { FiFileText, FiCheck, FiGitMerge, FiTrash2, FiChevronDown } from 'react-icons/fi'
 
 export default function KBStructureReview({ kbs, onMerge, onDelete, onFinalize }) {
   const [selectedForMerge, setSelectedForMerge] = useState(null)
@@ -45,7 +39,10 @@ export default function KBStructureReview({ kbs, onMerge, onDelete, onFinalize }
             </p>
             {selectedForMerge && (
               <div className="mt-6 inline-flex items-center gap-2 px-3 py-2 bg-stone-600/20 rounded-full border border-stone-600/30">
-                <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: '#62add1' }}></div>
+                <div
+                  className="w-1.5 h-1.5 rounded-full"
+                  style={{ backgroundColor: '#62add1' }}
+                ></div>
                 <p className="text-stone-600 text-xs">
                   Click another KB to merge with &quot;{kbs.find((kb) => kb.id === selectedForMerge)?.name}&quot;
                 </p>
@@ -113,9 +110,9 @@ export default function KBStructureReview({ kbs, onMerge, onDelete, onFinalize }
                             • {item}
                           </div>
                         ))}
-                        {kb.items.length > 3 && (
+                        {kb.itemCount > 3 && (
                           <div className="text-xs text-stone-600">
-                            ... and {kb.items.length - 3} more items
+                            ... and {kb.itemCount - 3} more items
                           </div>
                         )}
                       </div>
@@ -182,11 +179,11 @@ export default function KBStructureReview({ kbs, onMerge, onDelete, onFinalize }
                 onClick={onFinalize}
                 className="flex items-center gap-2 px-8 py-3 rounded-lg transition-colors font-medium text-white bg-stone-700 hover:bg-stone-500"
                 onMouseEnter={(e) => {
-                //   e.target.style.backgroundColor = '#4a8fb8'
+                  //   e.target.style.backgroundColor = '#4a8fb8'
                   e.target.style.transform = 'translateY(-1px)'
                 }}
                 onMouseLeave={(e) => {
-                //   e.target.style.backgroundColor = '#62add1'
+                  //   e.target.style.backgroundColor = '#62add1'
                   e.target.style.transform = 'translateY(0px)'
                 }}
               >

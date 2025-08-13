@@ -190,7 +190,9 @@ export default function KBContentReview({kbs, onRejectItem, onMoveItem, onCreate
 
             <div className="text-center flex-1 mx-6">
               <h2 className="text-xl font-light text-stone-700">{currentKB?.name}</h2>
-              <p className="text-stone-600 text-sm">{currentKB?.items?.length || 0} items</p>
+              <p className="text-stone-600 text-sm">
+                {currentKB?.itemCount ?? (currentKB?.items?.length || 0)} items
+              </p>
             </div>
 
             <button
@@ -258,8 +260,17 @@ export default function KBContentReview({kbs, onRejectItem, onMoveItem, onCreate
                       </div>
                       <div className="text-stone-600 text-sm leading-relaxed">
                         {expandedItems.has(item.id) ? (
-                          <div className="whitespace-pre-wrap">
-                            {item.content || item.preview || 'No content available'}
+                          <div>
+                            {(item.from || item.date) && (
+                              <div className="text-[11px] text-stone-500 mb-1">
+                                {item.from ? `From: ${item.from}` : ''}
+                                {item.from && item.date ? ' • ' : ''}
+                                {item.date ? `Date: ${item.date}` : ''}
+                              </div>
+                            )}
+                            <div className="whitespace-pre-wrap">
+                              {item.content || item.preview || 'No content available'}
+                            </div>
                           </div>
                         ) : (
                           <p className="line-clamp-3">
@@ -372,7 +383,9 @@ export default function KBContentReview({kbs, onRejectItem, onMoveItem, onCreate
                         className="w-full text-left p-3 bg-white hover:bg-stone-50 rounded-lg border border-stone-300 hover:border-stone-400 transition-colors"
                       >
                         <div className="font-medium text-stone-700">{kb.name}</div>
-                        <div className="text-stone-600 text-sm">{kb.items?.length || 0} items</div>
+                        <div className="text-stone-600 text-sm">
+                          {kb.itemCount ?? (kb.items?.length || 0)} items
+                        </div>
                       </button>
                     ))}
                 </div>
