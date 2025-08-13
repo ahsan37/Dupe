@@ -31,7 +31,7 @@ export default function KBStructureReview({ kbs, onMerge, onDelete, onFinalize }
         <div className="max-w-6xl mx-auto flex-1 flex flex-col">
           <div className="text-center mb-8">
             <div className="mt-5 mb-2">
-              <h1 className="text-3xl font-light text-stone-700">Review Your Areas of Expertise</h1>
+              <h1 className="text-3xl font-light text-stone-700">Review Your Focus Areas</h1>
               <div className="w-16 h-0.5 mx-auto mt-3" style={{ backgroundColor: '#62add1' }}></div>
             </div>
             <p className="text-stone-600 text-lg">

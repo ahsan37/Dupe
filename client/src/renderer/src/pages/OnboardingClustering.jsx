@@ -12,219 +12,209 @@ const MOCK_CLUSTERING_RESULTS = {
   clusters: [
     {
       id: 1,
-      name: 'Project Management & Planning',
+      name: 'Project Apollo - Revenue Analysis & Forecasting',
       summary:
-        'Timelines, deliverables, dependencies, and stakeholder coordination across ongoing projects.',
+        'MRR/ARR trends, pipeline-to-revenue conversion, cohort behavior, and forecast adjustments for Project Apollo.',
       items: [
         {
           id: 'item1',
-          title: 'Q4 timeline update',
-          preview: 'Updated dates for mobile release and web GA…'
+          title: 'MRR bridge – May to June [Apollo]',
+          preview: 'Net new, expansion, contraction, churn…'
         },
         {
           id: 'item2',
-          title: 'Risk register – October',
-          preview: 'Identified risks and mitigation owners…'
+          title: 'Pipeline conversion by stage [Apollo]',
+          preview: 'Win rates, cycle time, weighted forecast…'
         },
         {
           id: 'item3',
-          title: 'Sprint planning notes',
-          preview: 'Capacity, carryovers, and top priorities for next sprint…'
+          title: 'Cohort retention – Q2 [Apollo]',
+          preview: 'Logo and revenue retention by join month…'
         },
         {
           id: 'item4',
-          title: 'Client milestone review',
-          preview: 'Feedback from ABC on the design deliverables…'
+          title: 'ARR impact of churn [Apollo]',
+          preview: 'Top drivers and mitigation actions…'
         },
         {
           id: 'item5',
-          title: 'Launch checklist draft',
-          preview: 'Go/no-go criteria and comms plan outline…'
-        },
-        {
-          id: 'item6',
-          title: 'Dependencies with data team',
-          preview: 'Sequencing work with analytics for handoff…'
+          title: 'Bookings vs billings reconciliation [Apollo]',
+          preview: 'Timing differences and adjustments…'
         }
       ]
     },
     {
       id: 2,
-      name: 'Client Communications',
+      name: 'Budget vs Actuals & Variance Drivers',
       summary:
-        'Client feedback, requirement clarifications, SOW changes, support escalations, and relationship updates.',
+        'Budget adherence, variance explanations by function, and run-rate analysis for Project Helios.',
       items: [
         {
+          id: 'item6',
+          title: 'May BvA summary',
+          preview: 'Top variances across HC, COGS, and opex…'
+        },
+        {
           id: 'item7',
-          title: 'ABC Corp feedback',
-          preview: 'Prototype usability notes and follow-ups…'
+          title: 'Headcount variance – GTM',
+          preview: 'Open req timing and ramp impact…'
         },
         {
           id: 'item8',
-          title: 'SOW change request',
-          preview: 'Scope adjustment for integration timeline…'
+          title: 'Cloud spend variance notes',
+          preview: 'Reserved vs on-demand and savings plans…'
         },
         {
           id: 'item9',
-          title: 'Quarterly business review',
-          preview: 'Account health, usage, and expansion opportunities…'
+          title: 'Run-rate exit June',
+          preview: 'Implied Q3 spend trajectory…'
         },
         {
           id: 'item10',
-          title: 'Support escalation thread',
-          preview: 'Priority bug affecting export for VIP client…'
-        },
-        {
-          id: 'item11',
-          title: 'Renewal discussion',
-          preview: 'Pricing questions and contract terms…'
+          title: 'Marketing CAC variance',
+          preview: 'Channel mix and efficiency changes…'
         }
       ]
     },
     {
       id: 3,
-      name: 'Technical Architecture & Development',
+      name: 'Project Apollo - Cash Flow & Working Capital',
       summary:
-        'Architecture decisions, PR reviews, migration plans, and code-level implementation details.',
+        'Cash runway, burn rate, collections, AP aging, DSO/DPO trends, and 13-week cash forecasts.',
       items: [
         {
+          id: 'item11',
+          title: '13‑week cash forecast',
+          preview: 'Inflows, outflows, and sensitivities…'
+        },
+        {
           id: 'item12',
-          title: 'Microservices proposal',
-          preview: 'Event-driven design and service boundaries…'
+          title: 'Collections status – Top 20',
+          preview: 'At-risk accounts and next actions…'
         },
         {
           id: 'item13',
-          title: 'Database migration plan',
-          preview: 'Zero-downtime cutover strategy and rollback…'
+          title: 'DSO trend analysis',
+          preview: 'Segment-level movement and drivers…'
         },
         {
           id: 'item14',
-          title: 'API versioning approach',
-          preview: 'Deprecation policy and compatibility notes…'
+          title: 'AP aging review',
+          preview: 'Over-60 balances and vendor prioritization…'
         },
         {
           id: 'item15',
-          title: 'Code review guidelines',
-          preview: 'Standards for tests, security, and performance…'
-        },
-        {
-          id: 'item16',
-          title: 'Auth token refresh bug',
-          preview: 'Root cause and patch PR link…'
-        },
-        {
-          id: 'item17',
-          title: 'Caching strategy update',
-          preview: 'CDN rules and edge invalidation policy…'
+          title: 'Burn and runway calc',
+          preview: 'Base vs conservative scenario…'
         }
       ]
     },
     {
       id: 4,
-      name: 'Team Coordination & Meetings',
+      name: 'Unit Economics & Pricing',
       summary:
-        'Weekly standups, retrospectives, cross-team syncs, and planning workshops.',
+        'Gross margin by SKU, CAC/LTV, payback periods, and pricing experiment impacts by segment.',
       items: [
         {
+          id: 'item16',
+          title: 'Gross margin by SKU',
+          preview: 'Hosting, support, and partner fees…'
+        },
+        {
+          id: 'item17',
+          title: 'LTV:CAC by segment',
+          preview: 'Enterprise vs mid-market dynamics…'
+        },
+        {
           id: 'item18',
-          title: 'Weekly team standup',
-          preview: 'Blockers, progress, and priorities…'
+          title: 'Payback period changes',
+          preview: 'Impact of new discounting policy…'
         },
         {
           id: 'item19',
-          title: 'Sprint retrospective',
-          preview: 'What went well and action items…'
+          title: 'Pricing A/B results',
+          preview: 'Uplift and elasticity by region…'
         },
         {
           id: 'item20',
-          title: 'Design <> Eng sync',
-          preview: 'Handoff readiness and open questions…'
-        },
-        {
-          id: 'item21',
-          title: 'Incident postmortem',
-          preview: 'Timeline, impact, and prevention measures…'
+          title: 'COGS allocations update',
+          preview: 'Shared services and reclassifications…'
         }
       ]
     },
     {
       id: 5,
-      name: 'Sales & Pipeline',
+      name: 'Executive & Board Reporting',
       summary:
-        'Prospect outreach, discovery notes, deal stages, objections, and next steps.',
+        'Monthly KPI packs, board deck metrics, narrative, and scenario analysis for leadership.',
       items: [
         {
+          id: 'item21',
+          title: 'KPI dashboard – June',
+          preview: 'North Star metrics and leading indicators…'
+        },
+        {
           id: 'item22',
-          title: 'Discovery call notes – Acme',
-          preview: 'Pain points around onboarding and analytics…'
+          title: 'Board deck draft',
+          preview: 'Highlights, risks, and asks…'
         },
         {
           id: 'item23',
-          title: 'Follow-up template v2',
-          preview: 'Refined messaging for security-conscious prospects…'
+          title: 'Scenario analysis',
+          preview: 'Base/Bear/Bull with hiring sensitivity…'
         },
         {
           id: 'item24',
-          title: 'Pipeline review – Week 42',
-          preview: 'Stage changes, forecast, and risks…'
+          title: 'Headcount plan v2',
+          preview: 'Hiring cadence and productivity assumptions…'
         },
         {
           id: 'item25',
-          title: 'Pricing objection handling',
-          preview: 'Bundling strategy and ROI calculator…'
-        },
-        {
-          id: 'item26',
-          title: 'Legal redlines – MSA',
-          preview: 'Data residency and liability clauses…'
+          title: 'Metric definitions refresh',
+          preview: 'Align ARR, MRR, NRR, GRR…'
         }
       ]
     },
     {
       id: 6,
-      name: 'Product Strategy & Roadmap',
+      name: 'Compliance, Audit & Rev Rec',
       summary:
-        'Vision docs, prioritization debates, user research insights, and roadmap planning.',
+        'SOX controls, audit PBC requests, policy updates, and revenue recognition (ASC 606).',
       items: [
         {
+          id: 'item26',
+          title: 'SOX control testing',
+          preview: 'Key control exceptions and remediations…'
+        },
+        {
           id: 'item27',
-          title: '2025 product bets',
-          preview: 'Platform unification and AI-powered workflows…'
+          title: 'Audit PBC list status',
+          preview: 'Open items and target delivery dates…'
         },
         {
           id: 'item28',
-          title: 'Roadmap prioritization',
-          preview: 'RICE scores and dependency notes…'
+          title: 'Rev rec policy – ASC 606',
+          preview: 'Performance obligations and allocation…'
         },
         {
           id: 'item29',
-          title: 'User interviews – highlights',
-          preview: 'Top friction points and requested outcomes…'
+          title: 'Expense policy updates',
+          preview: 'T&E, approvals, and documentation…'
         },
         {
           id: 'item30',
-          title: 'Competitive analysis',
-          preview: 'Feature gaps versus top 3 alternatives…'
-        },
-        {
-          id: 'item31',
-          title: 'Launch comms plan',
-          preview: 'Channels, audiences, and success metrics…'
-        },
-        {
-          id: 'item32',
-          title: 'OKR draft – H1',
-          preview: 'Themes, key results, and owners…'
+          title: 'Access reviews – finance tools',
+          preview: 'Quarterly certification and evidence…'
         }
       ]
     }
   ],
   stats: {
-    totalItems: 32,
+    totalItems: 30,
     totalClusters: 6,
-    noisePoints: 2,
-    accuracy: 0.91,
-    processingTime: 3540
+    noisePoints: 1,
+    accuracy: 0.93,
+    processingTime: 3120
   }
 }
 
@@ -330,85 +320,103 @@ export default function OnboardingClustering() {
           const dateBase = idx === 0 ? '2025-06-01' : '2025-06-02'
           const time = idx === 0 ? '09:34' : '14:12'
           const commonSig = '\n\n—\nBest,\n'
-          if (/Project Management/i.test(kbName)) {
+          if (/Revenue Analysis|Forecasting/i.test(kbName)) {
+            const sender = idx === 0 ? 'Nina (FP&A) <nina@company.com>' : 'Luis (RevOps) <luis@company.com>'
+            const sign = idx === 0 ? 'Nina' : 'Luis'
             return {
-              from: idx === 0 ? 'Priya Shah <priya@company.com>' : 'Jon Ortega <jon@company.com>',
-              to: 'Product Team <product@company.com>',
-              cc: 'Stakeholders <stakeholders@company.com>',
+              from: sender,
+              to: 'Finance <finance@company.com>',
+              cc: 'Leadership <leaders@company.com>',
               date: `${dateBase} ${time}`,
               content:
-                `${item.title || 'Update'}\n\nHi team,\n\nHere are the latest updates on timelines and deliverables:` +
-                `\n• Adjusted mobile release to 11/14 to align QA availability` +
-                `\n• Web GA remains on track for 12/01 pending final approvals` +
-                `\n• Dependencies with Analytics confirmed for week 45` +
-                `\n\nAction Items:\n• Priya to confirm comms plan draft\n• Jon to finalize dependency matrix` +
-                commonSig + (idx === 0 ? 'Priya' : 'Jon')
+                `${item.title || 'Revenue update'}\n\nHi team,\n\nKey movements this cycle:` +
+                `\n• Win rate improved 2.1 pts; mix shift to enterprise` +
+                `\n• Churn concentrated in legacy SMB cohort` +
+                `\n• Forecast pulled forward by $420k after late-stage commit` +
+                `\n\nActions:\n• Validate stage-3 weighting\n• Track cohort churn mitigations` +
+                commonSig + sign
             }
           }
-          if (/Client Communications/i.test(kbName)) {
+          if (/Budget|Actuals|Variance/i.test(kbName)) {
+            const sender = idx === 0 ? 'Omar (FP&A) <omar@company.com>' : 'Priya (Finance) <priya@company.com>'
+            const sign = idx === 0 ? 'Omar' : 'Priya'
             return {
-              from: idx === 0 ? 'Alex Rivera <alex@company.com>' : 'Support Escalations <support@company.com>',
-              to: idx === 0 ? 'Dana (ABC Corp) <dana@abccorp.com>' : 'VIP Watchlist <vip@company.com>',
-              cc: idx === 0 ? 'CSM Team <csm@company.com>' : 'SE Team <solutions@company.com>',
+              from: sender,
+              to: 'Budget Owners <budget-owners@company.com>',
+              cc: 'CFO <cfo@company.com>',
               date: `${dateBase} ${time}`,
               content:
-                `${item.title || 'Client thread'}\n\nHi ${idx === 0 ? 'Dana' : 'team'},\n\n` +
-                (idx === 0
-                  ? 'Thanks for the prototype feedback. We addressed the navigation issue and improved initial load times. Next steps:'
-                  : 'High-priority export bug affecting VIP client has been mitigated. Summary and follow-ups:') +
-                `\n• Patch deployed to staging for validation\n• Tracking performance over the next 48 hours\n• Preparing hotfix for production if needed` +
-                commonSig + (idx === 0 ? 'Alex' : 'Support')
+                `${item.title || 'BvA review'}\n\nHighlights:` +
+                `\n• Opex +4.3% vs plan; HC timing explains 2.7%` +
+                `\n• Cloud variance linked to unreserved burst; SP commit in progress` +
+                `\n• Exit run-rate aligns with Q3 guidance` +
+                commonSig + sign
             }
           }
-          if (/Technical Architecture/i.test(kbName)) {
+          if (/Cash Flow|Working Capital/i.test(kbName)) {
+            const sender = idx === 0 ? 'Grace (Treasury) <grace@company.com>' : 'Arjun (AR) <arjun@company.com>'
+            const sign = idx === 0 ? 'Grace' : 'Arjun'
             return {
-              from: idx === 0 ? 'Mei Lin <mei@company.com>' : 'Arjun Patel <arjun@company.com>',
-              to: 'Engineering <eng@company.com>',
-              cc: 'Architecture Review Board <arb@company.com>',
+              from: sender,
+              to: 'Finance <finance@company.com>',
+              cc: 'Ops <ops@company.com>',
               date: `${dateBase} ${time}`,
               content:
-                `${item.title || 'Design note'}\n\nOverview:\nWe propose adopting an event-driven approach with clearly defined boundaries.` +
-                `\n\nKey Decisions:\n• Use Kafka topics per bounded context\n• Version API via Accept headers\n• Introduce read replicas for analytics` +
-                `\n\nRisks:\n• Cross-context coupling\n• Migration complexity` +
-                commonSig + (idx === 0 ? 'Mei' : 'Arjun')
+                `${item.title || 'Cash update'}\n\nSummary:` +
+                `\n• Collections on track; 3 at-risk accounts flagged` +
+                `\n• DSO up 2 days due to enterprise billing terms` +
+                `\n• AP prioritization to protect discounts` +
+                `\n\nNext steps:\n• Outreach cadence on top-20\n• Review PO-based invoicing` +
+                commonSig + sign
             }
           }
-          if (/Team Coordination/i.test(kbName)) {
+          if (/Unit Economics|Pricing/i.test(kbName)) {
+            const sender = idx === 0 ? 'Maya (FP&A) <maya@company.com>' : 'Leo (Analytics) <leo@company.com>'
+            const sign = idx === 0 ? 'Maya' : 'Leo'
             return {
-              from: idx === 0 ? 'Team Bot <noreply@company.com>' : 'Scrum Master <scrum@company.com>',
-              to: 'Engineering <eng@company.com>',
-              date: `${dateBase} ${time}`,
-              content:
-                `${item.title || 'Standup' }\n\nYesterday:\n• Finished auth token refresh\n• Reviewed caching PR` +
-                `\n\nToday:\n• Ship export hotfix\n• Pair on data ingestion` +
-                `\n\nBlockers:\n• Awaiting credentials for partner sandbox` +
-                commonSig + (idx === 0 ? 'Team Bot' : 'Rae')
-            }
-          }
-          if (/Sales & Pipeline/i.test(kbName)) {
-            return {
-              from: idx === 0 ? 'Jordan (AE) <jordan@company.com>' : 'Jordan (AE) <jordan@company.com>',
-              to: idx === 0 ? 'Acme Buying Team <team@acme.com>' : 'Sales Leadership <sales@company.com>',
-              cc: idx === 0 ? 'SE Team <solutions@company.com>' : 'RevOps <revops@company.com>',
-              date: `${dateBase} ${time}`,
-              content:
-                `${item.title || 'Discovery notes'}\n\nHighlights from the discovery:` +
-                `\n• Onboarding friction around SSO setup\n• Need export audit logs\n• Security review in two weeks` +
-                `\n\nNext Steps:\n• Share revised proposal\n• Schedule technical validation` +
-                commonSig + 'Jordan'
-            }
-          }
-          if (/Product Strategy/i.test(kbName)) {
-            return {
-              from: idx === 0 ? 'Maya (PM) <maya@company.com>' : 'Rahul (PMM) <rahul@company.com>',
+              from: sender,
               to: 'Leadership <leaders@company.com>',
-              cc: 'Product <product@company.com>',
+              cc: 'GTM <gtm@company.com>',
               date: `${dateBase} ${time}`,
               content:
-                `${item.title || 'Roadmap discussion'}\n\nContext:\nWe synthesized research and competitive analysis.` +
-                `\n\nTop Themes:\n• Platform unification\n• AI-assisted workflows\n• Admin productivity` +
-                `\n\nProposed Bets:\n• Consolidate editors\n• Embed summarization and routing\n• Improve permissions UX` +
-                commonSig + (idx === 0 ? 'Maya' : 'Rahul')
+                `${item.title || 'Unit economics'}\n\nNotes:` +
+                `\n• GM +180 bps after support reclass` +
+                `\n• LTV:CAC improved to 3.1x in mid-market` +
+                `\n• Pricing test B shows +6% ARPU with stable win rate` +
+                commonSig + sign
+            }
+          }
+          if (/Executive|Board/i.test(kbName)) {
+            const sender = idx === 0 ? 'CFO <cfo@company.com>' : 'FP&A <fpa@company.com>'
+            const sign = idx === 0 ? 'CFO' : 'FP&A'
+            return {
+              from: sender,
+              to: 'Board <board@company.com>',
+              cc: 'CEO <ceo@company.com>',
+              date: `${dateBase} ${time}`,
+              content:
+                `${item.title || 'KPI pack'}\n\nOverview:` +
+                `\n• Growth steady; quality improving` +
+                `\n• Runway 18 months on Base; 16 on Bear` +
+                `\n• Key asks in appendix` +
+                commonSig + sign
+            }
+          }
+          if (/Compliance|Audit|Rev Rec/i.test(kbName)) {
+            return {
+              from:
+                idx === 0
+                  ? 'Compliance <compliance@company.com>'
+                  : 'Controller <controller@company.com>',
+              to: 'Finance <finance@company.com>',
+              cc: 'Auditors <audit@firm.com>',
+              date: `${dateBase} ${time}`,
+              content:
+                `${item.title || 'Controls update'}\n\nStatus:` +
+                `\n• SOX testing on track; no key exceptions` +
+                `\n• Rev rec memo drafted for multi-element deals` +
+                `\n• Access certification window opens next week` +
+                commonSig + (idx === 0 ? 'Compliance' : 'Controller')
             }
           }
           // Fallback
@@ -469,7 +477,7 @@ export default function OnboardingClustering() {
 
     try {
       console.log('Running mock clustering for testing...')
-      await new Promise((resolve) => setTimeout(resolve, 20000))
+      await new Promise((resolve) => setTimeout(resolve, 12000))
 
       const formattedResults = clusteringAPI.formatForVisualization(MOCK_CLUSTERING_RESULTS)
       setClusteringResults(formattedResults)
