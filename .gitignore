@@ -74,3 +74,24 @@ __pycache__/
 .vscode/
 .idea/
 
+# Additional safety for sensitive files
+*.key
+*.pem
+*.p12
+.env*
+.secrets
+config.local.*
+
+# OS generated files
+Thumbs.db
+ehthumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+
+# Package manager lock files (optional - you might want to keep these)
+# package-lock.json
+# pnpm-lock.yaml
+# yarn.lock
+
