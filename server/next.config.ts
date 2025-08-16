@@ -1,3 +1,6 @@
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const path = require('path');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     images: {
@@ -23,6 +26,14 @@ const nextConfig = {
     // Ignore TypeScript errors during build for deployment
     typescript: {
         ignoreBuildErrors: true,
+    },
+    webpack: (config) => {
+        config.resolve = config.resolve || {};
+        config.resolve.alias = {
+            ...(config.resolve.alias || {}),
+            '@': path.resolve(__dirname),
+        };
+        return config;
     },
 };
 
