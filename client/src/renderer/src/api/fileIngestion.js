@@ -1,6 +1,6 @@
 import { supabase } from '../supabaseClient'
 
-const API_BASE_URL = 'http://localhost:3000/api'; // Extracted base URL
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL; // Extracted base URL
 
 /**
  * API service for file ingestion to knowledge bases
