@@ -49,6 +49,10 @@
     "simplex-noise": "^4.0.3",
     "tailwindcss": "^4.1.11",
     "postcss": "^8.5.6",
+    "typescript": "^5",
+    "@types/node": "^20",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
     "three": "^0.178.0",
     "umap-js": "^1.4.0",
     "uuid": "^9.0.1"
@@ -58,16 +62,11 @@
     "@types/html-to-text": "^9.0.4",
     "@types/jsonwebtoken": "^9.0.9",
     "@types/mailparser": "^3.4.6",
-    "@types/node": "^20",
-    "@types/react": "^18.3.3",
-    "@types/react-dom": "^18.3.0",
     "@types/uuid": "^9.0.8",
     "autoprefixer": "^10.4.21",
     "dotenv-cli": "^8.0.0",
     "eslint": "^9",
     "eslint-config-next": "15.3.3",
-    
-    "tsx": "^4.16.2",
-    "typescript": "^5"
+    "tsx": "^4.16.2"
   }
 }
