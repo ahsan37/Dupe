@@ -19,7 +19,7 @@ const createAssistantMessage = (id, respondingKBs) => ({
   citations: [],
   isStreaming: true,
   timestamp: new Date(),
-  respondingKBs // Only store the KB info we need, not redundant selectedKBs array
+  respondingKBs
 })
 const createErrorMessage = (content) => ({
   id: Date.now(),
@@ -42,13 +42,6 @@ export default function Ask() {
 
   const messagesEndRef = useRef(null)
 
-  // Reset conversation context
-  const resetConversation = useCallback(() => {
-    setMessages([])
-    setLastResponseId(null)
-    setHasStartedChat(false)
-    setError(null)
-  }, [])
 
   const availableKBs = useMemo(
     () =>
@@ -76,7 +69,6 @@ export default function Ask() {
     }
   }, [kbLoading, knowledgeBases, selectedKBs.length])
 
-  // Auto-scroll to bottom when new messages are added
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
@@ -97,7 +89,6 @@ export default function Ask() {
     setMessages((prev) => [...prev, userMessage])
     setQuery('')
 
-    // Create placeholder assistant message for streaming
     const assistantMessageId = Date.now() + 1
     setStreamingMessageId(assistantMessageId)
     const respondingKBsInfo = selectedKBs
