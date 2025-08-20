@@ -167,6 +167,7 @@ export async function POST(req: NextRequest) {
                   p_raw_text: item.preview
                 });
 
+
                 if (itemError) {
                   throw new Error(`create_knowledge_item failed: ${itemError.message || 'Unknown error'}`);
                 }

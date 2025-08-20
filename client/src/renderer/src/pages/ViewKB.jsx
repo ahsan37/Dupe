@@ -22,25 +22,21 @@ import {
 export default function ViewKB() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const {
-    knowledgeBases,
-    deleteKnowledgeBase,
-    updateKnowledgeBase,
-    loading: kbLoading,
-    isUpdating: kbUpdating
-  } = useKnowledgeBases()
-  const {
-    knowledgeItems,
-    loading: itemsLoading,
-    updateKnowledgeItem,
-    isUpdating: itemUpdating
-  } = useKnowledgeItems(id)
+  const { knowledgeBases, deleteKnowledgeBase, updateKnowledgeBase, loading: kbLoading, isUpdating: kbUpdating} = useKnowledgeBases()
+  const { knowledgeItems, deleteKnowledgeItem, loading: itemsLoading, updateKnowledgeItem, isUpdating: itemUpdating, isDeleting} = useKnowledgeItems(id)
 
   // Simple state management
   const [selectedItem, setSelectedItem] = useState(null)
   const [showContentModal, setShowContentModal] = useState(false)
   const [showShareModal, setShowShareModal] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
+  
+  // Confirmation modal state
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [itemToDelete, setItemToDelete] = useState(null)
+  const [deleteError, setDeleteError] = useState(null)
+  const [showDeleteKBConfirm, setShowDeleteKBConfirm] = useState(false)
+  const [kbDeleteError, setKbDeleteError] = useState(null)
 
   // Editing state management
   const [editingKBTitle, setEditingKBTitle] = useState(false)
@@ -66,19 +62,56 @@ export default function ViewKB() {
       item.raw_text?.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
-  const handleDeleteKB = async () => {
-    if (
-      !confirm('Are you sure you want to delete this knowledge base? This action cannot be undone.')
-    ) {
-      return
-    }
+  const handleDeleteKB = () => {
+    setKbDeleteError(null)
+    setShowDeleteKBConfirm(true)
+  }
 
+  const confirmDeleteKB = async () => {
     try {
       await deleteKnowledgeBase(id)
       navigate('/kbmanager')
     } catch (err) {
       console.error('Error deleting KB:', err)
+      setKbDeleteError(err.message)
     }
+  }
+
+  const cancelDeleteKB = () => {
+    setShowDeleteKBConfirm(false)
+    setKbDeleteError(null)
+  }
+
+  const handleDeleteItem = (item) => {
+    setItemToDelete(item)
+    setDeleteError(null)
+    setShowDeleteConfirm(true)
+  }
+
+  const confirmDeleteItem = async () => {
+    if (!itemToDelete) return
+
+    try {
+      await deleteKnowledgeItem(itemToDelete.id)
+      console.log('Item deleted successfully')
+      setShowDeleteConfirm(false)
+      setItemToDelete(null)
+      setDeleteError(null)
+      
+      // Close content modal if the deleted item was being viewed
+      if (selectedItem?.id === itemToDelete.id) {
+        closeContentModal()
+      }
+    } catch (err) {
+      console.error('Error deleting item:', err)
+      setDeleteError(err.message)
+    }
+  }
+
+  const cancelDeleteItem = () => {
+    setShowDeleteConfirm(false)
+    setItemToDelete(null)
+    setDeleteError(null)
   }
 
   // KB Title editing functions
@@ -493,6 +526,15 @@ export default function ViewKB() {
                           >
                             <FiMaximize2 className="w-4 h-4" />
                           </button>
+                          <button
+                            className="p-2 text-red-400 hover:text-red-600 transition-colors"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleDeleteItem(item)
+                            }}
+                          >
+                            <FiTrash2 className="w-4 h-4" />
+                          </button>
                         </div>
                       </div>
                     )}
@@ -659,6 +701,12 @@ export default function ViewKB() {
                     Copy Content
                   </button>
                   <button
+                    onClick={() => handleDeleteItem(selectedItem)}
+                    className="px-4 py-2 text-red-600 border border-red-300 rounded-lg hover:bg-red-50 transition-colors text-sm font-medium"
+                  >
+                    Delete
+                  </button>
+                  <button
                     onClick={startModalEdit}
                     className="px-4 py-2 text-white rounded-lg transition-colors text-sm font-medium bg-stone-800 hover:bg-stone-900"
                   >
@@ -677,6 +725,145 @@ export default function ViewKB() {
         onClose={() => setShowShareModal(false)}
         preselectedKBId={id}
       />
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && itemToDelete && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full">
+            <div className="p-6">
+              <div className="flex items-center space-x-3 mb-4">
+                <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                  <FiTrash2 className="w-5 h-5 text-red-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-medium text-stone-900">Delete Content</h3>
+                  <p className="text-sm text-stone-500">This action cannot be undone</p>
+                </div>
+              </div>
+
+              <div className="mb-6">
+                <p className="text-sm text-stone-700 mb-2">
+                  Are you sure you want to delete this content?
+                </p>
+                <div className="bg-stone-50 rounded-lg p-3 border">
+                  <div className="flex items-center space-x-2 mb-1">
+                    <span className="text-lg">{getSourceTypeIcon(itemToDelete.source_type)}</span>
+                    <p className="font-medium text-stone-900 text-sm">
+                      {itemToDelete.title || 'Untitled Content'}
+                    </p>
+                  </div>
+                  {itemToDelete.raw_text && (
+                    <p className="text-xs text-stone-500 truncate">
+                      {itemToDelete.raw_text.substring(0, 100)}...
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {deleteError && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                  <p className="text-sm text-red-700">{deleteError}</p>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end space-x-3">
+                <button
+                  onClick={cancelDeleteItem}
+                  className="px-4 py-2 text-stone-600 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmDeleteItem}
+                  disabled={isDeleting}
+                  className="px-4 py-2 text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors text-sm font-medium flex items-center space-x-2"
+                >
+                  {isDeleting ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      <span>Deleting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <FiTrash2 className="w-4 h-4" />
+                      <span>Delete</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* KB Delete Confirmation Modal */}
+      {showDeleteKBConfirm && kb && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full">
+            <div className="p-6">
+              <div className="flex items-center space-x-3 mb-4">
+                <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                  <FiTrash2 className="w-5 h-5 text-red-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-medium text-stone-900">Delete Knowledge Base</h3>
+                  <p className="text-sm text-stone-500">This action cannot be undone</p>
+                </div>
+              </div>
+
+              <div className="mb-6">
+                <p className="text-sm text-stone-700 mb-3">
+                  Are you sure you want to delete this knowledge base? This will permanently remove:
+                </p>
+                <ul className="text-sm text-stone-600 space-y-1 mb-4">
+                  <li>• All {knowledgeItems.length} content items</li>
+                  <li>• All vector embeddings in Pinecone</li>
+                  <li>• All sharing permissions</li>
+                  <li>• The knowledge base itself</li>
+                </ul>
+                <div className="bg-stone-50 rounded-lg p-3 border">
+                  <p className="font-medium text-stone-900 text-sm">{kb.name}</p>
+                  <p className="text-xs text-stone-500 mt-1">
+                    Created {new Date(kb.created_at).toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
+
+              {kbDeleteError && (
+                <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                  <p className="text-sm text-red-700">{kbDeleteError}</p>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end space-x-3">
+                <button
+                  onClick={cancelDeleteKB}
+                  className="px-4 py-2 text-stone-600 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmDeleteKB}
+                  disabled={kbLoading}
+                  className="px-4 py-2 text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors text-sm font-medium flex items-center space-x-2"
+                >
+                  {kbLoading ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      <span>Deleting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <FiTrash2 className="w-4 h-4" />
+                      <span>Delete Knowledge Base</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

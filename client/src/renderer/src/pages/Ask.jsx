@@ -3,15 +3,17 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import { pineconeAPI } from '../api'
-import KBSelector from '../components/KBSelector'
+import DupeSelector from '../components/DupeSelector'
 import AskCard from '../components/AskCard'
 import ChatMessage from '../components/ChatMessage'
+
 const createUserMessage = (content) => ({
   id: Date.now(),
   type: 'user',
   content,
   timestamp: new Date()
 })
+
 const createAssistantMessage = (id, respondingKBs) => ({
   id,
   type: 'assistant',
@@ -21,6 +23,7 @@ const createAssistantMessage = (id, respondingKBs) => ({
   timestamp: new Date(),
   respondingKBs
 })
+
 const createErrorMessage = (content) => ({
   id: Date.now(),
   type: 'error',
@@ -30,7 +33,7 @@ const createErrorMessage = (content) => ({
 
 export default function Ask() {
   const { knowledgeBases, loading: kbLoading } = useKnowledgeBases()
-  const [selectedKBs, setSelectedKBs] = useState([])
+  const [selectedDupes, setSelectedDupes] = useState([])
   const [query, setQuery] = useState('')
   const [messages, setMessages] = useState([])
 
@@ -41,7 +44,6 @@ export default function Ask() {
   const [lastResponseId, setLastResponseId] = useState(null)
 
   const messagesEndRef = useRef(null)
-
 
   const availableKBs = useMemo(
     () =>
@@ -54,20 +56,57 @@ export default function Ask() {
 
   const kbLookup = useMemo(() => new Map(availableKBs.map((kb) => [kb.id, kb])), [availableKBs])
 
+  // Convert selected dupes to their KBs
+  const selectedKBs = useMemo(() => {
+    if (selectedDupes.length === 0) return []
+    
+    const kbIds = []
+    selectedDupes.forEach(dupeId => {
+      if (dupeId === 'my-dupe') {
+        // Get all user's own KBs
+        availableKBs.filter(kb => kb.is_own).forEach(kb => kbIds.push(kb.id))
+      } else {
+        // Get all KBs from this specific dupe - match the logic from DupeSelector
+        availableKBs
+          .filter(kb => 
+            !kb.is_own && 
+            (kb.owner_user_id === dupeId || kb.owner_display_name === dupeId)  // Fixed: handle both cases
+          )
+          .forEach(kb => kbIds.push(kb.id))
+      }
+    })
+    
+    return [...new Set(kbIds)] // Remove duplicates
+  }, [selectedDupes, availableKBs])
+
+
+
   const updateMessage = useCallback((messageId, updates) => {
     setMessages((prev) => prev.map((msg) => (msg.id === messageId ? { ...msg, ...updates } : msg)))
   }, [])
 
+  // Auto-select user's own dupe when KBs load
   useEffect(() => {
-    if (!kbLoading && knowledgeBases.length > 0 && selectedKBs.length === 0) {
-      const firstOwnKB = knowledgeBases.find((kb) => kb.is_own)
-      if (firstOwnKB) {
-        setSelectedKBs([firstOwnKB.id])
-      } else {
-        setSelectedKBs([knowledgeBases[0].id])
+    console.log('Auto-select check:', { 
+      kbLoading, 
+      kbCount: knowledgeBases.length, 
+      selectedDupesCount: selectedDupes.length,
+      hasOwnKBs: knowledgeBases.some((kb) => kb.is_own)
+    })
+    
+    if (!kbLoading && knowledgeBases.length > 0 && selectedDupes.length === 0) {
+      const hasOwnKBs = knowledgeBases.some((kb) => kb.is_own)
+      if (hasOwnKBs) {
+        console.log('Auto-selecting my-dupe')
+        setSelectedDupes(['my-dupe'])
+      } else if (knowledgeBases.length > 0) {
+        const firstKB = knowledgeBases[0]
+        const firstDupeId = firstKB.owner_user_id || firstKB.owner_display_name || 'unknown'
+        console.log('Auto-selecting first dupe:', firstDupeId)
+        setSelectedDupes([firstDupeId])
       }
     }
-  }, [kbLoading, knowledgeBases, selectedKBs.length])
+  }, [kbLoading, knowledgeBases, selectedDupes.length])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -204,9 +243,9 @@ export default function Ask() {
               <h1 className="text-6xl font-extralight tracking-tight bg-gradient-to-r from-stone-700 via-amber-900 to-stone-700 bg-clip-text text-transparent transition-all duration-500 ease-out">
                 Ask
               </h1>
-              <KBSelector
-                selectedKBs={selectedKBs}
-                onSelectKBs={setSelectedKBs}
+              <DupeSelector
+                selectedDupes={selectedDupes}
+                onSelectDupes={setSelectedDupes}
                 availableKBs={availableKBs}
               />
             </div>

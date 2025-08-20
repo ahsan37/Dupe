@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateUserAndGetClient, extractAuthToken } from '@/lib/utils/auth';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import { fetchKnowledgeBaseDetails } from '@/lib/data/supabase';
+import { pineconeService } from '@/lib/services/vectorstore/pinecone-service';
 
 export async function OPTIONS() {
     return handleOptionsRequest();
@@ -138,21 +139,47 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
             );
         }
 
-        // Use the delete_knowledge_base RPC function
+        let kbDetails;
+        try {
+            kbDetails = await fetchKnowledgeBaseDetails(kbId, supabaseClient);
+        } catch (error) {
+            console.error('Error fetching knowledge base details:', error);
+            return NextResponse.json(
+                { error: 'Knowledge base not found or access denied' },
+                { status: 404, headers: corsHeaders }
+            );
+        }
+
+        console.log(`Deleting Pinecone vectors for KB ${kbId} (dupe: ${kbDetails.dupe_id})`);
+        const pineconeResult = await pineconeService.deleteKnowledgeBaseContent(
+            kbDetails.dupe_id, 
+            kbId
+        );
+
+        if (!pineconeResult.success) {
+            console.error('Failed to delete from Pinecone:', pineconeResult.error);
+            console.warn('Proceeding with Supabase deletion despite Pinecone error');
+        }
+
+        // Then delete from Supabase
         const { error } = await supabaseClient
             .rpc('delete_knowledge_base', {
                 p_kb_id: kbId
             });
 
         if (error) {
-            console.error('Error deleting knowledge base:', error);
+            console.error('Error deleting knowledge base from Supabase:', error);
             return NextResponse.json(
                 { error: 'Failed to delete knowledge base' },
                 { status: 500, headers: corsHeaders }
             );
         }
 
-        return NextResponse.json({ success: true }, { headers: corsHeaders });
+        console.log(`Successfully deleted knowledge base ${kbId}`);
+        return NextResponse.json({ 
+            success: true,
+            pineconeDeleted: pineconeResult.success 
+        }, { headers: corsHeaders });
 
     } catch (error: unknown) {
         console.error('Error in knowledge-bases DELETE:', error);

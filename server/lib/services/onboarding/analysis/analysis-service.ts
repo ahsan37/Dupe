@@ -41,7 +41,7 @@ export class AnalysisService {
       systemPrompt,
       `User Prompt: ${userPrompt}\n\nRespond in JSON format: {"name": "Your proposed name"}`,
       'gpt-4o',
-      2048 // Higher limit for naming
+      2048 
     );
     console.log(`[analysis-service.ts] Successfully named cluster: ${JSON.stringify(response)}`);
     return response.name;
@@ -78,7 +78,7 @@ export class AnalysisService {
     const contentPreviews = cluster.slice(0, 8).map(p => p.point.metadata.content);
     
     const userPrompt = `
-      Based on these email subjects and content previews, what is a one-sentence summary for this cluster?
+      Based on these email subjects and content previews, write a summary for this cluster?
       
       Email Subjects:
       ${subjects.join('\n')}
@@ -91,7 +91,7 @@ export class AnalysisService {
       systemPrompt,
       `User Prompt: ${userPrompt}\n\nRespond in JSON format: {"summary": "Your proposed summary"}`,
       'gpt-4o',
-      2048 // Higher limit for summarization
+      2048 
     );
     return response.summary;
   }
@@ -129,7 +129,7 @@ export class AnalysisService {
         systemPrompt,
         userPrompt,
         'gpt-4o',
-        3072 // Higher limit for reclassification analysis
+        3072 
       );
       
 

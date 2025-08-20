@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '../supabaseClient'
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'
+
 export function useKnowledgeItems(kbId) {
   const [knowledgeItems, setKnowledgeItems] = useState([])
   const [loading, setLoading] = useState(true)
@@ -8,6 +10,17 @@ export function useKnowledgeItems(kbId) {
   const [isAdding, setIsAdding] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+
+  /**
+   * Get authentication token from Supabase session
+   */
+  const getAuthToken = async () => {
+    const { data: { session }, error } = await supabase.auth.getSession()
+    if (error || !session) {
+      throw new Error('Not authenticated')
+    }
+    return session.access_token
+  }
 
   const fetchKnowledgeItems = useCallback(async () => {
     if (!kbId) {
@@ -18,15 +31,34 @@ export function useKnowledgeItems(kbId) {
     setLoading(true)
     setError(null)
     try {
-      const { data, error: fetchError } = await supabase
-        .from('knowledge_items')
-        .select('*')
-        .eq('kb_id', kbId)
-        .order('ingested_at', { ascending: false })
+      const authToken = await getAuthToken()
+      const apiUrl = `${API_BASE_URL}/knowledge-bases/${kbId}/items`
 
-      if (fetchError) throw fetchError
+      const response = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        }
+      })
 
-      setKnowledgeItems(data || [])
+      if (!response.ok) {
+        let errorData = {
+          error: `Request failed with status: ${response.status} ${response.statusText}`
+        }
+        try {
+          const text = await response.text()
+          if (text) {
+            errorData = JSON.parse(text)
+          }
+        } catch (e) {
+          console.error('Failed to parse error response as JSON:', e)
+        }
+        throw new Error(errorData.error || `Request failed with status: ${response.status}`)
+      }
+
+      const data = await response.json()
+      setKnowledgeItems(data.knowledge_items || [])
     } catch (err) {
       setError(err.message)
     } finally {
@@ -70,17 +102,46 @@ export function useKnowledgeItems(kbId) {
     setIsUpdating(true)
     setError(null)
     try {
-      const { data, error: updateError } = await supabase
-        .from('knowledge_items')
-        .update(updates)
-        .eq('id', itemId)
-        .eq('kb_id', kbId)
-        .select()
-        .single()
+      const authToken = await getAuthToken()
+      const apiUrl = `${API_BASE_URL}/knowledge-items/${itemId}`
 
-      if (updateError) throw updateError
-      await fetchKnowledgeItems() // Refetch
-      return data
+      const response = await fetch(apiUrl, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
+        body: JSON.stringify(updates)
+      })
+
+      if (!response.ok) {
+        let errorData = {
+          error: `Request failed with status: ${response.status} ${response.statusText}`
+        }
+        try {
+          const text = await response.text()
+          if (text) {
+            errorData = JSON.parse(text)
+          }
+        } catch (e) {
+          console.error('Failed to parse error response as JSON:', e)
+        }
+        throw new Error(errorData.error || `Request failed with status: ${response.status}`)
+      }
+
+      const data = await response.json()
+      
+      // Log vector update status if available
+      if (data.pineconeUpdated !== null) {
+        if (data.pineconeUpdated) {
+          console.log('✅ Content and vectors updated successfully')
+        } else if (data.vectorUpdateError) {
+          console.warn('⚠️ Content updated but vector update failed:', data.vectorUpdateError)
+        }
+      }
+      
+      await fetchKnowledgeItems() 
+      return data.knowledge_item
     } catch (err) {
       setError(err.message)
       throw err
@@ -93,15 +154,39 @@ export function useKnowledgeItems(kbId) {
     setIsDeleting(true)
     setError(null)
     try {
-      const { error: deleteError } = await supabase
-        .from('knowledge_items')
-        .delete()
-        .eq('id', itemId)
-        .eq('kb_id', kbId)
+      const authToken = await getAuthToken()
+      const apiUrl = `${API_BASE_URL}/knowledge-items/${itemId}`
 
-      if (deleteError) throw deleteError
+      console.log(`Deleting knowledge item: ${itemId}`)
+
+      const response = await fetch(apiUrl, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        }
+      })
+
+      if (!response.ok) {
+        let errorData = {
+          error: `Request failed with status: ${response.status} ${response.statusText}`
+        }
+        try {
+          const text = await response.text()
+          if (text) {
+            errorData = JSON.parse(text)
+          }
+        } catch (e) {
+          console.error('Failed to parse error response as JSON:', e)
+        }
+        throw new Error(errorData.error || `Request failed with status: ${response.status}`)
+      }
+
+      const result = await response.json()
+      console.log(`Successfully deleted knowledge item: ${itemId}`, result)
+      
       await fetchKnowledgeItems() // Refetch
-      return itemId
+      return result
     } catch (err) {
       setError(err.message)
       throw err

@@ -198,16 +198,16 @@ Bob adds that write operations are safeguarded with **idempotency keys** to prev
 
 ${noContextGuidance}
 
-CONTEXT START
+AVAILABLE KNOWLEDGE FROM ${queriedPeopleDisplay.toUpperCase()}:
 ${context}
-CONTEXT END
+--- END OF KNOWLEDGE ---
 
 `
 
 const userPrompt = `
 Question: ${question}
 
-Please provide a comprehensive answer following the above rules and context.
+Please provide a comprehensive answer following the above rules and knowlege.
 `;
 
     // Optional: Log the full system and user prompts that will be sent to the LLM

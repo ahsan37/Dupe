@@ -190,7 +190,6 @@ export async function POST(req: NextRequest) {
             // Stream callback
             (chunk) => {
               try {
-                // If this is a complete chunk with corrected citations, send metadata with corrected citations
                 if (chunk.type === 'complete' && chunk.correctedCitations) {
                   finalCitations = chunk.correctedCitations;
                   
