@@ -1,0 +1,126 @@
+-- Migration: Update get_user_accessible_knowledge_bases function to remove permission column
+-- This fixes the error caused by removing the permission column
+
+-- Drop the existing function first
+DROP FUNCTION IF EXISTS public.get_user_accessible_knowledge_bases(uuid);
+
+-- Recreate without permission column
+CREATE OR REPLACE FUNCTION public.get_user_accessible_knowledge_bases(
+    p_user_id uuid
+)
+RETURNS TABLE(
+    id uuid,
+    name text,
+    visibility text,
+    created_at timestamptz,
+    summary text,
+    dupe_id uuid,
+    document_count integer,
+    is_own boolean,
+    is_connected boolean,
+    access_type text,
+    owner_dupe_id uuid,
+    owner_user_id uuid,
+    owner_display_name text,
+    owner_avatar_url text
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    RETURN QUERY
+    
+    -- 1. User's own knowledge bases
+    SELECT 
+        kb.id,
+        kb.name,
+        kb.visibility,
+        kb.created_at,
+        kb.summary,
+        kb.dupe_id,
+        COALESCE((
+            SELECT COUNT(*)::INTEGER 
+            FROM knowledge_items ki 
+            WHERE ki.kb_id = kb.id
+        ), 0) as document_count,
+        TRUE as is_own,
+        FALSE as is_connected,
+        'owner'::TEXT as access_type,
+        NULL::UUID as owner_dupe_id,
+        NULL::UUID as owner_user_id,
+        NULL::TEXT as owner_display_name,
+        NULL::TEXT as owner_avatar_url
+    FROM knowledge_bases kb
+    JOIN dupes d ON kb.dupe_id = d.id
+    WHERE d.user_id = p_user_id
+    
+    UNION ALL
+    
+    -- 2. KBs from connections where owner set visibility="public" (auto-access)
+    SELECT 
+        kb.id,
+        kb.name,
+        kb.visibility,
+        kb.created_at,
+        kb.summary,
+        kb.dupe_id,
+        COALESCE((
+            SELECT COUNT(*)::INTEGER 
+            FROM knowledge_items ki 
+            WHERE ki.kb_id = kb.id
+        ), 0) as document_count,
+        FALSE as is_own,
+        TRUE as is_connected,
+        'connections'::TEXT as access_type,
+        owner_d.id as owner_dupe_id,
+        owner_d.user_id as owner_user_id,
+        COALESCE(owner_d.display_name, 'Unknown User') as owner_display_name,
+        COALESCE(owner_d.avatar_url, '') as owner_avatar_url
+    FROM knowledge_bases kb
+    JOIN dupes owner_d ON kb.dupe_id = owner_d.id
+    JOIN dupe_connections dc ON (
+        (dc.user_a = owner_d.user_id AND dc.user_b = p_user_id)
+        OR 
+        (dc.user_b = owner_d.user_id AND dc.user_a = p_user_id)
+    )
+    WHERE dc.status = 'accepted'
+        AND kb.visibility = 'public'
+        AND owner_d.user_id != p_user_id
+    
+    UNION ALL
+    
+    -- 3. Private KBs specifically shared with me  
+    SELECT 
+        kb.id,
+        kb.name,
+        kb.visibility,
+        kb.created_at,
+        kb.summary,
+        kb.dupe_id,
+        COALESCE((
+            SELECT COUNT(*)::INTEGER 
+            FROM knowledge_items ki 
+            WHERE ki.kb_id = kb.id
+        ), 0) as document_count,
+        FALSE as is_own,
+        TRUE as is_connected,
+        'shared'::TEXT as access_type,
+        owner_d.id as owner_dupe_id,
+        owner_d.user_id as owner_user_id,
+        COALESCE(owner_d.display_name, 'Unknown User') as owner_display_name,
+        COALESCE(owner_d.avatar_url, '') as owner_avatar_url
+    FROM knowledge_base_access kba
+    JOIN knowledge_bases kb ON kba.kb_id = kb.id
+    JOIN dupes owner_d ON kb.dupe_id = owner_d.id
+    WHERE kba.grantee_user_id = p_user_id
+    
+    ORDER BY created_at DESC;
+END;
+$$;
+
+-- Grant execute permission to authenticated users
+GRANT EXECUTE ON FUNCTION public.get_user_accessible_knowledge_bases(uuid) TO authenticated;
+
+COMMENT ON FUNCTION public.get_user_accessible_knowledge_bases(uuid) IS 
+'Returns all knowledge bases accessible to a user: owned, connected via public visibility, and explicitly shared. Updated to remove permission column.';

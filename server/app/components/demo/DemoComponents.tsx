@@ -1,14 +1,15 @@
 import { DemoDupeAvatar } from './DemoAvatars'
-import { DUPE_AVATAR_URL } from '../../constants/avatars'
+import { DUPE_AVATAR_URL_ALICE, DUPE_AVATAR_URL_YUJI } from '../../constants/avatars'
 
 export function DemoKBSelector() {
   return (
     <div className="inline-flex items-center bg-stone-50/90 backdrop-blur-2xl text-stone-700 text-sm font-medium pl-2 pr-3 py-1 rounded-3xl border border-stone-800 shadow-sm">
       <div className="flex -space-x-1 mr-2">
-        <DemoDupeAvatar size={24} imageUrl={DUPE_AVATAR_URL} />
+        <DemoDupeAvatar size={24} imageUrl={DUPE_AVATAR_URL_ALICE} />
+        <DemoDupeAvatar size={24} imageUrl={DUPE_AVATAR_URL_YUJI} />
       </div>
       <div className="flex items-center space-x-1.5">
-        <span className="font-medium text-sm">Alice Dupe</span>
+        <span className="font-medium text-sm">2 Dupes</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
           <path
             stroke="currentColor"

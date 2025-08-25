@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   FiUsers,
   FiPlus,
@@ -8,7 +8,11 @@ import {
   FiUserPlus,
   FiShare2,
   FiRefreshCw,
-  FiAlertCircle
+  FiAlertCircle,
+  FiFileText,
+  FiChevronDown,
+  FiChevronUp,
+  FiEdit3
 } from 'react-icons/fi'
 import { useConnections } from '../hooks/useConnections'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
@@ -25,7 +29,7 @@ export default function Connections() {
     acceptConnection,
     rejectConnection,
     deleteConnection,
-    shareKnowledgeBase,
+    updateConnectionSharedSpaces,
     isSendingRequest,
     isUpdatingStatus,
     isDeleting,
@@ -34,26 +38,76 @@ export default function Connections() {
     getStatusDisplayText
   } = useConnections()
 
-  const { knowledgeBases } = useKnowledgeBases()
+  const { myKBs, knowledgeBases } = useKnowledgeBases()
 
   const [showAddModal, setShowAddModal] = useState(false)
-  const [showShareModal, setShowShareModal] = useState(false)
+  const [showManageSpacesModal, setShowManageSpacesModal] = useState(false)
   const [selectedConnection, setSelectedConnection] = useState(null)
   const [newConnectionEmail, setNewConnectionEmail] = useState('')
-  const [shareKBId, setShareKBId] = useState('')
-  const [sharePermission, setSharePermission] = useState('read')
+  const [selectedKBs, setSelectedKBs] = useState(new Set())
+  const [showKBList, setShowKBList] = useState(false)
   const [activeTab, setActiveTab] = useState('accepted')
+  const [managingSpacesFor, setManagingSpacesFor] = useState(null)
+
+  // Initialize selected KBs when opening add modal
+  useEffect(() => {
+    if (showAddModal && myKBs.length > 0) {
+      setSelectedKBs(new Set(myKBs.map(kb => kb.id)))
+    }
+  }, [showAddModal, myKBs])
 
   const handleSendRequest = async (e) => {
     e.preventDefault()
     if (!newConnectionEmail.trim()) return
 
     try {
-      await sendConnectionRequest(newConnectionEmail.trim())
+      await sendConnectionRequest(newConnectionEmail.trim(), Array.from(selectedKBs))
       setNewConnectionEmail('')
+      setSelectedKBs(new Set())
       setShowAddModal(false)
+      setShowKBList(false)
     } catch (err) {
       console.error('Failed to send connection request:', err)
+    }
+  }
+
+  const handleKBToggle = (kbId) => {
+    const newSelected = new Set(selectedKBs)
+    if (newSelected.has(kbId)) {
+      newSelected.delete(kbId)
+    } else {
+      newSelected.add(kbId)
+    }
+    setSelectedKBs(newSelected)
+  }
+
+  const openManageSpacesModal = (connection) => {
+    setManagingSpacesFor(connection)
+    
+    // Use existing knowledge bases data to determine what's currently shared
+    // Find spaces I'm sharing with this connection (my KBs that have owner_user_id matching the other user)
+    const mySharedWithThem = myKBs.filter(kb => {
+      // Check if this KB is accessible to the other user by looking for it in their shared KBs
+      // This would be determined by checking knowledge_base_access table, but since we don't have that data here,
+      // we'll start with empty selection and let them choose
+      return false; // For now, start empty - user can select what they want to share
+    })
+    
+    setSelectedKBs(new Set(mySharedWithThem.map(kb => kb.id)))
+    setShowManageSpacesModal(true)
+  }
+
+  const handleUpdateSharedSpaces = async (e) => {
+    e.preventDefault()
+    if (!managingSpacesFor) return
+
+    try {
+      await updateConnectionSharedSpaces(managingSpacesFor.id, Array.from(selectedKBs))
+      setShowManageSpacesModal(false)
+      setManagingSpacesFor(null)
+      setSelectedKBs(new Set())
+    } catch (err) {
+      console.error('Failed to update shared spaces:', err)
     }
   }
 
@@ -81,31 +135,6 @@ export default function Connections() {
     } catch (err) {
       console.error('Failed to delete connection:', err)
     }
-  }
-
-  const handleShareKB = async (e) => {
-    e.preventDefault()
-    if (!shareKBId || !selectedConnection) return
-
-    try {
-      await shareKnowledgeBase({
-        kbId: shareKBId,
-        shareData: {
-          grantee_user_id: selectedConnection.otherUser.id,
-          permission: sharePermission
-        }
-      })
-      setShowShareModal(false)
-      setSelectedConnection(null)
-      setShareKBId('')
-    } catch (err) {
-      console.error('Failed to share space:', err)
-    }
-  }
-
-  const openShareModal = (connection) => {
-    setSelectedConnection(connection)
-    setShowShareModal(true)
   }
 
   const getTabCount = (tab) => {
@@ -137,7 +166,7 @@ export default function Connections() {
   const getStatusColor = (status, isRequester) => {
     switch (status) {
       case 'pending':
-        return isRequester ? 'text-amber-600 bg-amber-50' : 'text-blue-600 bg-blue-50'
+        return isRequester ? 'text-amber-600 bg-amber-50' : 'text-stone-800 bg-stone-50'
       case 'accepted':
         return 'text-green-600 bg-green-50'
       case 'rejected':
@@ -178,10 +207,7 @@ export default function Connections() {
             </button>
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-2 px-4 py-2 text-white rounded-2xl transition-colors text-sm font-medium"
-              style={{ backgroundColor: '#62add1' }}
-              onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
-              onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
+              className="flex items-center gap-2 px-4 py-2 bg-stone-800 hover:bg-stone-700 text-white rounded-2xl transition-colors text-sm font-medium"
             >
               <FiPlus size={14} />
               Add Connection
@@ -191,7 +217,7 @@ export default function Connections() {
 
         {/* Error Message */}
         {error && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl">
+          <div className="mb-6 p-4 bg-red-50/80 backdrop-blur border border-red-200/60 rounded-2xl">
             <div className="flex items-center gap-2">
               <FiAlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
               <p className="text-red-700 text-sm">{error}</p>
@@ -250,10 +276,7 @@ export default function Connections() {
               {activeTab === 'accepted' && (
                 <button
                   onClick={() => setShowAddModal(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-white rounded-2xl transition-colors text-sm font-medium"
-                  style={{ backgroundColor: '#62add1' }}
-                  onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
-                  onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-stone-800 hover:bg-stone-700 text-white rounded-2xl transition-colors text-sm font-medium"
                 >
                   <FiPlus size={14} />
                   Add Your First Connection
@@ -264,7 +287,7 @@ export default function Connections() {
             getCurrentTabConnections().map((connection) => (
               <div
                 key={connection.id}
-                className="bg-white/80 backdrop-blur-sm rounded-xl border border-stone-200/60 p-3 hover:bg-white hover:shadow-md hover:border-stone-300/60 transition-all duration-200 aspect-square flex flex-col justify-between relative group"
+                className="bg-white/90 backdrop-blur-sm rounded-xl border border-stone-800 p-3 transition-all duration-200 aspect-square flex flex-col justify-between relative group"
               >
                 {/* Status Badge - Top Right (only show for pending/rejected) */}
                 {activeTab !== 'accepted' && (
@@ -284,10 +307,7 @@ export default function Connections() {
                 <div className="flex flex-col items-center justify-center flex-1 pt-4">
                   <div
                     className="w-18 h-18 rounded-full flex items-center justify-center mb-3 shadow-lg overflow-hidden border-2"
-                    style={{
-                      borderColor: '#62add1',
-                      backgroundColor: connection.otherUser.avatar_url ? 'transparent' : ''
-                    }}
+                    style={{ borderColor: '#62add1' }}
                   >
                     {connection.otherUser.avatar_url ? (
                       <img
@@ -340,25 +360,22 @@ export default function Connections() {
                   {activeTab === 'accepted' && (
                     <>
                       <button
-                        onClick={() => openShareModal(connection)}
-                        disabled={isSharing || knowledgeBases.length === 0}
-                        className="flex-1 py-1.5 px-2 text-white rounded-lg transition-colors disabled:opacity-50 text-xs font-medium flex items-center justify-center gap-1"
-                        style={{ backgroundColor: '#62add1' }}
-                        onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
-                        onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
-                        title="Share space"
+                        onClick={() => openManageSpacesModal(connection)}
+                        disabled={isSharing || myKBs.length === 0}
+                        className="flex-1 py-1.5 px-2 text-white bg-stone-700 hover:bg-stone-600 rounded-lg transition-colors disabled:opacity-50 text-xs font-medium flex items-center justify-center gap-1"
+                        title="Manage shared spaces"
                       >
-                        <FiShare2 size={12} />
-                        <span>Share space</span>
+                        {/* <FiEdit3 size={12} /> */}
+                        <span>Manage spaces</span>
                       </button>
-                      <button
+                      {/* <button
                         onClick={() => handleDeleteConnection(connection.id)}
                         disabled={isDeleting}
                         className="p-1.5 bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-lg transition-colors disabled:opacity-50"
                         title="Remove connection"
                       >
                         <FiX size={12} />
-                      </button>
+                      </button> */}
                     </>
                   )}
 
@@ -382,7 +399,7 @@ export default function Connections() {
         {/* Add Connection Modal */}
         {showAddModal && (
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-md w-full p-6">
+            <div className="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-lg w-full p-6">
               <h2 className="text-xl font-medium text-stone-900 mb-4">Add New Connection</h2>
               <form onSubmit={handleSendRequest} className="space-y-4">
                 <div>
@@ -398,10 +415,71 @@ export default function Connections() {
                     required
                   />
                 </div>
+                
+                {/* Spaces to Share */}
+                <div>
+                  <label className="block text-sm font-medium text-stone-700 mb-2">
+                    Spaces to Share
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowKBList(!showKBList)}
+                    className="w-full flex items-center justify-between px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl hover:bg-stone-100 transition-colors text-sm"
+                  >
+                    <span className="text-stone-700">
+                      {selectedKBs.size === 0 ? 'No spaces selected' : 
+                       selectedKBs.size === 1 ? '1 space selected' : 
+                       `${selectedKBs.size} spaces selected`}
+                    </span>
+                    {showKBList ? <FiChevronUp size={16} /> : <FiChevronDown size={16} />}
+                  </button>
+                  
+                  {showKBList && (
+                    <div className="mt-2 border border-stone-200 rounded-xl bg-white max-h-48 overflow-y-auto">
+                      {myKBs.length === 0 ? (
+                        <div className="p-4 text-center text-stone-500 text-sm">
+                          No spaces available to share
+                        </div>
+                      ) : (
+                        <div className="p-2">
+                          {myKBs.map((kb) => (
+                            <label
+                              key={kb.id}
+                              className="flex items-center gap-3 p-2 hover:bg-stone-50 rounded-lg cursor-pointer"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={selectedKBs.has(kb.id)}
+                                onChange={() => handleKBToggle(kb.id)}
+                                className="w-4 h-4 text-stone-800 bg-white border-stone-300 rounded focus:ring-stone-800 focus:ring-2"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-stone-900 truncate">
+                                  {kb.name}
+                                </p>
+                                {kb.description && (
+                                  <p className="text-xs text-stone-500 truncate">
+                                    {kb.description}
+                                  </p>
+                                )}
+                              </div>
+                              <FiFileText className="w-4 h-4 text-stone-400 flex-shrink-0" />
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 <div className="flex gap-3 pt-2">
                   <button
                     type="button"
-                    onClick={() => setShowAddModal(false)}
+                    onClick={() => {
+                      setShowAddModal(false)
+                      setShowKBList(false)
+                      setSelectedKBs(new Set())
+                    }}
                     className="flex-1 px-4 py-3 bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-xl transition-colors text-sm font-medium"
                   >
                     Cancel
@@ -409,18 +487,7 @@ export default function Connections() {
                   <button
                     type="submit"
                     disabled={isSendingRequest || !newConnectionEmail.trim()}
-                    className="flex-1 px-4 py-3 text-white rounded-xl transition-colors text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-2"
-                    style={{ backgroundColor: '#62add1' }}
-                    onMouseEnter={(e) =>
-                      !isSendingRequest &&
-                      newConnectionEmail.trim() &&
-                      (e.target.style.backgroundColor = '#4a8fb8')
-                    }
-                    onMouseLeave={(e) =>
-                      !isSendingRequest &&
-                      newConnectionEmail.trim() &&
-                      (e.target.style.backgroundColor = '#62add1')
-                    }
+                    className="flex-1 px-4 py-3 bg-stone-800 hover:bg-stone-700 text-white rounded-xl transition-colors text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {isSendingRequest ? (
                       <>
@@ -437,71 +504,137 @@ export default function Connections() {
           </div>
         )}
 
-        {/* Share KB Modal */}
-        {showShareModal && selectedConnection && (
+        {/* Manage Spaces Modal */}
+        {showManageSpacesModal && managingSpacesFor && (
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-md w-full p-6">
-              <h2 className="text-xl font-medium text-stone-900 mb-4">Share Space</h2>
-              <p className="text-sm text-stone-600 mb-4">
-                Share with{' '}
-                {selectedConnection.otherUser.display_name ||
-                  selectedConnection.otherUser.email ||
-                  'Unknown User'}
+            <div className="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-2xl w-full p-6">
+              <h2 className="text-xl font-medium text-stone-900 mb-4">Manage Shared Spaces</h2>
+              <p className="text-sm text-stone-600 mb-6">
+                Managing spaces shared with{' '}
+                <span className="font-medium">
+                  {managingSpacesFor.otherUser.display_name ||
+                    managingSpacesFor.otherUser.email ||
+                    'Unknown User'}
+                </span>
               </p>
-              <form onSubmit={handleShareKB} className="space-y-4">
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* My Spaces (What I'm sharing with them) */}
                 <div>
-                  <label className="block text-sm font-medium text-stone-700 mb-2">Space</label>
-                  <select
-                    value={shareKBId}
-                    onChange={(e) => setShareKBId(e.target.value)}
-                    className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-800 focus:border-transparent text-sm transition-all"
-                    required
-                  >
-                    <option value="">Select a space</option>
-                    {knowledgeBases.map((kb) => (
-                      <option key={kb.id} value={kb.id}>
-                        {kb.name}
-                      </option>
-                    ))}
-                  </select>
+                  <h3 className="text-sm font-medium text-stone-900 mb-3 flex items-center gap-2">
+                    <FiShare2 size={16} />
+                    Spaces I'm sharing with them
+                  </h3>
+                  <form onSubmit={handleUpdateSharedSpaces} className="space-y-3">
+                    <div className="border border-stone-200 rounded-xl bg-stone-50 max-h-64 overflow-y-auto">
+                      {myKBs.length === 0 ? (
+                        <div className="p-4 text-center text-stone-500 text-sm">
+                          No spaces available to share
+                        </div>
+                      ) : (
+                        <div className="p-3">
+                          {myKBs.map((kb) => (
+                            <label
+                              key={kb.id}
+                              className="flex items-center gap-3 p-2 hover:bg-white rounded-lg cursor-pointer transition-colors"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={selectedKBs.has(kb.id)}
+                                onChange={() => handleKBToggle(kb.id)}
+                                className="w-4 h-4 text-stone-800 bg-white border-stone-300 rounded focus:ring-stone-800 focus:ring-2"
+                              />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-stone-900 truncate">
+                                  {kb.name}
+                                </p>
+                                {kb.description && (
+                                  <p className="text-xs text-stone-500 truncate">
+                                    {kb.description}
+                                  </p>
+                                )}
+                              </div>
+                              <FiFileText className="w-4 h-4 text-stone-400 flex-shrink-0" />
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="flex gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowManageSpacesModal(false)
+                          setManagingSpacesFor(null)
+                          setSelectedKBs(new Set())
+                        }}
+                        className="flex-1 px-4 py-2 bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-xl transition-colors text-sm font-medium"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isSharing}
+                        className="flex-1 px-4 py-2 bg-stone-800 hover:bg-stone-700 text-white rounded-xl transition-colors text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-2"
+                      >
+                        {isSharing ? (
+                          <>
+                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                            Updating...
+                          </>
+                        ) : (
+                          'Update Sharing'
+                        )}
+                      </button>
+                    </div>
+                  </form>
                 </div>
+
+                {/* Their Spaces (What they've shared with me) */}
                 <div>
-                  <label className="block text-sm font-medium text-stone-700 mb-2">
-                    Permission Level
-                  </label>
-                  <select
-                    value={sharePermission}
-                    onChange={(e) => setSharePermission(e.target.value)}
-                    className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl focus:ring-2 focus:ring-stone-800 focus:border-transparent text-sm transition-all"
-                  >
-                    <option value="read">Read Only</option>
-                    <option value="write">Read & Write</option>
-                  </select>
+                  <h3 className="text-sm font-medium text-stone-900 mb-3 flex items-center gap-2">
+                    <FiFileText size={16} />
+                    Spaces they've shared with me
+                  </h3>
+                  <div className="border border-stone-200 rounded-xl bg-stone-50 max-h-64 overflow-y-auto">
+                    {(() => {
+                      // Find KBs from this connection user using existing knowledge bases data
+                      const theirSharedSpaces = knowledgeBases.filter(kb => 
+                        !kb.is_own && 
+                        kb.owner_user_id === managingSpacesFor.otherUser.id
+                      );
+                      
+                      return theirSharedSpaces.length === 0 ? (
+                        <div className="p-4 text-center text-stone-500 text-sm">
+                          No spaces shared with you yet
+                        </div>
+                      ) : (
+                        <div className="p-3 space-y-2">
+                          {theirSharedSpaces.map((kb) => (
+                            <div
+                              key={kb.id}
+                              className="flex items-center gap-3 p-2 bg-white rounded-lg border border-stone-100"
+                            >
+                              <FiFileText className="w-4 h-4 text-stone-400 flex-shrink-0" />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-stone-900 truncate">
+                                  {kb.name}
+                                </p>
+                                {kb.description && (
+                                  <p className="text-xs text-stone-500 truncate">
+                                    {kb.description}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
-                <div className="flex gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowShareModal(false)}
-                    className="flex-1 px-4 py-3 bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-xl transition-colors text-sm font-medium"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSharing || !shareKBId}
-                    className="flex-1 px-4 py-3 bg-stone-800 hover:bg-stone-900 text-white rounded-xl transition-colors text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-2"
-                  >
-                    {isSharing ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                        Sharing...
-                      </>
-                    ) : (
-                      'Share'
-                    )}
-                  </button>
-                </div>
-              </form>
+              </div>
             </div>
           </div>
         )}

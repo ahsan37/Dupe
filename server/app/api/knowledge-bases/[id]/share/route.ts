@@ -60,7 +60,7 @@ export async function GET(
     const admin = createSupabaseAdminClient();
     const { data: accessRecords, error: accessError } = await admin
       .from('knowledge_base_access')
-      .select('grantee_user_id, permission, created_at')
+      .select('grantee_user_id, created_at')
       .eq('kb_id', kbId);
 
     if (accessError) {
@@ -86,7 +86,6 @@ export async function GET(
               user_id: record.grantee_user_id,
               email: authUser.email,
               display_name: authUser.user_metadata?.display_name || authUser.email,
-              permission: record.permission,
               shared_at: record.created_at
             });
           }
@@ -139,18 +138,11 @@ export async function POST(
 
     // Await params before using
     const { id: kbId } = await params;
-    const { grantee_user_id, permission = 'read' } = await req.json();
+    const { grantee_user_id } = await req.json();
 
     if (!grantee_user_id) {
       return NextResponse.json(
         { error: 'grantee_user_id is required' },
-        { status: 400, headers: corsHeaders }
-      );
-    }
-
-    if (!['read', 'write'].includes(permission)) {
-      return NextResponse.json(
-        { error: 'permission must be either "read" or "write"' },
         { status: 400, headers: corsHeaders }
       );
     }
@@ -193,8 +185,7 @@ export async function POST(
       .from('knowledge_base_access')
       .upsert({
         kb_id: kbId,
-        grantee_user_id,
-        permission
+        grantee_user_id
       }, {
         onConflict: 'kb_id,grantee_user_id'
       })

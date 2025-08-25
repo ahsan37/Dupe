@@ -1,27 +1,26 @@
 'use client'
 
-import { useState, useLayoutEffect, useEffect } from 'react'
+import { useState, useLayoutEffect, useEffect, useCallback, useMemo } from 'react'
 import { Particle } from '../../types/particles'
 import { FloatingParticle } from './FloatingParticle'
 import { useInView } from 'framer-motion'
 
 interface ParticleSystemProps {
   sectionRefs: React.RefObject<HTMLDivElement | null>[]
+  // The container that bounds the particles (e.g., a wrapper around Hero + Content)
+  containerRef?: React.RefObject<HTMLDivElement | null>
 }
 
-export function ParticleSystem({ sectionRefs }: ParticleSystemProps) {
+export function ParticleSystem({ sectionRefs, containerRef }: ParticleSystemProps) {
   const [activeSection, setActiveSection] = useState(0)
   const [particles, setParticles] = useState<Particle[]>([])
+  const isMobile = useMemo(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches, [])
 
   // whenever a section crosses the middle of the viewport,
   // update our activeSection index
   
   const section0InView = useInView(sectionRefs[0], { margin: '-50% 0px -50% 0px' })
   const section1InView = useInView(sectionRefs[1], { margin: '-50% 0px -50% 0px' })
-  const section2InView = useInView(sectionRefs[2], { margin: '-50% 0px -50% 0px' })
-  const section3InView = useInView(sectionRefs[3], { margin: '-50% 0px -50% 0px' })
-  const section4InView = useInView(sectionRefs[4], { margin: '-30% 0px -30% 0px' })
-  const section5InView = useInView(sectionRefs[5], { margin: '-30% 0px -30% 0px'  })
 
   useEffect(() => {
     if (section0InView) setActiveSection(0)
@@ -31,51 +30,41 @@ export function ParticleSystem({ sectionRefs }: ParticleSystemProps) {
     if (section1InView) setActiveSection(1)
   }, [section1InView])
 
-  useEffect(() => {
-    if (section2InView) setActiveSection(2)
-  }, [section2InView])
+  // For all sections beyond content (section 1), particles stay fixed in brain formation
+  // No longer update activeSection for sections 2-5
 
-  useEffect(() => {
-    if (section3InView) setActiveSection(3)
-  }, [section3InView])
-
-  useEffect(() => {
-    if (section4InView) setActiveSection(4)
-  }, [section4InView])
-
-  useEffect(() => {
-    if (section5InView) setActiveSection(5)
-  }, [section5InView])
-
-  // whenever the active section flips, rebuild the cloud
-  useEffect(() => {
-    updateParticles()
-  }, [activeSection])
-
-  const updateParticles = () => {
+  const updateParticles = useCallback(() => {
     // wait until all refs are mounted
     if (sectionRefs.some(ref => !ref.current)) return
+    if (!containerRef?.current) return
 
-    const rects = sectionRefs.map(ref => ref.current!.getBoundingClientRect()) // eslint-disable-line @typescript-eslint/no-unused-vars
+    const containerRect = containerRef.current.getBoundingClientRect()
+    const heroRect = sectionRefs[0].current!.getBoundingClientRect()
+    const contentRect = sectionRefs[1].current!.getBoundingClientRect()
+
+    // local offsets so particles are positioned within container's coordinate system
+    const heroOffsetX = heroRect.left - containerRect.left
+    const heroOffsetY = heroRect.top - containerRect.top
+    const contentOffsetX = contentRect.left - containerRect.left
+    const contentOffsetY = contentRect.top - containerRect.top
     
-    // pick a bigger count for the "brain" (content) section (index 1), KB section (index 2), and demo section (index 3)
-    const BASE_COUNT = 200
-    const BRAIN_COUNT = 400
-    const KB_COUNT = 300
-    const DEMO_COUNT = 400
-    const count = activeSection === 1 ? BRAIN_COUNT : activeSection === 2 ? KB_COUNT : activeSection === 3 ? DEMO_COUNT : BASE_COUNT
+    // Only two formations: hero (scattered) and content (brain)
+    // Lower counts on mobile to reduce DOM and animation load
+    const HERO_COUNT = isMobile ? 80 : 200
+    const BRAIN_COUNT = isMobile ? 180 : 400
+    const count = activeSection === 1 ? BRAIN_COUNT : HERO_COUNT
     
     const newParticles: Particle[] = Array.from({ length: count }, (_, i) => {
-      // Hero section - scattered formation
-      const heroX = Math.random() * window.innerWidth
-      const heroY = Math.random() * window.innerHeight
+      // Hero section - scattered formation within the hero section bounds
+      const heroX = heroOffsetX + Math.random() * heroRect.width
+      const heroY = heroOffsetY + Math.random() * heroRect.height
 
-// right side of 2‑column layout
-      const rightColumnCenterX = window.innerWidth * 0.75;
-      const centerY           = window.innerHeight * 0.5;
+      // Content section: center brain in the right column of 2‑column layout
+      const rightColumnCenterX = contentOffsetX + contentRect.width * 0.75
+      const centerY            = contentOffsetY + contentRect.height * 0.5
 
-      // Slightly bigger base scale (0.2 instead of 0.15)
-      const brainScale = Math.min(window.innerWidth, window.innerHeight) * 0.25;
+      // Base scale proportional to content section size
+      const brainScale = Math.min(contentRect.width, contentRect.height) * 0.25
 
       // Pick an angle for this point
       const angle = Math.random() * Math.PI * 2;
@@ -93,54 +82,10 @@ export function ParticleSystem({ sectionRefs }: ParticleSystemProps) {
 
       // Final position
       const contentX = rightColumnCenterX + radial * Math.cos(angle);
-      const contentY = centerY           + radial * Math.sin(angle);
+      const contentY = centerY            + radial * Math.sin(angle);
 
-      // Knowledge base section - three groups matching the KB cards layout
-      const kbCenterY = window.innerHeight * 0.6 // base position for cards
-      const kbOffsetY = window.innerHeight * 0.05 // additional offset for outer cards
-      
-      // Randomly assign particles to one of three groups
-      const group = Math.floor(Math.random() * 3)
-      const cardWidth = window.innerWidth * 0.15  // tighter horizontal grouping
-      
-      // Different vertical spreads - longer for first and third groups
-      const centerGroupHeight = window.innerHeight * 0.55  // center group normal height
-      const outerGroupHeight = window.innerHeight * 0.55   // first and third groups much taller
-      
-      let kbX, kbY
-      if (group === 0) {
-        // Left KB card (offset down) - longer vertical spread
-        const leftCenter = window.innerWidth * 0.2
-        kbX = leftCenter + (Math.random() - 0.5) * cardWidth
-        kbY = kbCenterY + kbOffsetY + (Math.random() - 0.5) * outerGroupHeight
-      } else if (group === 1) {
-        // Center KB card (normal position) - normal height
-        const centerX = window.innerWidth * 0.5
-        kbX = centerX + (Math.random() - 0.5) * cardWidth
-        kbY = kbCenterY + (Math.random() - 0.5) * centerGroupHeight
-      } else {
-        // Right KB card (offset down) - longer vertical spread
-        const rightCenter = window.innerWidth * 0.75
-        kbX = rightCenter + (Math.random() - 0.5) * cardWidth
-        kbY = kbCenterY + kbOffsetY + (Math.random() - 0.5) * outerGroupHeight
-      }
-
-                    // Demo section - floating behind the animated chat area (left column)
-       const chatAreaLeft = window.innerWidth * 0.10  // left column starts around 25%
-       const chatAreaRight = window.innerWidth * 0.50  // left column ends around 50%
-       const chatAreaTop = window.innerHeight * 0.2   // chat area roughly in middle third
-       const chatAreaBottom = window.innerHeight * 0.7
-       
-       const demoX = chatAreaLeft + Math.random() * (chatAreaRight - chatAreaLeft)
-       const demoY = chatAreaTop + Math.random() * (chatAreaBottom - chatAreaTop)
-
-      // CTA section - scattered formation (same as hero)
-      const ctaX = Math.random() * window.innerWidth
-      const ctaY = Math.random() * window.innerHeight
-
-      // Footer section - scattered formation (same as hero)
-      const footerX = Math.random() * window.innerWidth
-      const footerY = Math.random() * window.innerHeight
+      // We only need hero and content formations now
+      // All other sections will use the content formation
 
       return {
         id: `p-${i}`,
@@ -148,10 +93,6 @@ export function ParticleSystem({ sectionRefs }: ParticleSystemProps) {
         startY: Math.random() * window.innerHeight,
         heroX, heroY,
         contentX, contentY,
-        kbX, kbY,
-        demoX, demoY,
-        ctaX, ctaY,
-        footerX, footerY,
         size: Math.random() * 3 + 1.5
       }
     })
@@ -159,7 +100,12 @@ export function ParticleSystem({ sectionRefs }: ParticleSystemProps) {
 
 
     setParticles(newParticles)
-  }
+  }, [activeSection, sectionRefs, containerRef, isMobile])
+
+  // whenever the active section flips, rebuild the cloud
+  useEffect(() => {
+    updateParticles()
+  }, [activeSection, updateParticles])
 
   useLayoutEffect(() => {
     // A small delay to ensure layout is stable, especially on initial load.
@@ -169,15 +115,16 @@ export function ParticleSystem({ sectionRefs }: ParticleSystemProps) {
       clearTimeout(timeoutId)
       window.removeEventListener('resize', updateParticles)
     }
-  }, [sectionRefs])
+  }, [sectionRefs, updateParticles])
 
   return (
-    <div className="fixed inset-0 w-full h-full pointer-events-none z-0">
+    <div className="absolute inset-0 w-full h-full pointer-events-none z-0">
       {particles.map(p => (
         <FloatingParticle
           key={p.id}
           particle={p}
           activeSection={activeSection}
+          isMobile={isMobile}
         />
       ))}
     </div>

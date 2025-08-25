@@ -19,7 +19,6 @@ interface AccessibleKBData {
     owner_user_id?: string | null;
     owner_display_name?: string | null;
     owner_avatar_url?: string | null;
-    permission?: string | null;
 }
 
 export async function OPTIONS() {
@@ -54,6 +53,64 @@ export async function GET(req: NextRequest) {
 
         if (error) {
             console.error('Error fetching knowledge bases:', error);
+            
+            // If it's a permission column error, try a fallback approach
+            if (error.message && error.message.includes('permission does not exist')) {
+                console.log('Detected permission column issue, using fallback query...');
+                
+                // Fallback: Get only user's own knowledge bases for now
+                const { data: fallbackKBs, error: fallbackError } = await supabaseClient
+                    .from('knowledge_bases')
+                    .select(`
+                        id,
+                        name,
+                        visibility,
+                        created_at,
+                        summary,
+                        dupe_id,
+                        dupes!inner(user_id)
+                    `)
+                    .eq('dupes.user_id', user.id);
+
+                if (fallbackError) {
+                    console.error('Fallback query also failed:', fallbackError);
+                    return NextResponse.json(
+                        { error: 'Failed to fetch knowledge bases' },
+                        { status: 500, headers: corsHeaders }
+                    );
+                }
+
+                // Transform fallback data to match expected format
+                const transformedFallbackKBs = (fallbackKBs as unknown[] || []).map((kb: unknown) => {
+                    const record = kb as {
+                        id: string;
+                        name: string;
+                        visibility: string;
+                        created_at: string;
+                        summary: string | null;
+                        dupe_id: string;
+                    };
+                    return {
+                        ...record,
+                        document_count: 0, // We'll skip count for fallback
+                        documentCount: 0,
+                        is_own: true,
+                        is_connected: false,
+                        access_type: 'owner' as const
+                    };
+                });
+
+                return NextResponse.json({ 
+                    knowledge_bases: transformedFallbackKBs,
+                    stats: {
+                        own_count: transformedFallbackKBs.length,
+                        connected_count: 0,
+                        total_count: transformedFallbackKBs.length
+                    },
+                    fallback_mode: true
+                }, { headers: corsHeaders });
+            }
+            
             return NextResponse.json(
                 { error: 'Failed to fetch knowledge bases' },
                 { status: 500, headers: corsHeaders }
@@ -71,8 +128,6 @@ export async function GET(req: NextRequest) {
         // Calculate stats for response
         const ownCount = transformedKBs.filter(kb => kb.is_own).length;
         const connectedCount = transformedKBs.filter(kb => kb.is_connected).length;
-
-
 
         return NextResponse.json({ 
             knowledge_bases: transformedKBs,

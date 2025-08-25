@@ -64,10 +64,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Not authenticated or invalid token' }, { status: 401, headers: corsHeaders });
     }
 
-    // 2) Read the request body - accept either otherUserId or otherUserEmail
+    // 2) Read the request body - accept either otherUserId or otherUserEmail, plus optional shared KBs
     const body = await req.json() as {
       otherUserId?: string
       otherUserEmail?: string
+      sharedKBIds?: string[]
     };
 
     // 3) If they passed an email instead of ID, look up that user by email
@@ -134,6 +135,31 @@ export async function POST(req: NextRequest) {
     if (error) {
       console.error('POST /api/connections error:', error);
       return NextResponse.json({ error: error.message }, { status: 500, headers: corsHeaders });
+    }
+
+    // 7) If shared KB IDs were provided, set up sharing once connection is created
+    if (body.sharedKBIds && body.sharedKBIds.length > 0 && data) {
+      try {
+        // Share the specified knowledge bases with the other user
+        for (const kbId of body.sharedKBIds) {
+          const shareResult = await admin
+            .from('knowledge_base_access')
+            .upsert({
+              kb_id: kbId,
+              grantee_user_id: otherUserId
+            }, {
+              onConflict: 'kb_id,grantee_user_id'
+            });
+
+          if (shareResult.error) {
+            console.error(`Failed to share KB ${kbId}:`, shareResult.error);
+            // Continue with other KBs even if one fails
+          }
+        }
+      } catch (shareErr) {
+        console.error('Error setting up initial KB sharing:', shareErr);
+        // Don't fail the whole connection creation, just log the error
+      }
     }
 
     return NextResponse.json(data, { status: 201, headers: corsHeaders });

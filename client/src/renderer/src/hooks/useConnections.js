@@ -53,11 +53,11 @@ export function useConnections() {
 
   console.log(`🔍 [DEBUG] Total formatted connections: ${formattedConnections.length}`)
 
-  const sendConnectionRequest = async (targetUserIdOrEmail) => {
+  const sendConnectionRequest = async (targetUserIdOrEmail, selectedKBIds = []) => {
     setIsSendingRequest(true)
     setError(null)
     try {
-      await connectionsAPI.sendConnectionRequest(targetUserIdOrEmail)
+      await connectionsAPI.sendConnectionRequest(targetUserIdOrEmail, selectedKBIds)
       await fetchConnections()
     } catch (err) {
       setError(err.message)
@@ -92,6 +92,22 @@ export function useConnections() {
       throw err
     } finally {
       setIsDeleting(false)
+    }
+  }
+
+
+
+  const updateConnectionSharedSpaces = async (connectionId, kbIds) => {
+    setIsSharing(true)
+    setError(null)
+    try {
+      await connectionsAPI.updateConnectionSharedSpaces(connectionId, kbIds)
+      await fetchConnections()
+    } catch (err) {
+      setError(err.message)
+      throw err
+    } finally {
+      setIsSharing(false)
     }
   }
 
@@ -154,6 +170,7 @@ export function useConnections() {
     acceptConnection: (connectionId) => updateConnectionStatus(connectionId, 'accepted'),
     rejectConnection: (connectionId) => updateConnectionStatus(connectionId, 'rejected'),
     deleteConnection,
+    updateConnectionSharedSpaces,
     shareKnowledgeBase,
     isSendingRequest,
     isUpdatingStatus,

@@ -817,9 +817,6 @@ export default function ViewKB() {
                 </p>
                 <ul className="text-sm text-stone-600 space-y-1 mb-4">
                   <li>• All {knowledgeItems.length} content items</li>
-                  <li>• All vector embeddings in Pinecone</li>
-                  <li>• All sharing permissions</li>
-                  <li>• The knowledge base itself</li>
                 </ul>
                 <div className="bg-stone-50 rounded-lg p-3 border">
                   <p className="font-medium text-stone-900 text-sm">{kb.name}</p>

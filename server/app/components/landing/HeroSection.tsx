@@ -7,10 +7,10 @@ export function HeroSection() {
           <span className="font-light" style={{ color: '#62ADD1' }}>not your minutes</span>
         </h1>
         <p className="text-xl font-light text-stone-700 mb-12 leading-relaxed">
-          Dupe creates an AI version of you by organizing your work into searchable, shareable knowledge.
+          Dupe creates an AI duplicate of you by turning your work into searchable, shareable knowledge.
         </p>
-        <button className="px-6 py-3 rounded-4xl font-medium text-lg bg-stone-800 transition-all duration-300 hover:scale-105 shadow-lg">
-          Coming Soon
+        <button className="px-5 py-3 rounded-4xl font-medium text-md bg-stone-800 transition-all duration-300 shadow-lg">
+          Currently in Beta
         </button>
       </div>
     </div>
