@@ -16,9 +16,7 @@ export const metadata: Metadata = {
       { url: '/favicon-16x16.png', type: 'image/png', sizes: '16x16' },
       { url: '/favicon.ico', type: 'image/x-icon' },
     ],
-    // Use largest size for Apple devices
     apple: '/favicon-192x192.png',
-    // Use largest size for shortcut icons
     shortcut: '/favicon-192x192.png',
   },
   manifest: '/site.webmanifest',
