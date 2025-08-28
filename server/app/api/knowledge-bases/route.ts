@@ -51,6 +51,7 @@ export async function GET(req: NextRequest) {
                 p_user_id: user.id 
             });
 
+
         if (error) {
             console.error('Error fetching knowledge bases:', error);
             
@@ -142,6 +143,8 @@ export async function GET(req: NextRequest) {
         return handleApiError(error, 'knowledge-bases GET');
     }
 }
+
+
 
 // POST /api/knowledge-bases - Create a new knowledge base
 export async function POST(req: NextRequest) {

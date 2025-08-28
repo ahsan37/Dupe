@@ -1,19 +1,5 @@
 import { useState, useEffect } from 'react'
-import {
-  FiUsers,
-  FiPlus,
-  FiCheck,
-  FiX,
-  FiClock,
-  FiUserPlus,
-  FiShare2,
-  FiRefreshCw,
-  FiAlertCircle,
-  FiFileText,
-  FiChevronDown,
-  FiChevronUp,
-  FiEdit3
-} from 'react-icons/fi'
+import { FiUsers, FiPlus, FiClock, FiUserPlus, FiRefreshCw, FiAlertCircle, FiShare2, FiFileText, FiCheck, FiX } from 'react-icons/fi'
 import { useConnections } from '../hooks/useConnections'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 
@@ -42,7 +28,7 @@ export default function Connections() {
 
   const [showAddModal, setShowAddModal] = useState(false)
   const [showManageSpacesModal, setShowManageSpacesModal] = useState(false)
-  const [selectedConnection, setSelectedConnection] = useState(null)
+  // const [selectedConnection, setSelectedConnection] = useState(null)
   const [newConnectionEmail, setNewConnectionEmail] = useState('')
   const [selectedKBs, setSelectedKBs] = useState(new Set())
   const [showKBList, setShowKBList] = useState(false)
