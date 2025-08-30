@@ -74,7 +74,7 @@ export function useKnowledgeBases() {
     setError(null)
     try {
       await knowledgeBasesAPI.deleteKnowledgeBase(kbId)
-      await fetchKnowledgeBases() // Refetch
+      await fetchKnowledgeBases() 
     } catch (err) {
       setError(err.message)
       throw err
@@ -108,13 +108,7 @@ export function useKnowledgeBases() {
   const canEditKB = (kb) => kb.is_own || (kb.access_type === 'shared' && kb.permission === 'write')
   const canDeleteKB = (kb) => kb.is_own
 
-  // console.log(`📚 Knowledge Bases Summary:`, {
-  //   total: knowledgeBases.length,
-  //   own: getMyKBs().length,
-  //   connected: getConnectedKBs().length,
-  //   public: getPublicKBs().length,
-  //   shared: getSharedKBs().length
-  // })
+
 
   return {
     knowledgeBases,

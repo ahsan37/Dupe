@@ -15,9 +15,9 @@ import Integrations from './pages/Integrations'
 import Connections from './pages/Connections'
 
 // import ConnectionsTest from './pages/ConnectionsTest'
-  // import Clustering from './pages/Clustering'
-  // import ClusteringReport from './pages/ClusteringReport'
-  
+// import Clustering from './pages/Clustering'
+// import ClusteringReport from './pages/ClusteringReport'
+
 import OnboardingClustering from './pages/OnboardingClustering'
 import Updates from './pages/Updates'
 import ThreadDetail from './pages/ThreadDetail'

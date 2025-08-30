@@ -1,5 +1,33 @@
 import { useState, useEffect } from 'react'
-import { FiUsers, FiPlus, FiClock, FiUserPlus, FiRefreshCw, FiAlertCircle, FiShare2, FiFileText, FiCheck, FiX } from 'react-icons/fi'
+import { FiUsers, FiPlus, FiClock, FiUserPlus, FiRefreshCw, FiAlertCircle, FiCheck, FiX } from 'react-icons/fi'
+
+// Custom checkbox component that matches the page design
+const CustomCheckbox = ({ checked, onChange, id }) => {
+  return (
+    <div className="relative">
+      <input
+        type="checkbox"
+        id={id}
+        checked={checked}
+        onChange={onChange}
+        className="sr-only"
+      />
+      <div
+        className={`w-4 h-4 rounded border-2 transition-all duration-200 cursor-pointer flex items-center justify-center ${
+          checked
+            ? 'bg-stone-800 border-stone-800'
+            : 'bg-white border-stone-300 hover:border-stone-400'
+        }`}
+        onClick={onChange}
+      >
+        {checked && (
+          <FiCheck className="w-3 h-3 text-white stroke-2" />
+        )}
+      </div>
+    </div>
+  )
+}
+
 import { useConnections } from '../hooks/useConnections'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 
@@ -15,6 +43,7 @@ export default function Connections() {
     acceptConnection,
     rejectConnection,
     deleteConnection,
+    getConnectionSharedSpaces,
     updateConnectionSharedSpaces,
     isSendingRequest,
     isUpdatingStatus,
@@ -28,23 +57,27 @@ export default function Connections() {
 
   const [showAddModal, setShowAddModal] = useState(false)
   const [showManageSpacesModal, setShowManageSpacesModal] = useState(false)
-  // const [selectedConnection, setSelectedConnection] = useState(null)
   const [newConnectionEmail, setNewConnectionEmail] = useState('')
   const [selectedKBs, setSelectedKBs] = useState(new Set())
+  const [originalSharedKBs, setOriginalSharedKBs] = useState(new Set())
   const [showKBList, setShowKBList] = useState(false)
   const [activeTab, setActiveTab] = useState('accepted')
   const [managingSpacesFor, setManagingSpacesFor] = useState(null)
 
-  // Initialize selected KBs when opening add modal
+  // Initialize selected KBs when opening add modal (start empty)
   useEffect(() => {
-    if (showAddModal && myKBs.length > 0) {
-      setSelectedKBs(new Set(myKBs.map(kb => kb.id)))
+    if (showAddModal) {
+      setSelectedKBs(new Set()) // Start with no KBs selected
     }
-  }, [showAddModal, myKBs])
+  }, [showAddModal])
 
   const handleSendRequest = async (e) => {
     e.preventDefault()
     if (!newConnectionEmail.trim()) return
+    if (selectedKBs.size === 0) {
+      alert('Please select at least one knowledge base to share.')
+      return
+    }
 
     try {
       await sendConnectionRequest(newConnectionEmail.trim(), Array.from(selectedKBs))
@@ -67,19 +100,35 @@ export default function Connections() {
     setSelectedKBs(newSelected)
   }
 
-  const openManageSpacesModal = (connection) => {
-    setManagingSpacesFor(connection)
-    
-    // Use existing knowledge bases data to determine what's currently shared
-    // Find spaces I'm sharing with this connection (my KBs that have owner_user_id matching the other user)
-    const mySharedWithThem = myKBs.filter(kb => {
-      // Check if this KB is accessible to the other user by looking for it in their shared KBs
-      // This would be determined by checking knowledge_base_access table, but since we don't have that data here,
-      // we'll start with empty selection and let them choose
-      return false; // For now, start empty - user can select what they want to share
+  const openManageSpacesModal = async (connection) => {
+    console.log('🔷 [Frontend] Opening manage spaces modal for connection:', {
+      id: connection.id,
+      otherUser: connection.otherUser.email,
+      isRequester: connection.isRequester
     })
     
-    setSelectedKBs(new Set(mySharedWithThem.map(kb => kb.id)))
+    setManagingSpacesFor(connection)
+    
+    try {
+      // Fetch what I'm currently sharing with this connection
+      console.log('🌐 [Frontend] Fetching shared spaces for connection ID:', connection.id)
+      const sharedSpacesData = await getConnectionSharedSpaces(connection.id)
+      console.log('📥 [Frontend] Received shared spaces data:', sharedSpacesData)
+      
+      const currentlySharedKBIds = sharedSpacesData.shared_kb_ids || []
+      console.log('📋 [Frontend] Currently shared KB IDs:', currentlySharedKBIds)
+      console.log('🏠 [Frontend] My available KBs:', myKBs.map(kb => ({ id: kb.id, name: kb.name })))
+      
+      setOriginalSharedKBs(new Set(currentlySharedKBIds))
+      setSelectedKBs(new Set(currentlySharedKBIds))
+      console.log('✅ [Frontend] Set selected KBs to:', currentlySharedKBIds)
+    } catch (error) {
+      console.error('❌ [Frontend] Failed to fetch current shared spaces:', error)
+      // Start with empty if fetch fails
+      setOriginalSharedKBs(new Set())
+      setSelectedKBs(new Set())
+    }
+    
     setShowManageSpacesModal(true)
   }
 
@@ -92,6 +141,9 @@ export default function Connections() {
       setShowManageSpacesModal(false)
       setManagingSpacesFor(null)
       setSelectedKBs(new Set())
+      setOriginalSharedKBs(new Set())
+      // Refresh connections to update bidirectional counts
+      refetch()
     } catch (err) {
       console.error('Failed to update shared spaces:', err)
     }
@@ -152,11 +204,11 @@ export default function Connections() {
   const getStatusColor = (status, isRequester) => {
     switch (status) {
       case 'pending':
-        return isRequester ? 'text-amber-600 bg-amber-50' : 'text-stone-800 bg-stone-50'
+        return isRequester ? 'text-stone-600 bg-stone-50' : 'text-stone-800 bg-stone-50'
       case 'accepted':
-        return 'text-green-600 bg-green-50'
+        return 'text-stone-700 bg-stone-50'
       case 'rejected':
-        return 'text-red-600 bg-red-50'
+        return 'text-stone-600 bg-stone-50'
       default:
         return 'text-stone-600 bg-stone-50'
     }
@@ -174,7 +226,7 @@ export default function Connections() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
+    <div className="min-h-screen bg-gradient-to-br from-stone-50/80 via-stone-50 to-stone-50/60">
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
@@ -203,10 +255,10 @@ export default function Connections() {
 
         {/* Error Message */}
         {error && (
-          <div className="mb-6 p-4 bg-red-50/80 backdrop-blur border border-red-200/60 rounded-2xl">
+          <div className="mb-6 p-4 bg-stone-50/80 backdrop-blur border border-stone-200/60 rounded-2xl">
             <div className="flex items-center gap-2">
-              <FiAlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
-              <p className="text-red-700 text-sm">{error}</p>
+              <FiAlertCircle className="w-5 h-5 text-stone-600 flex-shrink-0" />
+              <p className="text-stone-700 text-sm">{error}</p>
             </div>
           </div>
         )}
@@ -317,6 +369,7 @@ export default function Connections() {
                   <p className="text-xs text-stone-500 text-center truncate w-full px-1 opacity-75">
                     {connection.otherUser.email || 'No email'}
                   </p>
+
                 </div>
 
                 {/* Action Buttons - Bottom */}
@@ -326,7 +379,7 @@ export default function Connections() {
                       <button
                         onClick={() => handleAcceptConnection(connection.id)}
                         disabled={isUpdatingStatus}
-                        className="flex-1 py-1.5 bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors disabled:opacity-50 text-xs font-medium flex items-center justify-center gap-1"
+                        className="flex-1 py-1.5 bg-[#62aad1] hover:bg-[#5a9bc4] text-white rounded-lg transition-colors disabled:opacity-50 text-xs font-medium flex items-center justify-center gap-1"
                         title="Accept"
                       >
                         <FiCheck size={12} />
@@ -335,7 +388,7 @@ export default function Connections() {
                       <button
                         onClick={() => handleRejectConnection(connection.id)}
                         disabled={isUpdatingStatus}
-                        className="p-1.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg transition-colors disabled:opacity-50"
+                        className="p-1.5 bg-stone-700 hover:bg-stone-600 text-white rounded-lg transition-colors disabled:opacity-50"
                         title="Reject"
                       >
                         <FiX size={12} />
@@ -369,7 +422,7 @@ export default function Connections() {
                     <button
                       onClick={() => handleDeleteConnection(connection.id)}
                       disabled={isDeleting}
-                      className="flex-1 py-1.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg transition-colors disabled:opacity-50 text-xs font-medium flex items-center justify-center gap-1"
+                      className="flex-1 py-1.5 bg-stone-700 hover:bg-stone-600 text-white rounded-lg transition-colors disabled:opacity-50 text-xs font-medium flex items-center justify-center gap-1"
                       title="Cancel request"
                     >
                       <FiX size={12} />
@@ -417,7 +470,7 @@ export default function Connections() {
                        selectedKBs.size === 1 ? '1 space selected' : 
                        `${selectedKBs.size} spaces selected`}
                     </span>
-                    {showKBList ? <FiChevronUp size={16} /> : <FiChevronDown size={16} />}
+                    {showKBList ? '▲' : '▼'}
                   </button>
                   
                   {showKBList && (
@@ -427,17 +480,21 @@ export default function Connections() {
                           No spaces available to share
                         </div>
                       ) : (
-                        <div className="p-2">
+                        <div className="p-3">
+                          <div className="mb-2 px-1">
+                            <p className="text-xs font-medium text-stone-600 uppercase tracking-wide">
+                              Select Spaces to Share ({selectedKBs.size}/{myKBs.length})
+                            </p>
+                          </div>
                           {myKBs.map((kb) => (
                             <label
                               key={kb.id}
-                              className="flex items-center gap-3 p-2 hover:bg-stone-50 rounded-lg cursor-pointer"
+                              className="flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-colors mb-1 hover:bg-stone-50 border border-transparent"
                             >
-                              <input
-                                type="checkbox"
+                              <CustomCheckbox
                                 checked={selectedKBs.has(kb.id)}
                                 onChange={() => handleKBToggle(kb.id)}
-                                className="w-4 h-4 text-stone-800 bg-white border-stone-300 rounded focus:ring-stone-800 focus:ring-2"
+                                id={`add-modal-kb-${kb.id}`}
                               />
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium text-stone-900 truncate">
@@ -449,7 +506,6 @@ export default function Connections() {
                                   </p>
                                 )}
                               </div>
-                              <FiFileText className="w-4 h-4 text-stone-400 flex-shrink-0" />
                             </label>
                           ))}
                         </div>
@@ -472,7 +528,7 @@ export default function Connections() {
                   </button>
                   <button
                     type="submit"
-                    disabled={isSendingRequest || !newConnectionEmail.trim()}
+                    disabled={isSendingRequest || !newConnectionEmail.trim() || selectedKBs.size === 0}
                     className="flex-1 px-4 py-3 bg-stone-800 hover:bg-stone-700 text-white rounded-xl transition-colors text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {isSendingRequest ? (
@@ -507,8 +563,7 @@ export default function Connections() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* My Spaces (What I'm sharing with them) */}
                 <div>
-                  <h3 className="text-sm font-medium text-stone-900 mb-3 flex items-center gap-2">
-                    <FiShare2 size={16} />
+                  <h3 className="text-sm font-medium text-stone-900 mb-3">
                     Spaces I'm sharing with them
                   </h3>
                   <form onSubmit={handleUpdateSharedSpaces} className="space-y-3">
@@ -519,30 +574,81 @@ export default function Connections() {
                         </div>
                       ) : (
                         <div className="p-3">
-                          {myKBs.map((kb) => (
-                            <label
-                              key={kb.id}
-                              className="flex items-center gap-3 p-2 hover:bg-white rounded-lg cursor-pointer transition-colors"
-                            >
-                              <input
-                                type="checkbox"
-                                checked={selectedKBs.has(kb.id)}
-                                onChange={() => handleKBToggle(kb.id)}
-                                className="w-4 h-4 text-stone-800 bg-white border-stone-300 rounded focus:ring-stone-800 focus:ring-2"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium text-stone-900 truncate">
-                                  {kb.name}
-                                </p>
-                                {kb.description && (
-                                  <p className="text-xs text-stone-500 truncate">
-                                    {kb.description}
-                                  </p>
+                          {(() => {
+                            // Separate based on ORIGINAL sharing state, not current selections
+                            const currentlySharedKBs = myKBs.filter(kb => originalSharedKBs.has(kb.id))
+                            const availableKBs = myKBs.filter(kb => !originalSharedKBs.has(kb.id))
+                            
+                            return (
+                              <>
+                                {/* Currently Shared KBs */}
+                                {currentlySharedKBs.length > 0 && (
+                                  <div className="mb-4">
+                                    <div className="mb-2 px-2">
+                                      <p className="text-xs font-medium text-stone-700 uppercase tracking-wide">
+                                        Currently Sharing ({currentlySharedKBs.length})
+                                      </p>
+                                    </div>
+                                    {currentlySharedKBs.map((kb) => (
+                                      <label
+                                        key={kb.id}
+                                        className="flex items-center gap-3 p-2 bg-stone-50 border border-stone-200 hover:bg-stone-100 rounded-lg cursor-pointer transition-colors mb-1"
+                                      >
+                                        <CustomCheckbox
+                                          checked={selectedKBs.has(kb.id)}
+                                          onChange={() => handleKBToggle(kb.id)}
+                                          id={`manage-shared-kb-${kb.id}`}
+                                        />
+                                        <div className="flex-1 min-w-0">
+                                          <p className="text-sm font-medium text-stone-900 truncate">
+                                            {kb.name}
+                                          </p>
+                                          {kb.description && (
+                                            <p className="text-xs text-stone-500 truncate">
+                                              {kb.description}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </label>
+                                    ))}
+                                  </div>
                                 )}
-                              </div>
-                              <FiFileText className="w-4 h-4 text-stone-400 flex-shrink-0" />
-                            </label>
-                          ))}
+                                
+                                {/* Available KBs */}
+                                {availableKBs.length > 0 && (
+                                  <div>
+                                    <div className="mb-2 px-2">
+                                      <p className="text-xs font-medium text-stone-600 uppercase tracking-wide">
+                                        Available to Share ({availableKBs.length})
+                                      </p>
+                                    </div>
+                                    {availableKBs.map((kb) => (
+                                      <label
+                                        key={kb.id}
+                                        className="flex items-center gap-3 p-2 hover:bg-stone-50 rounded-lg cursor-pointer transition-colors border border-transparent mb-1"
+                                      >
+                                        <CustomCheckbox
+                                          checked={selectedKBs.has(kb.id)}
+                                          onChange={() => handleKBToggle(kb.id)}
+                                          id={`manage-available-kb-${kb.id}`}
+                                        />
+                                        <div className="flex-1 min-w-0">
+                                          <p className="text-sm font-medium text-stone-900 truncate">
+                                            {kb.name}
+                                          </p>
+                                          {kb.description && (
+                                            <p className="text-xs text-stone-500 truncate">
+                                              {kb.description}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </label>
+                                    ))}
+                                  </div>
+                                )}
+                              </>
+                            )
+                          })()}
                         </div>
                       )}
                     </div>
@@ -554,6 +660,7 @@ export default function Connections() {
                           setShowManageSpacesModal(false)
                           setManagingSpacesFor(null)
                           setSelectedKBs(new Set())
+                          setOriginalSharedKBs(new Set())
                         }}
                         className="flex-1 px-4 py-2 bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-xl transition-colors text-sm font-medium"
                       >
@@ -579,8 +686,7 @@ export default function Connections() {
 
                 {/* Their Spaces (What they've shared with me) */}
                 <div>
-                  <h3 className="text-sm font-medium text-stone-900 mb-3 flex items-center gap-2">
-                    <FiFileText size={16} />
+                  <h3 className="text-sm font-medium text-stone-900 mb-3">
                     Spaces they've shared with me
                   </h3>
                   <div className="border border-stone-200 rounded-xl bg-stone-50 max-h-64 overflow-y-auto">
@@ -602,7 +708,6 @@ export default function Connections() {
                               key={kb.id}
                               className="flex items-center gap-3 p-2 bg-white rounded-lg border border-stone-100"
                             >
-                              <FiFileText className="w-4 h-4 text-stone-400 flex-shrink-0" />
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium text-stone-900 truncate">
                                   {kb.name}
@@ -610,7 +715,7 @@ export default function Connections() {
                                 {kb.description && (
                                   <p className="text-xs text-stone-500 truncate">
                                     {kb.description}
-                                  </p>
+                                </p>
                                 )}
                               </div>
                             </div>

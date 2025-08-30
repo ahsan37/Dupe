@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { DemoUserMessage, DemoDupeMessage } from './DemoMessages'
 import { DemoKBSelector, DemoAskCard } from './DemoComponents'
 import { DemoDupeAvatar } from './DemoAvatars'
-import { DUPE_AVATAR_URL } from '../../app/constants/avatars'
+import { USER_AVATAR_URL } from '../../app/constants/avatars'
 
 export function AnimatedChat() {
   const [messages, setMessages] = useState<{ type: 'user' | 'dupe'; text: string }[]>([])
@@ -68,7 +68,7 @@ export function AnimatedChat() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: 'easeOut', delay: 0.5 }}
             >
-              <DemoDupeAvatar size={32} imageUrl={DUPE_AVATAR_URL} />
+              <DemoDupeAvatar size={32} imageUrl={USER_AVATAR_URL} />
               <div className="bg-white/90 backdrop-blur border border-stone-200/60 rounded-3xl rounded-bl-md shadow-sm">
                 <div className="px-4 py-3">
                   <div className="flex items-center space-x-1.5">
