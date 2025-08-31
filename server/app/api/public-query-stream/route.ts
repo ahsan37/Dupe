@@ -3,11 +3,22 @@ import { createSupabaseAdminClient } from '@/lib/clients/supabase';
 import { verifyPassword } from '@/lib/utils/sharing';
 import { pineconeService } from '@/lib/services/vectorstore/pinecone-service';
 import { OpenAIService } from '@/lib/services/openai-service';
-import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
+import { corsHeaders } from '@/lib/api/cors';
+import crypto from 'crypto';
 import type { QueryResponse } from '@/lib/types/pinecone';
 
-export async function OPTIONS() {
-  return handleOptionsRequest();
+function buildCorsHeaders(req: NextRequest) {
+  const origin = req.headers.get('origin') || '*';
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+    'Access-Control-Allow-Credentials': 'true'
+  } as Record<string, string>;
+}
+
+export async function OPTIONS(req: NextRequest) {
+  return new NextResponse('ok', { headers: buildCorsHeaders(req) });
 }
 
 /**
@@ -18,6 +29,7 @@ export async function OPTIONS() {
  */
 export async function POST(req: NextRequest) {
   const startTime = Date.now();
+  const cors = buildCorsHeaders(req);
 
   try {
     const body = await req.json();
@@ -26,21 +38,21 @@ export async function POST(req: NextRequest) {
     if (!username || !slug) {
       return NextResponse.json(
         { error: 'Username and slug are required' },
-        { status: 400, headers: corsHeaders }
+        { status: 400, headers: cors }
       );
     }
 
     if (!kb_ids || !Array.isArray(kb_ids) || kb_ids.length === 0) {
       return NextResponse.json(
         { error: 'kb_ids array is required and must not be empty' },
-        { status: 400, headers: corsHeaders }
+        { status: 400, headers: cors }
       );
     }
 
     if (!question || typeof question !== 'string' || question.trim().length === 0) {
       return NextResponse.json(
         { error: 'question string is required and must not be empty' },
-        { status: 400, headers: corsHeaders }
+        { status: 400, headers: cors }
       );
     }
 
@@ -58,7 +70,7 @@ export async function POST(req: NextRequest) {
     if (shareLinksError || !shareLinksData || shareLinksData.length === 0) {
       return NextResponse.json(
         { error: 'Share link not found or expired' },
-        { status: 404, headers: corsHeaders }
+        { status: 404, headers: cors }
       );
     }
 
@@ -73,7 +85,7 @@ export async function POST(req: NextRequest) {
     if (shareGroupsError || !shareGroupsData || shareGroupsData.length === 0) {
       return NextResponse.json(
         { error: 'Share link not found or expired' },
-        { status: 404, headers: corsHeaders }
+        { status: 404, headers: cors }
       );
     }
 
@@ -87,7 +99,7 @@ export async function POST(req: NextRequest) {
     if (dupesError || !dupesData || dupesData.length === 0) {
       return NextResponse.json(
         { error: 'Share link not found or expired' },
-        { status: 404, headers: corsHeaders }
+        { status: 404, headers: cors }
       );
     }
 
@@ -117,7 +129,7 @@ export async function POST(req: NextRequest) {
     if (!matchingLinkData || !matchingShareGroup || !matchingDupe) {
       return NextResponse.json(
         { error: 'Share link not found' },
-        { status: 404, headers: corsHeaders }
+        { status: 404, headers: cors }
       );
     }
 
@@ -127,25 +139,46 @@ export async function POST(req: NextRequest) {
       if (expiry < new Date()) {
         return NextResponse.json(
           { error: 'Share link has expired' },
-          { status: 410, headers: corsHeaders }
+          { status: 410, headers: cors }
         );
       }
     }
 
     // 6️⃣ Verify password if required
     if (matchingLinkData.password_hash) {
-      if (!password) {
+      // Accept either password in body OR an existing HttpOnly cookie from resolver
+      let authenticated = false;
+      if (password) {
+        const isPasswordValid = await verifyPassword(password, matchingLinkData.password_hash);
+        authenticated = isPasswordValid;
+      } else {
+        const cookie = req.headers.get('cookie') || '';
+        const token = cookie.split(';').map(s => s.trim()).find(s => s.startsWith('dupe_share_session='))?.split('=')[1];
+        if (token) {
+          try {
+            const [bodyB64, sig] = token.split('.')
+            if (bodyB64 && sig) {
+              const expected = crypto.createHmac('sha256', process.env.PUBLIC_SHARE_SESSION_SECRET || process.env.SESSION_SECRET || 'dev-insecure-secret')
+                .update(bodyB64)
+                .digest('base64')
+                .replace(/\+/g, '-')
+                .replace(/\//g, '_')
+                .replace(/=+$/g, '');
+              if (sig === expected) {
+                const payload = JSON.parse(Buffer.from(bodyB64.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString());
+                if (payload?.lid === matchingLinkData.id && typeof payload.exp === 'number' && (Date.now() / 1000) < payload.exp) {
+                  authenticated = true;
+                }
+              }
+            }
+          } catch {}
+        }
+      }
+
+      if (!authenticated) {
         return NextResponse.json(
           { error: 'Password required for this share link' },
-          { status: 401, headers: corsHeaders }
-        );
-      }
-      
-      const isPasswordValid = await verifyPassword(password, matchingLinkData.password_hash);
-      if (!isPasswordValid) {
-        return NextResponse.json(
-          { error: 'Invalid password' },
-          { status: 401, headers: corsHeaders }
+          { status: 401, headers: cors }
         );
       }
     }
@@ -160,7 +193,7 @@ export async function POST(req: NextRequest) {
     if (kbError || !shareGroupKBs) {
       return NextResponse.json(
         { error: 'Failed to verify knowledge bases' },
-        { status: 500, headers: corsHeaders }
+        { status: 500, headers: cors }
       );
     }
 
@@ -170,7 +203,7 @@ export async function POST(req: NextRequest) {
     if (unauthorizedKbIds.length > 0) {
       return NextResponse.json(
         { error: `Access denied to knowledge bases: ${unauthorizedKbIds.join(', ')}` },
-        { status: 403, headers: corsHeaders }
+        { status: 403, headers: cors }
       );
     }
 
@@ -305,11 +338,11 @@ export async function POST(req: NextRequest) {
     return new NextResponse(stream, {
       status: 200,
       headers: {
-        ...corsHeaders,
+        ...cors,
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-store, must-revalidate',
         'Connection': 'keep-alive',
-        'X-Accel-Buffering': 'no', // Disable nginx buffering
+        'X-Accel-Buffering': 'no',
       }
     });
 
@@ -317,7 +350,7 @@ export async function POST(req: NextRequest) {
     console.error('[Public Query Stream] Request failed:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unknown error occurred' },
-      { status: 500, headers: corsHeaders }
+      { status: 500, headers: cors }
     );
   }
 } 
