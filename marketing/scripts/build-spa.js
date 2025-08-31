@@ -18,7 +18,7 @@ mkdirSync(outputDir, { recursive: true })
 
 // Install SPA deps (ensures correct local rollup is present)
 console.log('[build-spa] Installing SPA dependencies via npm install')
-const install = spawnSync('npm', ['install', '--no-audit', '--no-fund', '--no-progress'], {
+const install = spawnSync('npm', ['install', '--include=dev', '--no-audit', '--no-fund', '--no-progress'], {
   cwd: spaRoot,
   stdio: 'inherit',
   shell: process.platform === 'win32',
