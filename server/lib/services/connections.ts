@@ -49,18 +49,20 @@ export class ConnectionsService {
      * @returns Array of connection records
      */
     async fetchUserConnections(userId: string): Promise<ConnectionData[]> {
-        const { data: connections, error } = await this.admin
-            .from('dupe_connections')
-            .select('id, user_a, user_b, status, created_at, updated_at, requester_id')
-            .eq('status', 'accepted')
-            .or(`user_a.eq.${userId},user_b.eq.${userId}`);
-
-        if (error) {
-            console.error('Error fetching connections:', error);
-            throw new Error(`Failed to fetch connections: ${error.message}`);
-        }
-
-        return connections || [];
+        // Use the enriched connections function and filter for accepted status
+        const enrichedConnections = await this.fetchEnrichedConnections(userId);
+        
+        return enrichedConnections
+            .filter(conn => conn.status === 'accepted')
+            .map(conn => ({
+                id: conn.connection_id,
+                user_a: conn.user_a,
+                user_b: conn.user_b,
+                status: conn.status,
+                created_at: conn.created_at,
+                updated_at: conn.updated_at,
+                requester_id: conn.requester_id
+            }));
     }
 
     /**
@@ -145,20 +147,15 @@ export class ConnectionsService {
             return false; // Users can't be connected to themselves
         }
 
-        const { data: connection, error } = await this.admin
-            .from('dupe_connections')
-            .select('id')
-            .eq('status', 'accepted')
-            .or(`user_a.eq.${userAId},user_b.eq.${userAId}`)
-            .or(`user_a.eq.${userBId},user_b.eq.${userBId}`)
-            .single();
+        // Use the enriched connections function to check for accepted connections
+        const enrichedConnections = await this.fetchEnrichedConnections(userAId);
+        const hasAcceptedConnection = enrichedConnections.some(conn => 
+            (conn.user_a === userAId && conn.user_b === userBId || 
+             conn.user_a === userBId && conn.user_b === userAId) && 
+            conn.status === 'accepted'
+        );
 
-        if (error && error.code !== 'PGRST116') { // PGRST116 = no rows found
-            console.error('Error checking connection:', error);
-            return false;
-        }
-
-        return !!connection;
+        return hasAcceptedConnection;
     }
 }
 

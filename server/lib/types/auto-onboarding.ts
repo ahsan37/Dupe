@@ -55,6 +55,18 @@ export interface ReclassificationResult {
   reason: string;
 }
 
+/**
+ * Represents a personalized question generated for onboarding
+ */
+export interface OnboardingQuestion {
+  id: string;
+  question: string;
+  clusterId: number;
+  clusterName: string;
+  questionType: 'process' | 'decision' | 'tool' | 'context' | 'expertise';
+  confidence: number;
+}
+
 
 
 // Knowledge space creation types

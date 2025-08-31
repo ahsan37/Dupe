@@ -19,11 +19,15 @@ import Connections from './pages/Connections'
 // import ClusteringReport from './pages/ClusteringReport'
 
 import OnboardingClustering from './pages/OnboardingClustering'
+import OnboardingDupePreview from './pages/OnboardingDupePreview'
 import Updates from './pages/Updates'
 import ThreadDetail from './pages/ThreadDetail'
 import GmailCallback from './pages/GmailCallback'
 import ReviewList from './pages/ReviewList'
 import OnboardingIntegrations from './pages/OnboardingIntegrations'
+import OnboardingWelcome from './pages/OnboardingWelcome'
+import OnboardingFounderQA from './pages/OnboardingFounderQA'
+import OnboardingUsernameSharing from './pages/OnboardingUsernameSharing'
 import ProtectedRoute from './components/ProtectedRoute'
 
 export default function App() {
@@ -47,10 +51,46 @@ export default function App() {
           />
 
           <Route
+            path="/onboarding-welcome"
+            element={
+              <ProtectedRoute>
+                <OnboardingWelcome />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/onboarding-founder-qa"
+            element={
+              <ProtectedRoute>
+                <OnboardingFounderQA />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/onboarding-integrations"
             element={
               <ProtectedRoute>
                 <OnboardingIntegrations />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/onboarding-dupe-preview"
+            element={
+              <ProtectedRoute>
+                <OnboardingDupePreview />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/onboarding-username-sharing"
+            element={
+              <ProtectedRoute>
+                <OnboardingUsernameSharing />
               </ProtectedRoute>
             }
           />

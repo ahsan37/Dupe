@@ -2,12 +2,14 @@ import { useState, useEffect, useRef } from 'react'
 import { FiX, FiLock, FiCopy, FiCheck, FiChevronDown, FiChevronUp } from 'react-icons/fi'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import { useAuth } from '../hooks/useAuth'
+import { useDupe } from '../hooks/useDupe'
 import sharingAPI from '../api/sharing'
 import PropTypes from 'prop-types'
 
 export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
   const { myKBs } = useKnowledgeBases()
   const { user } = useAuth()
+  const { dupe } = useDupe()
   const [activeTab, setActiveTab] = useState('public-link')
   const [formData, setFormData] = useState({
     password: '',
@@ -104,16 +106,22 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
     }))
   }
 
-  const getFirstName = () => {
+  const getUsernameForLink = () => {
+    // Use dupe username if available, otherwise fallback to first name
+    if (dupe?.username) {
+      return dupe.username
+    }
+    
+    // Fallback to first name logic (for backwards compatibility)
     if (user?.user_metadata?.display_name) {
       const displayName = user.user_metadata.display_name.trim()
       if (displayName) {
         const firstName = displayName.split(' ')[0]
-        return firstName || 'user'
+        return firstName.toLowerCase() || 'user'
       }
     }
     if (user?.email) {
-      return user.email.split('@')[0] || 'user'
+      return user.email.split('@')[0].toLowerCase() || 'user'
     }
     return 'user'
   }
@@ -137,7 +145,7 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
       const result = await sharingAPI.createShareGroup(requestBody)
       
       if (result.success && result.data?.link_slug) {
-        setGeneratedLink(`http://www.askdupe.com/${getFirstName().toLowerCase()}/${result.data.link_slug}`)
+        setGeneratedLink(`http://www.askdupe.com/${getUsernameForLink()}/${result.data.link_slug}`)
       } else {
         throw new Error('Failed to generate share link')
       }
@@ -182,11 +190,11 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
       onClick={handleBackdropClick}
     >
       <div 
-        className="bg-white rounded-xl border border-stone-200 shadow-xl w-full max-w-lg max-h-[90vh] overflow-hidden"
+        className="bg-white rounded-xl border border-stone-200 shadow-xl w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-stone-200">
+        <div className="flex items-center justify-between p-5 border-b border-stone-200 flex-shrink-0">
           <div className="flex items-center gap-3">
             <h2 className="text-xl font-medium text-stone-900">Share your Dupe</h2>
           </div>
@@ -199,7 +207,7 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
         </div>
 
         {/* Tabs */}
-        <div className="border-b border-stone-200">
+        <div className="border-b border-stone-200 flex-shrink-0">
           <div className="flex">
             <button
               onClick={() => setActiveTab('public-link')}
@@ -231,7 +239,8 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
         </div>
 
         {/* Content */}
-        <div className="p-5 max-h-[60vh] overflow-y-auto">
+        <div className="flex-1 overflow-y-auto">
+          <div className="p-5">
           {activeTab === 'public-link' && (
             <div className="space-y-5">
               {!generatedLink ? (
@@ -325,7 +334,7 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
                     </label>
                     <div className="flex items-center border border-stone-300 rounded-lg">
                       <span className="px-3 py-2 bg-stone-50 text-stone-600 text-sm border-r border-stone-300">
-                        askdupe.com/{getFirstName().toLowerCase()}/
+                        askdupe.com/{getUsernameForLink()}/
                       </span>
                       <input
                         type="text"
@@ -378,11 +387,12 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
               <p className="text-stone-600">Email sharing functionality coming soon.</p>
             </div>
           )}
+          </div>
         </div>
 
         {/* Footer */}
         {activeTab === 'public-link' && !generatedLink && (
-          <div className="border-t border-stone-200 p-5">
+          <div className="border-t border-stone-200 p-5 flex-shrink-0">
             <div className="flex gap-3">
               <button
                 onClick={handleClose}
@@ -402,7 +412,7 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
         )}
 
         {generatedLink && (
-          <div className="border-t border-stone-200 p-5">
+          <div className="border-t border-stone-200 p-5 flex-shrink-0">
             <button
               onClick={resetForm}
               className="w-full px-4 py-2 bg-stone-800 hover:bg-stone-900 text-white rounded-lg transition-colors text-sm font-medium"

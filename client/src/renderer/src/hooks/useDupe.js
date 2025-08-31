@@ -55,7 +55,8 @@ export function useDupe() {
       const { data, error: updateError } = await supabase.rpc('update_dupe', {
         p_dupe_id: dupe.id,
         p_display_name: updates.display_name,
-        p_avatar_url: updates.avatar_url
+        p_avatar_url: updates.avatar_url,
+        p_username: updates.username
       })
 
       if (updateError) throw updateError

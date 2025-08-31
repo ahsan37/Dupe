@@ -30,6 +30,7 @@ const CustomCheckbox = ({ checked, onChange, id }) => {
 
 import { useConnections } from '../hooks/useConnections'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
+import { useUserProfile } from '../hooks/useUserProfile'
 
 export default function Connections() {
   const {
@@ -54,6 +55,7 @@ export default function Connections() {
   } = useConnections()
 
   const { myKBs, knowledgeBases } = useKnowledgeBases()
+  const { profile: userProfile } = useUserProfile()
 
   const [showAddModal, setShowAddModal] = useState(false)
   const [showManageSpacesModal, setShowManageSpacesModal] = useState(false)
@@ -400,7 +402,7 @@ export default function Connections() {
                     <>
                       <button
                         onClick={() => openManageSpacesModal(connection)}
-                        disabled={isSharing || myKBs.length === 0}
+                        disabled={isSharing}
                         className="flex-1 py-1.5 px-2 text-white bg-stone-700 hover:bg-stone-600 rounded-lg transition-colors disabled:opacity-50 text-xs font-medium flex items-center justify-center gap-1"
                         title="Manage shared spaces"
                       >
@@ -550,15 +552,67 @@ export default function Connections() {
         {showManageSpacesModal && managingSpacesFor && (
           <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-2xl w-full p-6">
-              <h2 className="text-xl font-medium text-stone-900 mb-4">Manage Shared Spaces</h2>
-              <p className="text-sm text-stone-600 mb-6">
-                Managing spaces shared with{' '}
-                <span className="font-medium">
-                  {managingSpacesFor.otherUser.display_name ||
-                    managingSpacesFor.otherUser.email ||
-                    'Unknown User'}
-                </span>
-              </p>
+              <h2 className="text-xl font-medium text-stone-900 mb-6">Manage Shared Spaces</h2>
+              
+              {/* User Profile Pictures with Blue Circles and Dupe Images */}
+              <div className="flex items-center gap-4 mb-6">
+                {/* Current User Profile */}
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full border-2 overflow-hidden" style={{ borderColor: '#62aad2' }}>
+                    {userProfile?.avatar_url ? (
+                      <img
+                        src={userProfile.avatar_url}
+                        alt="Your avatar"
+                        className="w-full h-full object-cover rounded-full"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-stone-700 to-stone-900 rounded-full flex items-center justify-center">
+                        <span className="text-white font-semibold text-lg">
+                          {userProfile?.display_name?.charAt(0)?.toUpperCase() || 'U'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-stone-900">You</p>
+                  </div>
+                </div>
+
+                {/* Arrow between users */}
+                <div className="flex items-center justify-center w-8 h-8">
+                  <svg className="w-5 h-5 text-stone-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                  </svg>
+                </div>
+
+                {/* Other User Profile */}
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full border-2 overflow-hidden" style={{ borderColor: '#62aad2' }}>
+                    {managingSpacesFor.otherUser.avatar_url ? (
+                      <img
+                        src={managingSpacesFor.otherUser.avatar_url}
+                        alt={managingSpacesFor.otherUser.display_name || 'User avatar'}
+                        className="w-full h-full object-cover rounded-full"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-stone-700 to-stone-900 rounded-full flex items-center justify-center">
+                        <span className="text-white font-semibold text-lg">
+                          {managingSpacesFor.otherUser.display_name?.charAt(0)?.toUpperCase() ||
+                            managingSpacesFor.otherUser.email?.charAt(0)?.toUpperCase() ||
+                            '?'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-stone-900">
+                      {managingSpacesFor.otherUser.display_name || 'Unknown User'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* My Spaces (What I'm sharing with them) */}

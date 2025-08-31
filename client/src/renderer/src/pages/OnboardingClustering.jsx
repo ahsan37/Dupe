@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import ClusterFormationCanvas from '../components/clustering/ClusterFormationCanvas'
-import KBStructureReview from '../components/clustering/KBStructureReview'
-import KBContentReview from '../components/clustering/KBContentReview'
+// import KBStructureReview from '../components/clustering/KBStructureReview'
+// import KBContentReview from '../components/clustering/KBContentReview'
 import { useDupe } from '../hooks/useDupe'
 import { clusteringAPI } from '../api'
 
@@ -271,12 +271,11 @@ export default function OnboardingClustering() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState(null)
 
-  // New states for KB structure review flow
-  const [flowStage, setFlowStage] = useState('clustering') // 'clustering' | 'structure-review' | 'creating-kbs' | 'content-review'
+  // Simplified flow - no KB review steps
+  const [flowStage, setFlowStage] = useState('clustering') // 'clustering' | 'creating-kbs' | 'complete'
   const [createdKBs, setCreatedKBs] = useState([])
   const [isCreatingKBs, setIsCreatingKBs] = useState(false)
   const [creationProgress, setCreationProgress] = useState('')
-  const [kbStructureChanges, setKbStructureChanges] = useState([])
 
   const { dupe } = useDupe()
   const navigate = useNavigate()
@@ -291,12 +290,13 @@ export default function OnboardingClustering() {
     }
   }, [navigate])
 
-  // Create KB structure for review from clustering results for
+  // Create and accept KBs directly from clustering results
   const autoCreateKBsFromClusters = useCallback(
     async (clusteringResults) => {
       try {
+        setFlowStage('creating-kbs')
         setIsCreatingKBs(true)
-        setCreationProgress('Preparing knowledge base structure for review...')
+        setCreationProgress('Creating your knowledge bases...')
 
         // Get all valid clusters (exclude noise cluster)
         const validClusters = clusteringResults.clusters
@@ -308,158 +308,39 @@ export default function OnboardingClustering() {
             items: cluster.items
           }))
 
-        console.log('Auto-creating KBs from clusters:', validClusters)
+        console.log('Auto-creating and accepting KBs from clusters:', validClusters)
 
-        // Create KB structure for review (don't create real KBs yet)
-        console.log('Creating KB structure for review')
-        await new Promise((resolve) => setTimeout(resolve, isTestMode ? 2000 : 1000))
-
-        const desiredTestCounts = [64, 34, 42, 15, 10, 14]
-        // Enrich first two items in each KB with more realistic email metadata/content (test mode only)
-        const createMockEmail = (kbName, item, idx) => {
-          const dateBase = idx === 0 ? '2025-06-01' : '2025-06-02'
-          const time = idx === 0 ? '09:34' : '14:12'
-          const commonSig = '\n\n—\nBest,\n'
-          if (/Revenue Analysis|Forecasting/i.test(kbName)) {
-            const sender = idx === 0 ? 'Nina (FP&A) <nina@company.com>' : 'Luis (RevOps) <luis@company.com>'
-            const sign = idx === 0 ? 'Nina' : 'Luis'
-            return {
-              from: sender,
-              to: 'Finance <finance@company.com>',
-              cc: 'Leadership <leaders@company.com>',
-              date: `${dateBase} ${time}`,
-              content:
-                `${item.title || 'Revenue update'}\n\nHi team,\n\nKey movements this cycle:` +
-                `\n• Win rate improved 2.1 pts; mix shift to enterprise` +
-                `\n• Churn concentrated in legacy SMB cohort` +
-                `\n• Forecast pulled forward by $420k after late-stage commit` +
-                `\n\nActions:\n• Validate stage-3 weighting\n• Track cohort churn mitigations` +
-                commonSig + sign
-            }
-          }
-          if (/Budget|Actuals|Variance/i.test(kbName)) {
-            const sender = idx === 0 ? 'Omar (FP&A) <omar@company.com>' : 'Priya (Finance) <priya@company.com>'
-            const sign = idx === 0 ? 'Omar' : 'Priya'
-            return {
-              from: sender,
-              to: 'Budget Owners <budget-owners@company.com>',
-              cc: 'CFO <cfo@company.com>',
-              date: `${dateBase} ${time}`,
-              content:
-                `${item.title || 'BvA review'}\n\nHighlights:` +
-                `\n• Opex +4.3% vs plan; HC timing explains 2.7%` +
-                `\n• Cloud variance linked to unreserved burst; SP commit in progress` +
-                `\n• Exit run-rate aligns with Q3 guidance` +
-                commonSig + sign
-            }
-          }
-          if (/Cash Flow|Working Capital/i.test(kbName)) {
-            const sender = idx === 0 ? 'Grace (Treasury) <grace@company.com>' : 'Arjun (AR) <arjun@company.com>'
-            const sign = idx === 0 ? 'Grace' : 'Arjun'
-            return {
-              from: sender,
-              to: 'Finance <finance@company.com>',
-              cc: 'Ops <ops@company.com>',
-              date: `${dateBase} ${time}`,
-              content:
-                `${item.title || 'Cash update'}\n\nSummary:` +
-                `\n• Collections on track; 3 at-risk accounts flagged` +
-                `\n• DSO up 2 days due to enterprise billing terms` +
-                `\n• AP prioritization to protect discounts` +
-                `\n\nNext steps:\n• Outreach cadence on top-20\n• Review PO-based invoicing` +
-                commonSig + sign
-            }
-          }
-          if (/Unit Economics|Pricing/i.test(kbName)) {
-            const sender = idx === 0 ? 'Maya (FP&A) <maya@company.com>' : 'Leo (Analytics) <leo@company.com>'
-            const sign = idx === 0 ? 'Maya' : 'Leo'
-            return {
-              from: sender,
-              to: 'Leadership <leaders@company.com>',
-              cc: 'GTM <gtm@company.com>',
-              date: `${dateBase} ${time}`,
-              content:
-                `${item.title || 'Unit economics'}\n\nNotes:` +
-                `\n• GM +180 bps after support reclass` +
-                `\n• LTV:CAC improved to 3.1x in mid-market` +
-                `\n• Pricing test B shows +6% ARPU with stable win rate` +
-                commonSig + sign
-            }
-          }
-          if (/Executive|Board/i.test(kbName)) {
-            const sender = idx === 0 ? 'CFO <cfo@company.com>' : 'FP&A <fpa@company.com>'
-            const sign = idx === 0 ? 'CFO' : 'FP&A'
-            return {
-              from: sender,
-              to: 'Board <board@company.com>',
-              cc: 'CEO <ceo@company.com>',
-              date: `${dateBase} ${time}`,
-              content:
-                `${item.title || 'KPI pack'}\n\nOverview:` +
-                `\n• Growth steady; quality improving` +
-                `\n• Runway 18 months on Base; 16 on Bear` +
-                `\n• Key asks in appendix` +
-                commonSig + sign
-            }
-          }
-          if (/Compliance|Audit|Rev Rec/i.test(kbName)) {
-            return {
-              from:
-                idx === 0
-                  ? 'Compliance <compliance@company.com>'
-                  : 'Controller <controller@company.com>',
-              to: 'Finance <finance@company.com>',
-              cc: 'Auditors <audit@firm.com>',
-              date: `${dateBase} ${time}`,
-              content:
-                `${item.title || 'Controls update'}\n\nStatus:` +
-                `\n• SOX testing on track; no key exceptions` +
-                `\n• Rev rec memo drafted for multi-element deals` +
-                `\n• Access certification window opens next week` +
-                commonSig + (idx === 0 ? 'Compliance' : 'Controller')
-            }
-          }
-          // Fallback
-          return {
-            from: 'System <noreply@company.com>',
-            to: 'User <you@company.com>',
-            date: `${dateBase} ${time}`,
-            content: `${item.title || 'Message'}\n\nAutomated notice.`
-          }
+        if (isTestMode) {
+          // In test mode, just simulate KB creation and move on
+          setCreationProgress('Finalizing knowledge bases...')
+          await new Promise((resolve) => setTimeout(resolve, 2000))
+          
+          console.log('Test mode: Skipping real KB creation')
+          sessionStorage.setItem('onboarding-clustering-complete', 'true')
+          navigate('/onboarding-dupe-preview?test=true')
+          return
         }
 
-        const kbStructure = validClusters.map((cluster, index) => {
-          const baseItems = cluster.items || []
-          const enrichedItems = baseItems.map((item, idx) => {
-            if (isTestMode && idx < 2) {
-              return {
-                ...item,
-                ...createMockEmail(cluster.name || '', item, idx)
-              }
-            }
-            return item
-          })
+        // In production mode, actually create the KBs by accepting clusters
+        setCreationProgress('Finalizing your knowledge bases...')
+        
+        const finalClusters = validClusters.map((cluster) => ({
+          id: cluster.id,
+          name: cluster.name,
+          summary: cluster.summary,
+          items: cluster.items
+        }))
 
-          const itemCount =
-            isTestMode && desiredTestCounts[index] != null
-              ? desiredTestCounts[index]
-              : baseItems.length || cluster.size || 0
+        console.log('Accepting clusters as final KBs:', finalClusters)
+        const response = await clusteringAPI.acceptClusters(finalClusters)
 
-          return {
-            id: `review-kb-${cluster.id}`,
-            name: cluster.name,
-            summary: cluster.summary,
-            originalClusterId: cluster.id,
-            itemCount,
-            items: enrichedItems,
-            canEdit: true
-          }
-        })
+        if (!response.success) {
+          throw new Error(response.error || 'Failed to create knowledge bases')
+        }
 
-        setCreatedKBs(kbStructure)
-        setFlowStage('structure-review')
-        setCreationProgress('')
-        console.log('KB structure created for review:', kbStructure)
+        console.log('Successfully created knowledge bases:', response)
+        sessionStorage.setItem('onboarding-clustering-complete', 'true')
+        navigate('/onboarding-dupe-preview')
       } catch (error) {
         console.error('Failed to auto-create KBs:', error)
         setError(`Failed to create knowledge bases: ${error.message}`)
@@ -481,6 +362,11 @@ export default function OnboardingClustering() {
 
       const formattedResults = clusteringAPI.formatForVisualization(MOCK_CLUSTERING_RESULTS)
       setClusteringResults(formattedResults)
+      
+      // Store clustering results for OnboardingDupePreview
+      sessionStorage.setItem('onboarding-clustering-results', JSON.stringify(formattedResults))
+      console.log('Stored mock clustering results for OnboardingDupePreview')
+      
       await autoCreateKBsFromClusters(formattedResults)
     } catch (err) {
       console.error('Mock clustering error:', err)
@@ -533,6 +419,16 @@ export default function OnboardingClustering() {
         const formattedResults = clusteringAPI.formatForVisualization(response.results)
         setClusteringResults(formattedResults)
 
+        // Store generated questions for OnboardingDupePreview
+        if (response.results?.suggestedQuestions?.length > 0) {
+          sessionStorage.setItem('onboarding-suggested-questions', JSON.stringify(response.results.suggestedQuestions))
+          console.log(`Stored ${response.results.suggestedQuestions.length} suggested questions for onboarding`)
+        }
+
+        // Store clustering results for areas of focus
+        sessionStorage.setItem('onboarding-clustering-results', JSON.stringify(formattedResults))
+        console.log('Stored clustering results for OnboardingDupePreview')
+
         await autoCreateKBsFromClusters(response.results)
       } else {
         setError(response.error || 'Clustering failed')
@@ -545,6 +441,7 @@ export default function OnboardingClustering() {
     }
   }, [dupe?.id, autoCreateKBsFromClusters])
 
+  
   // Use ref to track clustering initiation without triggering re-renders
   const clusteringInitiated = useRef(false)
   const currentTestMode = useRef(isTestMode)
@@ -598,148 +495,7 @@ export default function OnboardingClustering() {
     }
   }
 
-  // KB Structure Management Functions
-  const handleMergeKBs = (sourceKbId, targetKbId) => {
-    const sourceKB = createdKBs.find((kb) => kb.id === sourceKbId)
-    const targetKB = createdKBs.find((kb) => kb.id === targetKbId)
-
-    if (!sourceKB || !targetKB) return
-
-    // Merge items and update target KB
-    const mergedItems = [...targetKB.items, ...sourceKB.items]
-    const mergedName = `${targetKB.name} & ${sourceKB.name}`
-
-    setCreatedKBs((prev) =>
-      prev
-        .filter((kb) => kb.id !== sourceKbId)
-        .map((kb) =>
-          kb.id === targetKbId
-            ? { ...kb, name: mergedName, items: mergedItems, itemCount: mergedItems.length }
-            : kb
-        )
-    )
-
-    // Track the change
-    setKbStructureChanges((prev) => [
-      ...prev,
-      { type: 'merge', sourceKbId, targetKbId, mergedName }
-    ])
-  }
-
-  const handleDeleteKB = (kbId) => {
-    setCreatedKBs((prev) => prev.filter((kb) => kb.id !== kbId))
-    setKbStructureChanges((prev) => [...prev, { type: 'delete', kbId }])
-  }
-
-  const handleFinalizeStructure = () => {
-    console.log('Structure changes to apply later:', kbStructureChanges)
-    setFlowStage('content-review')
-  }
-
-  // Content Management Functions
-  const handleRejectItem = (kbId, itemId) => {
-    console.log('Rejecting item:', { kbId, itemId })
-
-    setCreatedKBs((prev) =>
-      prev.map((kb) => {
-        if (kb.id === kbId) {
-          const updatedItems = kb.items.filter((item) => item.id !== itemId)
-          return {
-            ...kb,
-            items: updatedItems,
-            itemCount: updatedItems.length
-          }
-        }
-        return kb
-      })
-    )
-  }
-
-  const handleMoveItem = (sourceKbId, itemId, targetKbId) => {
-    console.log('Moving item:', { sourceKbId, itemId, targetKbId })
-
-    const sourceKB = createdKBs.find((kb) => kb.id === sourceKbId)
-    const itemToMove = sourceKB?.items.find((item) => item.id === itemId)
-
-    if (!itemToMove) return
-
-    setCreatedKBs((prev) =>
-      prev.map((kb) => {
-        if (kb.id === sourceKbId) {
-          return { ...kb, items: kb.items.filter((item) => item.id !== itemId) }
-        } else if (kb.id === targetKbId) {
-          return { ...kb, items: [...kb.items, itemToMove] }
-        }
-        return kb
-      })
-    )
-  }
-
-  const handleCreateKBFromItems = (items, sourceKbId, customName) => {
-    const newKB = {
-      id: `new-kb-${Date.now()}`,
-      name: customName || 'New Knowledge Area',
-      originalClusterId: null,
-      itemCount: items.length,
-      items: items,
-      canEdit: true
-    }
-
-    // Remove items from source KB and add new KB
-    setCreatedKBs((prev) => [
-      ...prev.map((kb) =>
-        kb.id === sourceKbId
-          ? {
-              ...kb,
-              items: kb.items.filter((item) => !items.some((newItem) => newItem.id === item.id))
-            }
-          : kb
-      ),
-      newKB
-    ])
-  }
-
-  const handleFinalizeContent = async () => {
-    console.log('Finalizing content review')
-
-    if (isTestMode) {
-      console.log('Test mode: Skipping real KB creation')
-      navigate('/kbmanager')
-      return
-    }
-
-    try {
-      setIsCreatingKBs(true)
-      setCreationProgress('Creating your final knowledge bases...')
-
-      // Prepare final clusters for API
-      const finalClusters = createdKBs.map((kb) => ({
-        id: kb.originalClusterId || kb.id,
-        name: kb.name,
-        summary: kb.summary,
-        items: kb.items
-      }))
-
-      console.log('Creating real KBs:', finalClusters)
-      const response = await clusteringAPI.acceptClusters(finalClusters)
-
-      if (!response.success) {
-        throw new Error(response.error || 'Failed to create knowledge bases')
-      }
-
-      console.log('Successfully created knowledge bases:', response)
-      navigate('/kbmanager')
-    } catch (error) {
-      console.error('Failed to create final knowledge bases:', error)
-      setError(`Failed to create knowledge bases: ${error.message}`)
-    } finally {
-      setIsCreatingKBs(false)
-    }
-  }
-
-  const handleGoBackToStructureReview = () => {
-    setFlowStage('structure-review')
-  }
+  // Simplified - no KB management functions needed
 
   if (error) {
     return (
@@ -768,47 +524,46 @@ export default function OnboardingClustering() {
     )
   }
 
-  // Show creation loading state
-  if (isCreatingKBs) {
-    return (
-      <div className="min-h-screen bg-stone-800 text-stone-300 flex items-center justify-center">
-        <div className="text-center">
-          <div
-            className="w-16 h-16 border-4 border-stone-600 rounded-full animate-spin mx-auto mb-6"
-            style={{ borderTopColor: '#62add1', borderRightColor: '#62add1' }}
-          ></div>
-          <h2 className="text-2xl font-light mb-4">Creating Your Knowledge Bases</h2>
-          <p className="text-stone-400">{creationProgress}</p>
-        </div>
-      </div>
-    )
-  }
+  // Comment out loading state - keep particle canvas running instead
+  // if (isCreatingKBs) {
+  //   return (
+  //     <div className="min-h-screen bg-stone-800 text-stone-300 flex items-center justify-center">
+  //       <div className="text-center">
+  //         <div
+  //           className="w-16 h-16 border-4 border-stone-600 rounded-full animate-spin mx-auto mb-6"
+  //           style={{ borderTopColor: '#62add1', borderRightColor: '#62add1' }}
+  //         ></div>
+  //         <h2 className="text-2xl font-light mb-4">Creating Your Knowledge Bases</h2>
+  //         <p className="text-stone-400">{creationProgress}</p>
+  //       </div>
+  //     </div>
+  //   )
+  // }
 
-  // Show KB structure review UI
-  if (flowStage === 'structure-review') {
-    return (
-      <KBStructureReview
-        kbs={createdKBs}
-        onMerge={handleMergeKBs}
-        onDelete={handleDeleteKB}
-        onFinalize={handleFinalizeStructure}
-      />
-    )
-  }
+  // Remove KB review UIs - going directly from clustering to accepting clusters
+  // if (flowStage === 'structure-review') {
+  //   return (
+  //     <KBStructureReview
+  //       kbs={createdKBs}
+  //       onMerge={handleMergeKBs}
+  //       onDelete={handleDeleteKB}
+  //       onFinalize={handleFinalizeStructure}
+  //     />
+  //   )
+  // }
 
-  // Show KB content review UI
-  if (flowStage === 'content-review') {
-    return (
-      <KBContentReview
-        kbs={createdKBs}
-        onRejectItem={handleRejectItem}
-        onMoveItem={handleMoveItem}
-        onCreateKBFromItems={handleCreateKBFromItems}
-        onFinalize={handleFinalizeContent}
-        onGoBack={handleGoBackToStructureReview}
-      />
-    )
-  }
+  // if (flowStage === 'content-review') {
+  //   return (
+  //     <KBContentReview
+  //       kbs={createdKBs}
+  //       onRejectItem={handleRejectItem}
+  //       onMoveItem={handleMoveItem}
+  //       onCreateKBFromItems={handleCreateKBFromItems}
+  //       onFinalize={handleFinalizeContent}
+  //       onGoBack={handleGoBackToStructureReview}
+  //     />
+  //   )
+  // }
 
   return (
     <div className="relative">
@@ -820,7 +575,9 @@ export default function OnboardingClustering() {
               : clusteringResults
                 ? 'review'
                 : 'arrival'
-            : 'complete'
+            : flowStage === 'creating-kbs'
+              ? 'review' // Keep showing clusters while creating KBs
+              : 'complete'
         }
         particles={particles}
         clusters={clusters}
@@ -838,43 +595,15 @@ export default function OnboardingClustering() {
         </div>
       )}
 
-      {/* Clustering timing notice */}
-      {/* {isLoading && (
-        <div className="absolute top-4 right-4 z-30 bg-stone-900/80 text-stone-200 px-4 py-3 rounded-lg text-sm border border-stone-600/50 backdrop-blur-sm">
+      {/* Progress indicator during KB creation */}
+      {isCreatingKBs && (
+        <div className="absolute bottom-4 left-4 z-30 bg-stone-900/80 text-stone-200 px-4 py-3 rounded-lg text-sm border border-stone-600/50 backdrop-blur-sm">
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 bg-stone-400 rounded-full animate-pulse"></div>
-            <span className="font-medium">Analyzing your content</span>
+            <span className="font-medium">{creationProgress}</span>
           </div>
-          <div className="text-xs text-stone-300 mt-1">This usually takes 2-5 minutes</div>
         </div>
-      )} */}
-
-      {/* {(clusteringResults || isLoading) && (
-        <div className="absolute bottom-4 left-4 z-30 bg-black/30 text-stone-300 p-3 rounded-lg text-xs backdrop-blur-sm border border-stone-600/30">
-          {clusteringResults && (
-            <>
-              <div>Clusters: {clusteringResults.stats?.totalClusters || 0}</div>
-              <div>Items: {clusteringResults.stats?.totalItems || 0}</div>
-            </>
-          )}
-          <div className="flex items-center gap-2">
-            <span>Status:</span>
-            {isLoading ? (
-              <span className="text-stone-300 flex items-center gap-1">
-                <div className="w-1.5 h-1.5 bg-stone-400 rounded-full animate-pulse"></div>
-                Processing...
-              </span>
-            ) : (
-              <span className="text-green-300">Complete</span>
-            )}
-          </div>
-          {isLoading && (
-            <div className="text-stone-400 text-xs mt-1">
-              Please wait, this may take a few minutes
-            </div>
-          )}
-        </div>
-      )} */}
+      )}
     </div>
   )
 }
