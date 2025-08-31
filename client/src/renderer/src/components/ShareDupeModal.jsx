@@ -137,7 +137,9 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
       const result = await sharingAPI.createShareGroup(requestBody)
       
       if (result.success && result.data?.link_slug) {
-        setGeneratedLink(`http://www.askdupe.com/${getFirstName().toLowerCase()}/${result.data.link_slug}`)
+        const base = import.meta.env.VITE_PUBLIC_SITE_URL || 'https://www.askdupe.com'
+        const first = getFirstName().toLowerCase()
+        setGeneratedLink(`${base.replace(/\/$/, '')}/${first}/${result.data.link_slug}`)
       } else {
         throw new Error('Failed to generate share link')
       }

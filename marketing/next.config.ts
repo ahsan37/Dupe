@@ -1,6 +1,20 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    serverActions: {
+      allowedOrigins: ['*']
+    }
+  },
+  async rewrites() {
+    return [
+      // Allow direct access to SPA assets under /app
+      {
+        source: '/app/:path*',
+        destination: '/app/:path*',
+      },
+    ]
+  },
   images: {
     remotePatterns: [
       {

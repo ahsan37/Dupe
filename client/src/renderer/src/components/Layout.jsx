@@ -1,11 +1,11 @@
 import { useAuth } from '../hooks/useAuth'
 import { useDupe } from '../hooks/useDupe'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation, Outlet } from 'react-router-dom'
 import { FiMessageCircle, FiUsers, FiLogOut, FiTarget, FiBarChart, FiBell } from 'react-icons/fi'
 import PropTypes from 'prop-types'
 import { supabase } from '../supabaseClient'
 
-export default function Layout({ children }) {
+export default function Layout() {
   const { user } = useAuth()
   const { dupe } = useDupe()
   const navigate = useNavigate()
@@ -176,13 +176,11 @@ export default function Layout({ children }) {
       <div className="ml-16 flex-1 h-screen p-3">
         {/* Content container with warm background and curved border */}
         <div className="h-full bg-gradient-to-br from-amber-50/50 via-stone-50 to-yellow-50/40 rounded-2xl shadow-lg shadow-stone-900/20 overflow-auto scrollbar-hide">
-          {children}
+          <Outlet />
         </div>
       </div>
     </div>
   )
 }
 
-Layout.propTypes = {
-  children: PropTypes.node.isRequired
-}
+Layout.propTypes = {}
