@@ -15,6 +15,7 @@ import { PrivacySection } from './components/landing/PrivacySection'
 
 export default function HomePage() {
   // one ref for each "formation" you want
+  // fire 
   const heroRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const kbRef = useRef<HTMLDivElement>(null)
