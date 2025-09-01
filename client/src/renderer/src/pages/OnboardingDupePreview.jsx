@@ -116,7 +116,7 @@ export default function OnboardingDupePreview() {
   const [personalizationComplete, setPersonalizationComplete] = useState(false)
   const [uploading, setUploading] = useState(false)
   
-  const messagesEndRef = useRef(null)
+  const messagesContainerRef = useRef(null)
   const fileInputRef = useRef(null)
 
   // Check if user completed clustering
@@ -374,14 +374,16 @@ export default function OnboardingDupePreview() {
     navigate(isTestMode ? '/onboarding-username-sharing?test=true' : '/onboarding-username-sharing')
   }
 
-  // Auto-scroll to bottom of messages
+  // Auto-scroll chat container to bottom
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+    const el = messagesContainerRef.current
+    if (!el) return
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+  }, [messages, isStreaming])
 
   return (
     <div 
-      className="h-screen flex overflow-hidden relative"
+      className="h-screen flex overflow-hidden relative min-h-0"
       style={{
         background: `linear-gradient(135deg, #f9f7f0 0%, rgba(249, 247, 240, 0.9) 70%, rgba(98, 173, 209, 0.1) 100%)`
       }}
@@ -433,13 +435,13 @@ export default function OnboardingDupePreview() {
             Meet your Dupe, <span style={{ color: '#62add1' }}>{getFirstName()}</span>
           </h1>
           <p className="text-stone-600 text-lg font-light leading-relaxed">
-            Here's what your Dupe learned from your work.
+            Here's what your Dupe learned about you.
           </p>
         </div>
 
         {/* Areas of Focus */}
         <div className="flex-1 flex flex-col">
-          <h2 className="text-xl font-medium text-stone-700 mb-6">Areas of Focus</h2>
+          {/* <h2 className="text-lg font-medium text-stone-700 mb-4">General areas you're knowledgeable about:</h2> */}
           
           {/* Fixed height scrollable container */}
           <div className="flex-1 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 400px)' }}>
@@ -478,9 +480,15 @@ export default function OnboardingDupePreview() {
           </div>
         </div>
 
+        <div className="mt-10 flex items-center justify-center">
+          <p className="text-sm font-medium text-stone-600 ">
+            Something off? No worries, you can edit this later!
+          </p>
+        </div>
+
           {/* Buttons Section */}
           {!hasClickedContinue && (
-            <div className="mt-8">
+            <div className="mt-3">
               {!personalizationComplete ? (
                 /* Single button when not personalized */
                 <button
@@ -517,53 +525,55 @@ export default function OnboardingDupePreview() {
       </div>
 
             {/* Right Panel - Ask Interface */}
-      <div className={`flex-1 p-8 flex flex-col relative transition-all duration-500 ${!hasClickedContinue ? 'blur-sm pointer-events-none' : ''}`}>
+      <div className={`flex-1 min-h-0 p-8 flex flex-col relative transition-all duration-500 ${!hasClickedContinue ? 'blur-sm pointer-events-none' : ''}`}>
         {/* Ask Header with Selector (matching Ask page layout) */}
-        <div className="flex items-center justify-center gap-6 mb-8 mt-20">
-          <h1 className="text-5xl font-extralight tracking-tight bg-gradient-to-r from-stone-700 via-amber-900 to-stone-700 bg-clip-text text-transparent">
-            Ask
-          </h1>
-          
-          {/* Simple User Dupe Display (styled like DupeSelector) */}
-          <div className="inline-flex items-center bg-stone-50/90 backdrop-blur-2xl text-stone-700 text-sm font-medium px-3 py-2 rounded-3xl border border-stone-500 shadow-sm">
-            {/* User Avatar */}
-            <div className="flex -space-x-1 mr-3">
-              <div className="relative" style={{ zIndex: 10 }}>
-                <div
-                  className="w-7 h-7 rounded-full border-2 overflow-hidden bg-white"
-                  style={{ borderColor: '#62add1' }}
-                >
-                  {profile?.avatar_url ? (
-                    <img
-                      src={profile.avatar_url}
-                      alt="My Dupe"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div
-                      className="w-full h-full flex items-center justify-center"
-                      style={{ backgroundColor: '#62add1' }}
-                    >
-                      <span className="text-white text-xs font-medium">
-                        {user?.user_metadata?.display_name?.charAt(0)?.toUpperCase() ||
-                          user?.email?.charAt(0)?.toUpperCase() ||
-                          'U'}
-                      </span>
-                    </div>
-                  )}
+        <div className="sticky top-0 z-10 bg-gradient-to-b from-[#f9f7f0] to-transparent pt-10 pb-4">
+          <div className="flex items-center justify-center gap-6 mb-8 mt-15">
+            <h1 className="text-5xl font-extralight tracking-tight bg-gradient-to-r from-stone-700 via-amber-900 to-stone-700 bg-clip-text text-transparent">
+              Ask
+            </h1>
+            
+            {/* Simple User Dupe Display (styled like DupeSelector) */}
+            <div className="inline-flex items-center bg-stone-50/90 backdrop-blur-2xl text-stone-700 text-sm font-medium px-3 py-2 rounded-3xl border border-stone-500 shadow-sm">
+              {/* User Avatar */}
+              <div className="flex -space-x-1 mr-3">
+                <div className="relative" style={{ zIndex: 10 }}>
+                  <div
+                    className="w-7 h-7 rounded-full border-2 overflow-hidden bg-white"
+                    style={{ borderColor: '#62add1' }}
+                  >
+                    {profile?.avatar_url ? (
+                      <img
+                        src={profile.avatar_url}
+                        alt="My Dupe"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div
+                        className="w-full h-full flex items-center justify-center"
+                        style={{ backgroundColor: '#62add1' }}
+                      >
+                        <span className="text-white text-xs font-medium">
+                          {user?.user_metadata?.display_name?.charAt(0)?.toUpperCase() ||
+                            user?.email?.charAt(0)?.toUpperCase() ||
+                            'U'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-            
-            <div className="flex items-center space-x-.5">
-              <span className="font-md text-md">My Dupe</span>
+              
+              <div className="flex items-center space-x-.5">
+                <span className="font-md text-md">My Dupe</span>
+              </div>
             </div>
           </div>
+          
+          <p className="text-stone-600 text-lg font-light leading-relaxed text-center mb-8">
+            Try asking your Dupe by selecting a suggested question or asking your own.
+          </p>
         </div>
-        
-        <p className="text-stone-600 text-lg font-light leading-relaxed text-center mb-8">
-          Try asking your Dupe by selecting a suggested question or asking your own.
-        </p>
 
         {/* Ask Input - show at top only when no messages */}
         {messages.length === 0 && (
@@ -605,7 +615,7 @@ export default function OnboardingDupePreview() {
         )}
 
         {/* Chat Messages */}
-        <div className="flex-1 overflow-y-auto min-h-0 mb-4 flex justify-center">
+        <div ref={messagesContainerRef} className="flex-1 overflow-y-auto min-h-0 mb-4 flex justify-center overscroll-contain">
           <div className="w-full max-w-2xl space-y-4">
             {messages.map((message) => (
               <ChatMessage
@@ -620,13 +630,12 @@ export default function OnboardingDupePreview() {
                 {error}
               </div>
             )}
-            <div ref={messagesEndRef} />
           </div>
         </div>
 
         {/* Bottom section - Ask Input (when there are messages) and Continue Button */}
         {messages.length > 0 && (
-          <div className="mt-auto space-y-4">
+          <div className="pt-4 sticky bottom-0 bg-transparent">
             <AskCard
               query={query}
               onQueryChange={setQuery}

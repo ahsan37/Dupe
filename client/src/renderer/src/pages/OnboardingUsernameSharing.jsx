@@ -20,11 +20,12 @@ export default function OnboardingUsernameSharing() {
   const [usernameAvailable, setUsernameAvailable] = useState(null)
   const [checkingUsername, setCheckingUsername] = useState(false)
   const [usernameSet, setUsernameSet] = useState(false)
-  const [suggestedUsernames, setSuggestedUsernames] = useState([])
+
   
   // KB selection state
   const [showKBList, setShowKBList] = useState(false)
   const [selectedKBs, setSelectedKBs] = useState(new Set())
+  const [hasUserInteracted, setHasUserInteracted] = useState(false)
   
   // Share link state
   const [generatedLink, setGeneratedLink] = useState('')
@@ -43,12 +44,12 @@ export default function OnboardingUsernameSharing() {
     }
   }, [navigate])
 
-  // Initialize with all KBs selected
+  // Initialize with all KBs selected (only once when KBs are first loaded and user hasn't interacted)
   useEffect(() => {
-    if (myKBs.length > 0 && selectedKBs.size === 0) {
+    if (myKBs.length > 0 && selectedKBs.size === 0 && !hasUserInteracted) {
       setSelectedKBs(new Set(myKBs.map(kb => kb.id)))
     }
-  }, [myKBs, selectedKBs.size])
+  }, [myKBs, hasUserInteracted]) // Add hasUserInteracted to dependencies
 
   // Get user's first name for username suggestions
   const getFirstName = () => {
@@ -65,16 +66,7 @@ export default function OnboardingUsernameSharing() {
     return 'user'
   }
 
-  // Generate username suggestions on mount
-  useEffect(() => {
-    const suggestions = usernameAPI.generateUsernameSuggestions(getFirstName())
-    setSuggestedUsernames(suggestions)
-    
-    // Pre-fill with first suggestion
-    if (suggestions.length > 0 && !username) {
-      setUsername(suggestions[0])
-    }
-  }, [user])
+
 
   // Debounced username availability check
   useEffect(() => {
@@ -113,10 +105,7 @@ export default function OnboardingUsernameSharing() {
     }
   }
 
-  // Handle username selection from suggestions
-  const handleSuggestionClick = (suggestion) => {
-    setUsername(suggestion)
-  }
+
 
   // Handle setting username
   const handleSetUsername = async () => {
@@ -138,6 +127,7 @@ export default function OnboardingUsernameSharing() {
 
   // Handle KB selection
   const handleKBToggle = (kbId) => {
+    setHasUserInteracted(true)
     setSelectedKBs(prev => {
       const newSelected = new Set(prev)
       if (newSelected.has(kbId)) {
@@ -150,10 +140,14 @@ export default function OnboardingUsernameSharing() {
   }
 
   const selectAllKBs = () => {
+    console.log('Selecting all KBs, total KBs:', myKBs.length)
+    setHasUserInteracted(true)
     setSelectedKBs(new Set(myKBs.map(kb => kb.id)))
   }
 
   const deselectAllKBs = () => {
+    console.log('Clearing all KBs, current selected:', selectedKBs.size)
+    setHasUserInteracted(true)
     setSelectedKBs(new Set())
   }
 
@@ -289,7 +283,7 @@ export default function OnboardingUsernameSharing() {
                         {checkingUsername ? (
                           <FiRefreshCw className="w-4 h-4 text-stone-400 animate-spin" />
                         ) : usernameAvailable === true ? (
-                          <FiCheck className="w-4 h-4 text-green-600" />
+                          <FiCheck className="w-4 h-4 text-stone-600" />
                         ) : usernameAvailable === false ? (
                           <FiX className="w-4 h-4 text-red-600" />
                         ) : null}
@@ -305,33 +299,13 @@ export default function OnboardingUsernameSharing() {
                         <p className="text-red-600">Username is already taken.</p>
                       )}
                       {username && isUsernameValid && usernameAvailable === true && !checkingUsername && (
-                        <p className="text-green-600">Username is available!</p>
+                        <p className="text-stone-600">Username is available!</p>
                       )}
                     </div>
                   </div>
                 </div>
 
-                {/* Username Suggestions */}
-                {suggestedUsernames.length > 0 && (
-                  <div className="mb-8">
-                    <p className="text-sm text-stone-600 mb-3">Suggestions:</p>
-                    <div className="flex flex-wrap gap-2 justify-center">
-                      {suggestedUsernames.slice(0, 6).map((suggestion, index) => (
-                        <button
-                          key={index}
-                          onClick={() => handleSuggestionClick(suggestion)}
-                          className={`px-3 py-1.5 text-sm rounded-lg border transition-all ${
-                            username === suggestion
-                              ? 'border-stone-700 bg-stone-700 text-white'
-                              : 'border-stone-300 bg-white/60 text-stone-700 hover:border-stone-400 hover:bg-white/80'
-                          }`}
-                        >
-                          {suggestion}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+
 
                 {/* Error */}
                 {error && (
@@ -344,7 +318,7 @@ export default function OnboardingUsernameSharing() {
                 <button
                   onClick={handleSetUsername}
                   disabled={!isUsernameValid || usernameAvailable !== true || checkingUsername}
-                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-stone-700 hover:bg-stone-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-all duration-200 text-sm font-medium"
+                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-stone-700 hover:bg-stone-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-3xl transition-all duration-200 text-sm font-medium"
                 >
                   {checkingUsername ? 'Checking...' : 'Set Username'}
                   <FiArrowRight size={16} />
@@ -365,8 +339,8 @@ export default function OnboardingUsernameSharing() {
                   <h1 className="text-4xl font-light text-stone-700 tracking-tight mb-4">
                     Create your first share link
                   </h1>
-                  <p className="text-stone-600 text-lg font-light leading-relaxed">
-                    Share your Dupe with colleagues so they can ask questions about your work.
+                  <p className="text-stone-600 text-lg font-light leading-relaxed mt-8">
+                  Only share what you're comfortable with, select specific knowledge bases that anyone with the link can ask your Dupe questions about.
                   </p>
                 </div>
 
@@ -396,14 +370,22 @@ export default function OnboardingUsernameSharing() {
                           <div className="border-t border-stone-200 p-4 space-y-3 max-h-64 overflow-y-auto">
                             <div className="flex gap-3 pb-3 border-b border-stone-100">
                               <button
-                                onClick={selectAllKBs}
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  e.stopPropagation()
+                                  selectAllKBs()
+                                }}
                                 className="text-xs text-stone-600 hover:text-stone-800 transition-colors"
                               >
                                 Select All
                               </button>
                               <span className="text-xs text-stone-400">•</span>
                               <button
-                                onClick={deselectAllKBs}
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  e.stopPropagation()
+                                  deselectAllKBs()
+                                }}
                                 className="text-xs text-stone-600 hover:text-stone-800 transition-colors"
                               >
                                 Clear All
@@ -448,18 +430,28 @@ export default function OnboardingUsernameSharing() {
                     <button
                       onClick={generateShareLink}
                       disabled={isGenerating || selectedKBs.size === 0}
-                      className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-stone-700 hover:bg-stone-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-all duration-200 text-sm font-medium"
+                      className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-stone-700 hover:bg-stone-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-3xl transition-all duration-200 text-sm font-medium"
                     >
                       {isGenerating ? 'Generating...' : 'Generate Share Link'}
                       <FiArrowRight size={16} />
                     </button>
+                    
+                    {/* Skip Option */}
+                    <div className="text-center">
+                      <button
+                        onClick={handleContinue}
+                        className="text-xs text-stone-500 hover:text-stone-700 transition-colors"
+                      >
+                        skip for now
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   /* Generated Link Display */
                   <div className="space-y-6">
                     <div className="text-center py-6">
-                      <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <FiCheck className="text-green-600" size={24} />
+                      <div className="w-16 h-16 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <FiCheck className="text-stone-600" size={24} />
                       </div>
                       <h3 className="text-xl font-medium text-stone-900 mb-2">Share Link Created!</h3>
                       <p className="text-stone-600">Send this link to colleagues so they can ask your Dupe questions.</p>
@@ -489,7 +481,7 @@ export default function OnboardingUsernameSharing() {
                     {/* Continue Button */}
                     <button
                       onClick={handleContinue}
-                      className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-stone-700 hover:bg-stone-800 text-white rounded-lg transition-all duration-200 text-sm font-medium"
+                      className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-stone-700 hover:bg-stone-800 text-white rounded-3xl transition-all duration-200 text-sm font-medium"
                     >
                       Complete Setup
                       <FiArrowRight size={16} />

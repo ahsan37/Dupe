@@ -3,7 +3,6 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './components/AuthProvider'
 import Layout from './components/Layout'
 import Login from './pages/Login'
-import Welcome from './pages/Welcome'
 import Ask from './pages/Ask'
 import Dashboard from './pages/Dashboard'
 
@@ -40,15 +39,6 @@ export default function App() {
           {/* Gmail OAuth callback - can be accessed without authentication */}
           <Route path="/gmail/callback" element={<GmailCallback />} />
 
-          {/* Welcome page - standalone without Layout */}
-          <Route
-            path="/welcome"
-            element={
-              <ProtectedRoute>
-                <Welcome />
-              </ProtectedRoute>
-            }
-          />
 
           <Route
             path="/onboarding-welcome"

@@ -43,7 +43,7 @@ export default function Ask() {
   const [streamingMessageId, setStreamingMessageId] = useState(null)
   const [lastResponseId, setLastResponseId] = useState(null)
 
-  const messagesEndRef = useRef(null)
+  const messagesContainerRef = useRef(null)
 
   const availableKBs = useMemo(
     () =>
@@ -109,8 +109,10 @@ export default function Ask() {
   }, [kbLoading, knowledgeBases, selectedDupes.length])
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+    const el = messagesContainerRef.current
+    if (!el) return
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+  }, [messages, isStreaming])
 
   async function handleAsk() {
     if (!query.trim()) return
@@ -226,10 +228,10 @@ export default function Ask() {
   }
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
+    <div className="flex h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60 min-h-0">
       {/* <div className="flex h-screen bg-stone-100"> */}
 
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 min-h-0 flex flex-col">
         <div
           className="flex flex-col items-center px-8 pb-8 relative flex-shrink-0 transition-all duration-700 ease-out"
           style={{
@@ -292,10 +294,10 @@ export default function Ask() {
               ease: 'easeOut',
               delay: 0.3
             }}
-            className="flex-1 px-8 pb-20 overflow-hidden"
+            className="flex-1 min-h-0 px-8 pb-20 overflow-hidden"
           >
             <div className="w-full max-w-3xl mx-auto h-full">
-              <div className="h-full overflow-y-auto space-y-4 scrollbar-hide">
+              <div ref={messagesContainerRef} className="h-full overflow-y-auto space-y-4 scrollbar-hide overscroll-contain">
                 {messages.map((message) => (
                   <ChatMessage
                     key={message.id}
@@ -304,8 +306,6 @@ export default function Ask() {
                     selectedKBs={selectedKBs}
                   />
                 ))}
-
-                <div ref={messagesEndRef} />
               </div>
             </div>
           </motion.div>

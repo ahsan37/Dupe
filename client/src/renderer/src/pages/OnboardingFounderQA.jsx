@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, memo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { FiArrowRight } from 'react-icons/fi'
@@ -8,81 +8,89 @@ import { useAuth } from '../hooks/useAuth'
 
 
 // Centered typing text for the first question, then hands off to bubble
-const CenteredQuestionTyping = ({ text, onComplete }) => {
+const CenteredQuestionTyping = memo(({ text, onComplete }) => {
   const [displayedText, setDisplayedText] = useState('')
   const [isTyping, setIsTyping] = useState(false) // Start with false to show cursor first
   const [showCursor, setShowCursor] = useState(true) // Show cursor initially
   const onCompleteRef = useRef(onComplete)
   onCompleteRef.current = onComplete
 
-  useEffect(() => {
-    let index = 0
-    let intervalId
-    let timeoutId
-    let startTypingTimer
+  const startDelayMs = 2000
+  const baseCharMs = 60
+  const longPauseMs = 1200
 
-    startTypingTimer = setTimeout(() => {
-      setIsTyping(true)
-      
-      if (text === "Hey! What's Dupe?") {
-        // First type "So..."
-        intervalId = setInterval(() => {
-          if (index <= 4) { // "So..." is 3 characters
-            setDisplayedText(text.slice(0, index))
-            index++
-          } else {
-            clearInterval(intervalId)
-            // Wait a bit, then type the rest
-            timeoutId = setTimeout(() => {
-              intervalId = setInterval(() => {
-                if (index <= text.length) {
-                  setDisplayedText(text.slice(0, index))
-                  index++
-                } else {
-                  setIsTyping(false)
-                  setShowCursor(false)
-                  clearInterval(intervalId)
-                  // Longer pause before handing off to the bubble
-                  timeoutId = setTimeout(() => {
-                    onCompleteRef.current?.()
-                  }, 1200)
-                }
-              }, 80) // Slowed down from 50ms to 80ms
-            }, 1000) // Wait 1000ms after "So..."
+  useEffect(() => {
+    let rafId
+    let startTimeoutId
+    let pauseTimeoutId
+    let completeTimeoutId
+    let startTime
+    let currentIndex = 0
+    let isPaused = false
+    let hasPaused = false  
+
+    const typeWithRaf = (charDelayMs, pauseAfterIndex = -1, pauseDuration = 0) => {
+      const step = (ts) => {
+        if (!startTime) startTime = ts
+        if (isPaused) return
+    
+        const elapsed = ts - startTime
+        const nextIndex = Math.floor(elapsed / charDelayMs)
+    
+        if (nextIndex !== currentIndex) {
+          currentIndex = Math.min(nextIndex, text.length)
+          setDisplayedText(text.slice(0, currentIndex))
+    
+          if (pauseAfterIndex > -1 && currentIndex >= pauseAfterIndex && !hasPaused) {
+            hasPaused = true
+            isPaused = true
+            pauseTimeoutId = setTimeout(() => {
+              isPaused = false
+              startTime = performance.now() - currentIndex * charDelayMs
+              rafId = requestAnimationFrame(step)
+            }, pauseDuration)
+            return
           }
-        }, 80) // Slowed down from 50ms to 80ms
-      } else {
-        // Normal typing behavior for other questions
-        intervalId = setInterval(() => {
-          if (index <= text.length) {
-            setDisplayedText(text.slice(0, index))
-            index++
-          } else {
-            setIsTyping(false)
-            setShowCursor(false)
-            clearInterval(intervalId)
-            // Longer pause before handing off to the bubble
-            timeoutId = setTimeout(() => {
-              onCompleteRef.current?.()
-            }, 1200)
-          }
-        }, 60) // Slowed down from 30ms to 60ms
+        }
+    
+        if (currentIndex < text.length) {
+          rafId = requestAnimationFrame(step)
+        } else {
+          setIsTyping(false)
+          setShowCursor(false)
+          completeTimeoutId = setTimeout(() => onCompleteRef.current?.(), longPauseMs)
+        }
       }
-    }, 2000) // Wait 2 seconds before starting to type
+      rafId = requestAnimationFrame(step)
+    }
+    
+
+    startTimeoutId = setTimeout(() => {
+      setIsTyping(true)
+      startTime = undefined
+      currentIndex = 0
+  
+      if (text === "Hey! What's Dupe?") {
+        typeWithRaf(baseCharMs, 4, 1000) // pause after "Hey!"
+      } else {
+        typeWithRaf(baseCharMs)
+      }
+    }, startDelayMs)
 
     return () => {
-      clearTimeout(startTypingTimer)
-      clearInterval(intervalId)
-      clearTimeout(timeoutId)
+      if (rafId) cancelAnimationFrame(rafId)
+      clearTimeout(startTimeoutId)
+      clearTimeout(pauseTimeoutId)
+      clearTimeout(completeTimeoutId)
     }
-  }, [text])
+  }, [text, baseCharMs, longPauseMs])
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.8, ease: "easeOut" }}
+      transition={{ type: 'tween', duration: 0.6, ease: 'easeOut' }}
       className="max-w-lg text-center px-6"
     >
       <p className="text-2xl text-stone-700 font-medium leading-relaxed">
@@ -97,10 +105,10 @@ const CenteredQuestionTyping = ({ text, onComplete }) => {
       </p>
     </motion.div>
   )
-}
+})
 
 // Founder message component
-const FounderMessage = ({ avatar, name, message, delay = 0, onComplete }) => {
+const FounderMessage = memo(({ avatar, name, message, delay = 0, onComplete }) => {
   const [isVisible, setIsVisible] = useState(false)
   const [displayedText, setDisplayedText] = useState('')
   const [isTyping, setIsTyping] = useState(false)
@@ -111,31 +119,39 @@ const FounderMessage = ({ avatar, name, message, delay = 0, onComplete }) => {
   useEffect(() => {
     let visibilityTimer
     let startTypingTimer
-    let typingInterval
+    let rafId
+    let startTime
+    let currentIndex = 0
 
     visibilityTimer = setTimeout(() => {
       setIsVisible(true)
       setIsTyping(true)
 
       startTypingTimer = setTimeout(() => {
-        let currentIndex = 0
-        typingInterval = setInterval(() => {
-          if (currentIndex <= message.length) {
+        const charDelayMs = 50
+        const step = (ts) => {
+          if (!startTime) startTime = ts
+          const elapsed = ts - startTime
+          const nextIndex = Math.floor(elapsed / charDelayMs)
+          if (nextIndex !== currentIndex) {
+            currentIndex = Math.min(nextIndex, message.length)
             setDisplayedText(message.slice(0, currentIndex))
-            currentIndex++
+          }
+          if (currentIndex < message.length) {
+            rafId = requestAnimationFrame(step)
           } else {
-            clearInterval(typingInterval)
             setIsTyping(false)
             setTimeout(() => onCompleteRef.current?.(), 800)
           }
-        }, 50) // Slowed down from 30ms to 50ms
+        }
+        rafId = requestAnimationFrame(step)
       }, 800)
     }, delay)
 
     return () => {
       clearTimeout(visibilityTimer)
       clearTimeout(startTypingTimer)
-      clearInterval(typingInterval)
+      if (rafId) cancelAnimationFrame(rafId)
     }
   }, [message, delay])
 
@@ -143,9 +159,9 @@ const FounderMessage = ({ avatar, name, message, delay = 0, onComplete }) => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
+      transition={{ type: 'tween', duration: 0.4, ease: 'easeOut' }}
       className="flex items-end gap-3 mb-6"
     >
       {/* Avatar with blue circle - positioned at bottom left */}
@@ -182,10 +198,10 @@ const FounderMessage = ({ avatar, name, message, delay = 0, onComplete }) => {
       </div>
     </motion.div>
   )
-}
+})
 
 // Question component with user avatar
-const Question = ({ text, delay = 0, onComplete, shouldType = false, showTypingIndicator = false }) => {
+const Question = memo(({ text, delay = 0, onComplete, shouldType = false, showTypingIndicator = false }) => {
   const [isVisible, setIsVisible] = useState(false)
   const [displayedText, setDisplayedText] = useState(shouldType ? '' : text)
   const [isTyping, setIsTyping] = useState(shouldType)
@@ -202,7 +218,9 @@ const Question = ({ text, delay = 0, onComplete, shouldType = false, showTypingI
   useEffect(() => {
     if (!isVisible) return
 
-    let typingInterval
+    let rafId
+    let startTime
+    let currentIndex = 0
     let typingTimer
 
     if (showTypingIndicator) {
@@ -217,20 +235,26 @@ const Question = ({ text, delay = 0, onComplete, shouldType = false, showTypingI
       }, 1200) // Show typing indicator for 1.2 seconds
     } else if (shouldType) {
       setIsTyping(true)
-      let index = 0
-      typingInterval = setInterval(() => {
-        if (index <= text.length) {
-          setDisplayedText(text.slice(0, index))
-          index++
+      const charDelayMs = 30
+      const step = (ts) => {
+        if (!startTime) startTime = ts
+        const elapsed = ts - startTime
+        const nextIndex = Math.floor(elapsed / charDelayMs)
+        if (nextIndex !== currentIndex) {
+          currentIndex = Math.min(nextIndex, text.length)
+          setDisplayedText(text.slice(0, currentIndex))
+        }
+        if (currentIndex < text.length) {
+          rafId = requestAnimationFrame(step)
         } else {
-          clearInterval(typingInterval)
           setIsTyping(false)
           if (!completedRef.current) {
             completedRef.current = true
             setTimeout(() => onCompleteRef.current?.(), 300)
           }
         }
-      }, 30)
+      }
+      rafId = requestAnimationFrame(step)
     } else {
       if (!completedRef.current) {
         completedRef.current = true
@@ -239,7 +263,7 @@ const Question = ({ text, delay = 0, onComplete, shouldType = false, showTypingI
     }
 
     return () => {
-      clearInterval(typingInterval)
+      if (rafId) cancelAnimationFrame(rafId)
       clearTimeout(typingTimer)
     }
   }, [isVisible, shouldType, showTypingIndicator, text])
@@ -248,9 +272,9 @@ const Question = ({ text, delay = 0, onComplete, shouldType = false, showTypingI
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
+      transition={{ type: 'tween', duration: 0.4, ease: 'easeOut' }}
       className="flex items-end gap-3 mb-6 justify-end"
     >
       {/* Message */}
@@ -307,7 +331,7 @@ const Question = ({ text, delay = 0, onComplete, shouldType = false, showTypingI
       </div>
     </motion.div>
   )
-}
+})
 
 export default function OnboardingFounderQA() {
   const navigate = useNavigate()
@@ -315,6 +339,20 @@ export default function OnboardingFounderQA() {
   const [currentStep, setCurrentStep] = useState(0)
   const [showContinue, setShowContinue] = useState(false)
   const [introPhase, setIntroPhase] = useState('typingQuestion') // typingQuestion -> chat
+  const chatRef = useRef(null)
+
+  // Gentle auto-scroll to keep latest message in view
+  useEffect(() => {
+    if (introPhase !== 'chat') return
+    const el = chatRef.current
+    if (!el) return
+    
+    // Only scroll if we're near the bottom to avoid jarring jumps
+    const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 100
+    if (isNearBottom) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+    }
+  }, [currentStep, introPhase])
 
   const getFirstName = () => {
     if (user?.user_metadata?.display_name) {
@@ -343,13 +381,13 @@ export default function OnboardingFounderQA() {
   const qaFlow = [
     {
       question: "Hey! What's Dupe?",
-      answer: `Hi ${getFirstName()}! It's like having another version of you at work, one that never forgets, never gets tired of explaining, and is always ready to share what you know.`,
+      answer: `Hi ${getFirstName()}! It's like having another version of you that never gets annoyed or tired of explaining, and is always available to answer any question on your behalf.`,
       founder: "Ahsan Dupe",
       avatar: ahsanAvatar
     },
     {
       question: "How do I make one?",
-      answer: "Start by giving your Dupe something to learn, we recommend connecting your email but you can also just upload any documents. Then share your dupe with your colleagues and head to the beach!",
+      answer: "Start by giving your Dupe something to learn from, we recommend connecting your email (it's private and secure) but you can also just upload any document. Then share your Dupe with your colleagues and head to the beach!",
       founder: "Paras Dupe",
       avatar: parasAvatar
     }
@@ -369,17 +407,15 @@ export default function OnboardingFounderQA() {
         background: `linear-gradient(135deg, #f9f7f0 0%, rgba(249, 247, 240, 0.9) 70%, rgba(98, 173, 209, 0.1) 100%)`
       }}
     >
-      {/* Chat Container */}
-      <div className={`flex-1 flex justify-center items-center px-8 py-8 overflow-hidden`}>
-        <div className="w-full max-w-xl flex flex-col">
+      {/* Chat Container - Fixed height, messages flow from top */}
+      <div className="flex-1 flex justify-center px-8 py-8 overflow-hidden">
+        <div className="w-full max-w-xl h-full flex flex-col">
           {/* Centered Intro Area */}
           {introPhase !== 'chat' && (
-            <div className="flex items-center justify-center">
+            <div className="flex items-center justify-center h-full">
               <CenteredQuestionTyping 
                 text={qaFlow[0].question}
                 onComplete={() => {
-                  // Move to chat and show first question bubble only.
-                  // The bubble's onComplete will trigger the first answer.
                   setIntroPhase('chat')
                   setCurrentStep(1)
                 }}
@@ -387,57 +423,62 @@ export default function OnboardingFounderQA() {
             </div>
           )}
 
-          {/* Chat Messages Area */}
+          {/* Chat Messages Area - Start from top, fixed position */}
           {introPhase === 'chat' && (
-            <div className="overflow-y-auto space-y-4" style={{ scrollbarGutter: 'stable' }}>
-              {/* First Question bubble (after handoff) */}
-              {currentStep >= 1 && (
-                <Question 
-                  key="q1"
-                  text={qaFlow[0].question}
-                  delay={0}
-                  shouldType={false}
-                  onComplete={handleQ1Done}
-                />
-              )}
+            <div className="h-full flex flex-col mt-20">
+              {/* Messages container with top padding to position first message higher */}
+              <div ref={chatRef} className="flex-1 overflow-y-auto pt-16 pb-8" style={{ scrollbarGutter: 'stable' }}>
+                <div className="space-y-4">
+                  {/* First Question bubble (after handoff) */}
+                  {currentStep >= 1 && (
+                    <Question 
+                      key="q1"
+                      text={qaFlow[0].question}
+                      delay={0}
+                      shouldType={false}
+                      onComplete={handleQ1Done}
+                    />
+                  )}
 
-              {/* First Answer */}
-              {currentStep >= 2 && (
-                <FounderMessage
-                  key="a1"
-                  avatar={qaFlow[0].avatar}
-                  name={qaFlow[0].founder}
-                  message={qaFlow[0].answer}
-                  delay={0}
-                  onComplete={handleA1Done}
-                />
-              )}
+                  {/* First Answer */}
+                  {currentStep >= 2 && (
+                    <FounderMessage
+                      key="a1"
+                      avatar={qaFlow[0].avatar}
+                      name={qaFlow[0].founder}
+                      message={qaFlow[0].answer}
+                      delay={0}
+                      onComplete={handleA1Done}
+                    />
+                  )}
 
-              {/* Second Question */}
-              {currentStep >= 3 && (
-                <Question 
-                  key="q2"
-                  text={qaFlow[1].question}
-                  delay={0}
-                  showTypingIndicator={true}
-                  onComplete={handleQ2Done}
-                />
-              )}
+                  {/* Second Question */}
+                  {currentStep >= 3 && (
+                    <Question 
+                      key="q2"
+                      text={qaFlow[1].question}
+                      delay={0}
+                      showTypingIndicator={true}
+                      onComplete={handleQ2Done}
+                    />
+                  )}
 
-              {/* Second Answer */}
-              {currentStep >= 4 && (
-                <FounderMessage
-                  key="a2"
-                  avatar={qaFlow[1].avatar}
-                  name={qaFlow[1].founder}
-                  message={qaFlow[1].answer}
-                  delay={0}
-                  onComplete={() => {
-                    // small pause before showing the button
-                    setTimeout(handleA2Done, 600)
-                  }}
-                />
-              )}
+                  {/* Second Answer */}
+                  {currentStep >= 4 && (
+                    <FounderMessage
+                      key="a2"
+                      avatar={qaFlow[1].avatar}
+                      name={qaFlow[1].founder}
+                      message={qaFlow[1].answer}
+                      delay={0}
+                      onComplete={() => {
+                        // small pause before showing the button
+                        setTimeout(handleA2Done, 600)
+                      }}
+                    />
+                  )}
+                </div>
+              </div>
             </div>
           )}
 

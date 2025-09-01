@@ -304,7 +304,7 @@ export default function ViewKB() {
           {kb && (
             <div className="flex items-center space-x-3">
               <button
-                onClick={() => navigate(`/kb/${id}/add-content`)}
+                onClick={() => navigate(`/kb/${id}/add-content`, { state: { kb } })}
                 className="flex items-center space-x-2 px-4 py-2 bg-stone-800 text-white rounded-lg hover:bg-stone-900 transition-colors text-sm font-medium"
               >
                 <FiDownload className="w-4 h-4" />
@@ -548,7 +548,7 @@ export default function ViewKB() {
                 </div>
                 <p className="text-stone-500 mb-4">No content in this knowledge base yet.</p>
                 <button
-                  onClick={() => navigate(`/kb/${id}/add-content`)}
+                  onClick={() => navigate(`/kb/${id}/add-content`, { state: { kb } })}
                   className="px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors bg-stone-800 hover:bg-stone-900"
                 >
                   Add Your First Content

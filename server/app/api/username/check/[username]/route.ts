@@ -57,7 +57,7 @@ export async function GET(
     console.log(`=== Starting username availability check for: "${username}" ===`)
     
     // First, let's see what usernames exist in the database
-    const { data: existingUsernames, error: listError } = await supabase
+    const { data: existingUsernames } = await supabase
       .from('dupes')
       .select('id, username')
       .not('username', 'is', null)
@@ -65,7 +65,7 @@ export async function GET(
     console.log('Existing non-null usernames in database:', existingUsernames)
     
     // Check if this specific username exists (direct query)
-    const { data: directCheck, error: directError } = await supabase
+    const { data: directCheck } = await supabase
       .from('dupes')
       .select('id, username')
       .eq('username', username)

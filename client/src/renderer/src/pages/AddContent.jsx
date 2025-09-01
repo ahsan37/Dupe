@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import FileUploader from '../components/FileUploader'
 import TextInput from '../components/TextInput'
@@ -8,9 +8,11 @@ import { FiArrowLeft, FiType, FiUpload } from 'react-icons/fi'
 export default function AddContent() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { knowledgeBases } = useKnowledgeBases()
+  const location = useLocation()
+  const { knowledgeBases, loading: kbLoading } = useKnowledgeBases()
   const [selectedTab, setSelectedTab] = useState('manual')
   const [loading, setLoading] = useState(false)
+  const [allowNotFound, setAllowNotFound] = useState(false)
 
   // Text ingestion success handler
   const handleTextIngested = (result) => {
@@ -21,8 +23,34 @@ export default function AddContent() {
     }, 2000) // Delay to show the success message
   }
 
-  // Find the current KB
-  const kb = knowledgeBases.find((kb) => kb.id === id)
+  // Prefer KB from navigation state to avoid waiting on list fetch
+  const kbFromNav = location.state?.kb
+  const [resolvedKb, setResolvedKb] = useState(kbFromNav || null)
+  // Hydrate from list only if not provided via navigation
+  useEffect(() => {
+    if (!resolvedKb && knowledgeBases?.length) {
+      const fromList = knowledgeBases.find((k) => k.id === id) || null
+      setResolvedKb(fromList)
+    }
+  }, [resolvedKb, knowledgeBases, id])
+
+  // Small delay to prevent transient 404 flashes (skip if KB provided via nav)
+  useEffect(() => {
+    const t = setTimeout(() => setAllowNotFound(true), kbFromNav ? 0 : 200)
+    return () => clearTimeout(t)
+  }, [])
+
+  // If we have KB via navigation, avoid loading spinner swap
+  const effectiveKbLoading = kbFromNav ? false : kbLoading
+
+  // Show loading state while fetching knowledge bases (unless KB already provided)
+  if (effectiveKbLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-stone-800"></div>
+      </div>
+    )
+  }
 
   const handleFileUploadComplete = (results) => {
     console.log('Files uploaded via FileUploader:', results)
@@ -72,7 +100,7 @@ export default function AddContent() {
               kbIds={[id]}
               onFilesUploaded={handleFileUploadComplete}
               maxFiles={10}
-              maxSizePerFile={50 * 1024 * 1024} // 50MB, example size
+              maxSizePerFile={50 * 1024 * 1024} 
             />
             {loading && (
               <div className="flex justify-center items-center pt-4">
@@ -88,7 +116,7 @@ export default function AddContent() {
     }
   }
 
-  if (!kb) {
+  if (!resolvedKb && !effectiveKbLoading && allowNotFound) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
         <div className="max-w-4xl mx-auto px-6 py-8">
@@ -120,7 +148,7 @@ export default function AddContent() {
             className="flex items-center space-x-2 text-stone-600 hover:text-stone-900 transition-colors"
           >
             <FiArrowLeft className="w-4 h-4" />
-            <span className="text-sm font-medium">Back to {kb.name}</span>
+            <span className="text-sm font-medium">Back to {resolvedKb?.name || 'Knowledge Base'}</span>
           </button>
         </div>
 
