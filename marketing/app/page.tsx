@@ -1,3 +1,4 @@
+// HomePage.tsx
 'use client'
 
 import { useRef } from 'react'
@@ -8,9 +9,10 @@ import { ProductDemoSection } from '../components/landing/ProductDemoSection'
 import { KnowledgeWebSection } from '../components/landing/KnowledgeWebSection'
 import { CTASection } from '../components/landing/CTASection'
 import { PageFooter } from '../components/landing/PageFooter'
-import { Analytics } from '@vercel/analytics/react'
+import { Analytics } from "@vercel/analytics/next"
 
 export default function HomePage() {
+  // one ref for each "formation" you want
   const heroRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const kbRef = useRef<HTMLDivElement>(null)
@@ -19,9 +21,11 @@ export default function HomePage() {
   const footerRef = useRef<HTMLDivElement>(null)
   const sectionRefs = [heroRef, contentRef, kbRef, demoRef, ctaRef, footerRef]
 
-  return (
-    <main className="bg-stone-800 p-4 border-13 border-stone-800 rounded-3xl" style={{ backgroundColor: '#FAEBD7' }}>
+  return ( 
+    <main className="bg-stone-800 p-4 border-13 border-stone-800 rounded-3xl"
+    style={{ backgroundColor: '#FAEBD7' }}>
       <div className="relative rounded-xl overflow-hidden">
+        {/* pass down your refs */}
         <Analytics />
         <ParticleSystem sectionRefs={sectionRefs} />
 
@@ -29,11 +33,10 @@ export default function HomePage() {
         <div ref={contentRef}><ContentSection /></div>
         <div ref={kbRef}><KnowledgeWebSection /></div>
         <div ref={demoRef}><ProductDemoSection /></div>
+
         <div ref={ctaRef}><CTASection /></div>
         <div ref={footerRef}><PageFooter /></div>
       </div>
     </main>
   )
 }
-
-

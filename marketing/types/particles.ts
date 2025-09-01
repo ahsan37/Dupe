@@ -15,6 +15,4 @@ export interface Particle {
   footerX: number
   footerY: number
   size: number
-}
-
-
+} 

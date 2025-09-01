@@ -12,6 +12,4 @@ export function CTASection() {
       </div>
     </div>
   )
-}
-
-
+} 

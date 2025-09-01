@@ -11,6 +11,4 @@ export function PageFooter() {
       </div>
     </footer>
   )
-}
-
-
+} 

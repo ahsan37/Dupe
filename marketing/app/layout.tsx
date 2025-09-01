@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Dupe',
-  description: 'Welcome to Dupe - Your intelligent knowledge web',
+  description: 'Welcome to Dupe - Your intelligent duplicate detection platform',
 }
 
 export default function RootLayout({
@@ -17,5 +17,3 @@ export default function RootLayout({
     </html>
   )
 }
-
-

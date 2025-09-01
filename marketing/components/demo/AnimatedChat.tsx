@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { DemoUserMessage, DemoDupeMessage } from './DemoMessages'
 import { DemoKBSelector, DemoAskCard } from './DemoComponents'
 import { DemoDupeAvatar } from './DemoAvatars'
-import { DUPE_AVATAR_URL } from '../../app/constants/avatars'
+import { DUPE_AVATAR_URL } from '../../constants/avatars'
 
 export function AnimatedChat() {
   const [messages, setMessages] = useState<{ type: 'user' | 'dupe'; text: string }[]>([])
@@ -73,8 +73,14 @@ export function AnimatedChat() {
                 <div className="px-4 py-3">
                   <div className="flex items-center space-x-1.5">
                     <div className="w-2 h-2 bg-stone-400 rounded-full animate-pulse" />
-                    <div className="w-2 h-2 bg-stone-400 rounded-full animate-pulse" style={{ animationDelay: '0.2s' }} />
-                    <div className="w-2 h-2 bg-stone-400 rounded-full animate-pulse" style={{ animationDelay: '0.4s' }} />
+                    <div
+                      className="w-2 h-2 bg-stone-400 rounded-full animate-pulse"
+                      style={{ animationDelay: '0.2s' }}
+                    />
+                    <div
+                      className="w-2 h-2 bg-stone-400 rounded-full animate-pulse"
+                      style={{ animationDelay: '0.4s' }}
+                    />
                   </div>
                 </div>
               </div>
@@ -86,6 +92,4 @@ export function AnimatedChat() {
       </div>
     </div>
   )
-}
-
-
+} 

@@ -13,19 +13,19 @@ export function ContentSection() {
             <div>
               <h3 className="text-xl font-semibold text-stone-800 mb-3">Your expertise, available without you</h3>
               <p className="text-stone-600 font-light">
-                Dupe answers the questions you usually field, pulled from your email, chats, and docs, so people move forward without waiting on you.
+              Dupe answers the questions you usually field, pulled from your email, chats, and docs, so people move forward without waiting on you.
               </p>
             </div>
             <div>
               <h3 className="text-xl font-semibold text-stone-800 mb-3">Knowledge that maintains itself</h3>
               <p className="text-stone-600 font-light">
-                No tagging, folders, or upkeep. Dupe continuously ingests and organizes your work as you go, so it never goes stale.
+              No tagging, folders, or upkeep. Dupe continuously ingests and organizes your work as you go, so it never goes stale.
               </p>
             </div>
             <div>
               <h3 className="text-xl font-semibold text-stone-800 mb-3">Context that doesn’t interrupt</h3>
               <p className="text-stone-600 font-light">
-                Colleagues get concise, sourced answers on demand. You stay in flow; they get what they need without another ping.
+              Colleagues get concise, sourced answers on demand. You stay in flow; they get what they need without another ping.
               </p>
             </div>
           </div>
@@ -34,6 +34,4 @@ export function ContentSection() {
       </div>
     </div>
   )
-}
-
-
+} 
