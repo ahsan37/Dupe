@@ -14,19 +14,18 @@ export function ContentSection() {
             <div>
               <h3 className="text-xl font-semibold text-stone-800 mb-2">Your expertise, available without you</h3>
               <p className="text-stone-600 font-light">
-              Dupe answers the questions you usually field, pulled from your email, chats, docs, and more, so people move forward without waiting on you.
+              Dupe answers the questions you usually field, pulled from your email, chats, docs, and more, so people move forward without interrupting your focus.
               </p>
             </div>
             <div>
               <h3 className="text-xl font-semibold text-stone-800 mb-2">The shortest path to anyone.</h3>
               <p className="text-stone-600 font-light">
-                Reduce the degrees of separation between you and anyone at your company to just 1. 
-              </p>
+              Reduce the degree of separation between you and anyone at your company to just 1.</p>
             </div>
             <div>
               <h3 className="text-xl font-semibold text-stone-800 mb-2">Many minds, one thread.</h3>
               <p className="text-stone-600 font-light">
-              Ask multiple Dupes at once and get perspectives with clear attributions. Alignment and disagreement, both surfaced immediately.</p>
+              Speak to multiple Dupes at once and get perspectives with references to real conversations and documents. See where people agree, where they disagree, and why.</p>
             </div>
      
           </div>

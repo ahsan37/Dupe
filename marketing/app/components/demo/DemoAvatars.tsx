@@ -54,4 +54,4 @@ export function DemoDupeAvatar({ size = 32, imageUrl }: AvatarProps) {
       )}
     </div>
   )
-} 
+}

@@ -243,8 +243,8 @@ export function KnowledgeWebSection() {
           <h2 className="text-4xl font-light text-stone-800 mb-6">
             Expertise mapped
           </h2>
-          <p className="text-lg text-stone-600 font-light leading-relaxed max-w-2xl mx-auto">
-          Your work self organizes into living knowledge bases. Dupe detects patterns across your tools and keeps them fresh as things change. Access is explicit and revocable, so the right context constantly flows.          </p>
+          <p className="text-lg text-stone-600 font-light leading-relaxed max-w-3xl mx-auto">
+          Dupe automatically organizes your expertise into knowledge bases and keeps everything current as you work. You control who accesses what knowledge, so you can share your onboarding tips with your new hires while keeping financial insights restricted to leadership.</p>
         </div>
 
                 <div className="grid md:grid-cols-7 gap-4 items-start">

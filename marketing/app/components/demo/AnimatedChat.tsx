@@ -1,47 +1,47 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
-import { DemoUserMessage, DemoDupeMessage } from './DemoMessages'
 import { DemoKBSelector, DemoAskCard } from './DemoComponents'
-import { DemoDupeAvatar } from './DemoAvatars'
-import { DUPE_AVATAR_URL } from '../../constants/avatars'
+import { DemoUserAvatar, DemoDupeAvatar } from './DemoAvatars'
+import { USER_AVATAR_URL, DUPE_AVATAR_URL_ALICE, DUPE_AVATAR_URL_YUJI } from '../../constants/avatars'
+
+const messages = [
+  {
+    name: 'Alice Dupe',
+    text: 'They lost critical features during rewrite, creating gaps. Improving existing tool would have preserved value.',
+    sources: 2,
+    avatarUrl: DUPE_AVATAR_URL_ALICE
+  },
+  {
+    name: 'Yuji Dupe', 
+    text: 'Learned this the hard way. Slipped milestones and broke exports for a quarter.',
+    sources: 2,
+    avatarUrl: DUPE_AVATAR_URL_YUJI
+  }
+]
+
+const AssistantMessage = ({ name, text, sources, avatarUrl }: { name: string, text: string, sources: number, avatarUrl: string }) => (
+  <div className="flex justify-start items-end gap-2">
+    <DemoDupeAvatar size={32} imageUrl={avatarUrl} />
+    <div className="flex flex-col items-start max-w-[75%]">
+      <div className="text-xs text-stone-800 mb-1 px-1">{name}</div>
+      <div className="bg-white/90 backdrop-blur border border-stone-200/60 rounded-3xl rounded-bl-md shadow-sm">
+        <div className="px-4 py-2">
+          <div className="text-stone-800 leading-relaxed text-sm">{text}</div>
+          <div className="flex items-center justify-between mt-3 pt-2 border-t border-stone-200/50 -mx-4 px-4 py-2">
+            <div className="flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-stone-800"></div>
+              <span className="text-xs text-stone-500">{sources} source{sources !== 1 ? 's' : ''}</span>
+            </div>
+            <div className="text-xs text-stone-500">Show all</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+)
 
 export function AnimatedChat() {
-  const [messages, setMessages] = useState<{ type: 'user' | 'dupe'; text: string }[]>([])
-  const [key, setKey] = useState(0)
-
-  const demoConversation = [
-    { type: 'user' as const, text: 'What were the key takeaways from the Q3 planning session?' },
-    { type: 'dupe' as const, text: 'The key takeaways were: 1) We are prioritizing international expansion, 2) The new "Orion" feature is set for a Q4 launch, and 3) We need to increase the marketing budget by 15%.' },
-    { type: 'user' as const, text: 'Great, can you draft an email to the leadership team summarizing this?' },
-    { type: 'dupe' as const, text: "Of course, I've drafted an email for you. It's ready for your review in your drafts folder." }
-  ]
-
-  useEffect(() => {
-    const timeouts: NodeJS.Timeout[] = []
-
-    const scheduleMessages = () => {
-      demoConversation.forEach((msg, index) => {
-        const timeout = setTimeout(() => {
-          setMessages((prev) => [...prev, msg])
-        }, index * 2500 + (index === 0 ? 500 : 1500))
-        timeouts.push(timeout)
-      })
-
-      const loopTimeout = setTimeout(() => {
-        setMessages([])
-        setKey((prev) => prev + 1)
-      }, demoConversation.length * 2500 + 3000)
-      timeouts.push(loopTimeout)
-    }
-
-    scheduleMessages()
-
-    return () => {
-      timeouts.forEach(clearTimeout)
-    }
-  }, [key])
+  const userText = 'Why was rewriting from scratch a bad idea?'
 
   return (
     <div className="w-full flex flex-col gap-4">
@@ -51,42 +51,24 @@ export function AnimatedChat() {
         </h1>
         <DemoKBSelector />
       </div>
-      <div className="space-y-4 min-h-[340px] px-2 flex flex-col justify-end">
-        {messages.map((msg, i) =>
-          msg.type === 'user' ? (
-            <DemoUserMessage key={i} text={msg.text} />
-          ) : (
-            <DemoDupeMessage key={i} text={msg.text} />
-          )
-        )}
-        {messages.length > 0 &&
-          messages.length < demoConversation.length &&
-          messages[messages.length - 1].type === 'user' && (
-            <motion.div
-              className="flex justify-start items-start gap-3"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, ease: 'easeOut', delay: 0.5 }}
-            >
-              <DemoDupeAvatar size={32} imageUrl={DUPE_AVATAR_URL} />
-              <div className="bg-white/90 backdrop-blur border border-stone-200/60 rounded-3xl rounded-bl-md shadow-sm">
-                <div className="px-4 py-3">
-                  <div className="flex items-center space-x-1.5">
-                    <div className="w-2 h-2 bg-stone-400 rounded-full animate-pulse" />
-                    <div
-                      className="w-2 h-2 bg-stone-400 rounded-full animate-pulse"
-                      style={{ animationDelay: '0.2s' }}
-                    />
-                    <div
-                      className="w-2 h-2 bg-stone-400 rounded-full animate-pulse"
-                      style={{ animationDelay: '0.4s' }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
+      
+      <div className="space-y-3 min-h-[280px] px-2 flex flex-col justify-end">
+        {/* User message */}
+        <div className="flex justify-end items-end gap-2">
+          <div className="flex flex-col items-end max-w-[70%]">
+            <div className="text-white rounded-3xl rounded-br-md px-4 py-2 shadow-sm" style={{ backgroundColor: '#62add1' }}>
+              <p className="text-sm leading-relaxed">{userText}</p>
+            </div>
+          </div>
+          <DemoUserAvatar size={32} imageUrl={USER_AVATAR_URL} />
+        </div>
+
+        {/* Assistant messages */}
+        {messages.map((message, index) => (
+          <AssistantMessage key={index} {...message} />
+        ))}
       </div>
+      
       <div className="mt-auto pt-2">
         <DemoAskCard />
       </div>

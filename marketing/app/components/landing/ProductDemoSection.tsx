@@ -16,7 +16,7 @@ export function ProductDemoSection() {
         <div className="space-y-8">
           <h2 className="text-4xl font-light text-stone-800">Anyone, anywhere, anytime.</h2>
           <p className="text-lg text-stone-600 font-light leading-relaxed">
-            Share a link or connect on Dupe. Your knowledge becomes callable on others time with your permissions and citations carried along.
+          Deploy your Dupe wherever people need answers. You control access while enterprise-grade privacy keeps your sensitive information secure.
           </p>
 
           <div className="space-y-6 pt-4">
@@ -24,7 +24,7 @@ export function ProductDemoSection() {
               <div>
                 <h3 className="text-xl font-semibold text-stone-800 mb-1">Share a link</h3>
                 <p className="text-stone-600 font-light">
-                  Post your Dupe anywhere — email signature, LinkedIn, client portal. People can self serve answers with the access you allow. No scheduling, no meetings.
+                Drop your Dupe link anywhere — email signatures, LinkedIn, team channels. People get instant answers without booking your calendar.
                 </p>
               </div>
             </div>
@@ -33,16 +33,16 @@ export function ProductDemoSection() {
               <div>
                 <h3 className="text-xl font-semibold text-stone-800 mb-1">Connect with others</h3>
                 <p className="text-stone-600 font-light">
-                  Colleagues can connect to with your Dupe on the platform and ask you or multiple Dupes directly.
+                Team members can start a group chat with multiple Dupes when they need diverse perspectives and expertise. 
                 </p>
               </div>
             </div>
 
             <div className="flex items-start gap-4">
               <div>
-                <h3 className="text-xl font-semibold text-stone-800 mb-1">Answers with receipts</h3>
+                <h3 className="text-xl font-semibold text-stone-800 mb-1">Traceable Responses</h3>
                 <p className="text-stone-600 font-light">
-                  Every reply cites the original email, doc, or chat, so what’s said is verifiable and current. Inspect sources when needed; stay in flow otherwise.
+                Every answer includes source citations from your actual emails, docs, and chats. Identify the origin of each response and verify its accuracy instantly.
                 </p>
               </div>
             </div>
