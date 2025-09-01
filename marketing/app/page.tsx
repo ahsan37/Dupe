@@ -2,13 +2,13 @@
 'use client'
 
 import { useRef } from 'react'
-import { ParticleSystem } from '../components/particles/ParticleSystem'
-import { HeroSection } from '../components/landing/HeroSection'
-import { ContentSection } from '../components/landing/ContentSection'
-import { ProductDemoSection } from '../components/landing/ProductDemoSection'
-import { KnowledgeWebSection } from '../components/landing/KnowledgeWebSection'
-import { CTASection } from '../components/landing/CTASection'
-import { PageFooter } from '../components/landing/PageFooter'
+import { ParticleSystem } from './components/particles/ParticleSystem'
+import { HeroSection } from './components/landing/HeroSection'
+import { ContentSection } from './components/landing/ContentSection'
+import { ProductDemoSection } from './components/landing/ProductDemoSection'
+import { KnowledgeWebSection } from './components/landing/KnowledgeWebSection'
+import { CTASection } from './components/landing/CTASection'
+import { PageFooter } from './components/landing/PageFooter'
 import { Analytics } from "@vercel/analytics/next"
 
 export default function HomePage() {
