@@ -23,6 +23,7 @@ interface KnowledgeNode {
   size: number
   color: string
   sources: DataSource[]
+  updatedHoursAgo: number
 }
 
 interface Connection {
@@ -34,7 +35,7 @@ interface Connection {
 const initialNodes: KnowledgeNode[] = [
   {
     id: 'ml-systems',
-    title: 'ML System Architecture',
+    title: 'Project System Architecture',
     description: 'Model deployment patterns, infrastructure design, MLOps workflows',
     x: 200,
     y: 150,
@@ -43,6 +44,7 @@ const initialNodes: KnowledgeNode[] = [
     connections: ['user-research', 'fintech-compliance', 'data-pipelines'],
     size: 85,
     color: '#292524', // stone-800
+    updatedHoursAgo: 3,
     sources: [
       { type: 'notion', count: 67, icon: SiNotion },
       { type: 'documents', count: 45, icon: HiDocumentText },
@@ -51,7 +53,7 @@ const initialNodes: KnowledgeNode[] = [
   },
   {
     id: 'user-research',
-    title: 'Behavioral Research',
+    title: 'Alpha Behavioral Research',
     description: 'User psychology, interview techniques, usability testing methods',
     x: 400,
     y: 300,
@@ -60,6 +62,7 @@ const initialNodes: KnowledgeNode[] = [
     connections: ['ml-systems', 'fintech-compliance', 'design-systems', 'data-pipelines'],
     size: 95,
     color: '#62ADD1', // accent blue
+    updatedHoursAgo: 1,
     sources: [
       { type: 'documents', count: 198, icon: HiDocumentText },
       { type: 'gmail', count: 134, icon: SiGmail },
@@ -68,7 +71,7 @@ const initialNodes: KnowledgeNode[] = [
   },
   {
     id: 'fintech-compliance',
-    title: 'Financial Regulations',
+    title: 'Acme Payments Compliance',
     description: 'PCI compliance, KYC processes, regulatory frameworks, audit trails',
     x: 600,
     y: 150,
@@ -77,6 +80,7 @@ const initialNodes: KnowledgeNode[] = [
     connections: ['ml-systems', 'user-research', 'ios-performance'],
     size: 75,
     color: '#57534e', // stone-600
+    updatedHoursAgo: 6,
     sources: [
       { type: 'documents', count: 145, icon: HiDocumentText },
       { type: 'gmail', count: 87, icon: SiGmail },
@@ -85,7 +89,7 @@ const initialNodes: KnowledgeNode[] = [
   },
   {
     id: 'design-systems',
-    title: 'Design Methodology',
+    title: 'Design Systems + Tokens',
     description: 'Component libraries, design tokens, accessibility frameworks',
     x: 500,
     y: 450,
@@ -94,6 +98,7 @@ const initialNodes: KnowledgeNode[] = [
     connections: ['user-research', 'ios-performance'],
     size: 80,
     color: '#292524', // stone-800
+    updatedHoursAgo: 12,
     sources: [
       { type: 'notion', count: 167, icon: SiNotion },
       { type: 'drive', count: 123, icon: SiGoogledrive },
@@ -102,7 +107,7 @@ const initialNodes: KnowledgeNode[] = [
   },
   {
     id: 'data-pipelines',
-    title: 'Data Engineering',
+    title: 'Data Ingestios and & QA',
     description: 'ETL optimization, streaming architectures, data quality frameworks',
     x: 150,
     y: 400,
@@ -111,6 +116,7 @@ const initialNodes: KnowledgeNode[] = [
     connections: ['user-research', 'ml-systems'],
     size: 70,
     color: '#57534e', // stone-600
+    updatedHoursAgo: 4,
     sources: [
       { type: 'slack', count: 234, icon: SiSlack },
       { type: 'documents', count: 156, icon: HiDocumentText },
@@ -128,6 +134,7 @@ const initialNodes: KnowledgeNode[] = [
     connections: ['fintech-compliance', 'design-systems'],
     size: 78,
     color: '#292524', // stone-800
+    updatedHoursAgo: 2,
     sources: [
       { type: 'documents', count: 189, icon: HiDocumentText },
       { type: 'slack', count: 134, icon: SiSlack },
@@ -230,16 +237,14 @@ export function KnowledgeWebSection() {
   })
 
   return (
-    <div className="relative z-10 text-stone-800 pt-20 pb-55 px-8">
+    <div className="relative z-10 text-stone-800 py-24 md:py-32 px-8">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-16">
           <h2 className="text-4xl font-light text-stone-800 mb-6">
             Expertise mapped
           </h2>
           <p className="text-lg text-stone-600 font-light leading-relaxed max-w-2xl mx-auto">
-          Your work is clustered into living knowledge bases. Dupe detects patterns across your emails, docs, and chats, and turns them into evolving spaces that update as you work. Access is always in your control, so sensitive info stays private while the right context flows.
-          </p>
-     
+          Your work self organizes into living knowledge bases. Dupe detects patterns across your tools and keeps them fresh as things change. Access is explicit and revocable, so the right context constantly flows.          </p>
         </div>
 
                 <div className="grid md:grid-cols-7 gap-4 items-start">
@@ -281,6 +286,7 @@ export function KnowledgeWebSection() {
                     )
                   })}
                 </div>
+                <p className="text-xs text-stone-500 mt-2 font-light">Updated {node.updatedHoursAgo} {node.updatedHoursAgo === 1 ? 'hr' : 'hrs'} ago</p>
               </motion.div>
             ))}
           </div>
@@ -400,6 +406,7 @@ export function KnowledgeWebSection() {
                     )
                   })}
                 </div>
+                <p className="text-xs text-stone-500 mt-2 font-light">Updated {node.updatedHoursAgo} {node.updatedHoursAgo === 1 ? 'hr' : 'hrs'} ago</p>
               </motion.div>
             ))}
           </div>
