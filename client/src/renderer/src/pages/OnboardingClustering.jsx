@@ -599,7 +599,8 @@ export default function OnboardingClustering() {
   }
 
   // KB Structure Management Functions yo yo yo
-  // yo 
+  // test 
+  //okay 
   const handleMergeKBs = (sourceKbId, targetKbId) => {
     const sourceKB = createdKBs.find((kb) => kb.id === sourceKbId)
     const targetKB = createdKBs.find((kb) => kb.id === targetKbId)
