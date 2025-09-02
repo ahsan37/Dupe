@@ -26,7 +26,7 @@ export function Header() {
             <div className="flex items-center">
               <Link href="/" className="flex items-center space-x-3">
                 <Image
-                  src="/app/dupe_logo.png"
+                  src="/dupe_logo.png"
                   alt="Dupe logo"
                   width={40}
                   height={40}
