@@ -20,6 +20,7 @@ export function Header() {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-transparent mt-5">
       <div className="max-w-10xl mx-auto px-8 py-2">
+        {/* border */}
         {/* <div className={`border-b transition-colors duration-300 ${isScrolled ? 'border-transparent' : 'border-stone-800'}`}> */}
           <div className="flex items-center justify-between py-3">
             {/* Logo */}
