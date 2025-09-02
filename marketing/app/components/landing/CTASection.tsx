@@ -6,9 +6,12 @@ export function CTASection() {
         <p className="text-lg text-stone-600 font-light mb-10">
           Create your AI duplicate and scale your impact.
         </p>
-        <button className="px-6 py-3 rounded-4xl font-medium text-lg bg-stone-800 transition-all duration-300 hover:scale-105 shadow-lg">
-          Coming Soon
-        </button>
+        <a 
+          href="mailto:contact@askdupe.com?subject=Sales Inquiry"
+          className="px-6 py-3 rounded-4xl font-medium text-lg bg-stone-800 transition-all duration-300 hover:scale-105 shadow-lg inline-block text-white hover:text-white"
+        >
+          Contact Sales
+        </a>
       </div>
     </div>
   )

@@ -1,10 +1,10 @@
 export function ContentSection() {
   return (
     <div className="relative z-10 text-stone-800">
-      <div className="min-h-screen py-24 px-8 flex items-center">
+      <div className="min-h-screen py-24 px-8 flex items-start md:items-center">
         <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-16 items-center">
           <div className="space-y-10">
-            <div>
+            <div className="mt-20 md:mt-0">
               <h2 className="text-4xl font-light text-stone-800 mb-3">An extension of your mind.</h2>
               <p className="text-lg text-stone-600 font-light leading-relaxed">
                 Dupe is a new way to share your knowledge in the workplace. We create a digital <i>Dupe</i> of you that can answer domain specific questions instantly. 

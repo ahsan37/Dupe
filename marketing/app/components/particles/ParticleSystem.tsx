@@ -50,8 +50,8 @@ export function ParticleSystem({ sectionRefs, containerRef }: ParticleSystemProp
     
     // Only two formations: hero (scattered) and content (brain)
     // Lower counts on mobile to reduce DOM and animation load
-    const HERO_COUNT = isMobile ? 80 : 200
-    const BRAIN_COUNT = isMobile ? 180 : 400
+    const HERO_COUNT = isMobile ? 120 : 200
+    const BRAIN_COUNT = isMobile ? 220 : 400
     const count = activeSection === 1 ? BRAIN_COUNT : HERO_COUNT
     
     const newParticles: Particle[] = Array.from({ length: count }, (_, i) => {
@@ -59,12 +59,22 @@ export function ParticleSystem({ sectionRefs, containerRef }: ParticleSystemProp
       const heroX = heroOffsetX + Math.random() * heroRect.width
       const heroY = heroOffsetY + Math.random() * heroRect.height
 
-      // Content section: center brain in the right column of 2‑column layout
-      const rightColumnCenterX = contentOffsetX + contentRect.width * 0.75
-      const centerY            = contentOffsetY + contentRect.height * 0.5
+      // Content section / mobile anchor positioning
+      // Desktop: right column center of content
+      const rightColumnCenterXDesktop = contentOffsetX + contentRect.width * 0.75
+      const centerYDesktop            = contentOffsetY + contentRect.height * 0.5
+      // Mobile: place cluster between hero bottom and content top, centered horizontally
+      const heroBottomY               = heroRect.bottom - containerRect.top
+      const contentTopY               = contentRect.top - containerRect.top
+      const gapMidY                   = heroBottomY + (contentTopY - heroBottomY) * 0.22
+      const centerXMobile             = containerRect.width * 0.5
+      const centerYMobile             = gapMidY
+      const centerX                   = isMobile ? centerXMobile : rightColumnCenterXDesktop
+      const centerY                   = isMobile ? centerYMobile : centerYDesktop
 
-      // Base scale proportional to content section size
-      const brainScale = Math.min(contentRect.width, contentRect.height) * 0.25
+      // Base scale proportional to section size; make the brain a bit larger on mobile
+      const baseScale  = Math.min(contentRect.width, contentRect.height)
+      const brainScale = baseScale * (isMobile ? 0.35 : 0.25)
 
       // Pick an angle for this point
       const angle = Math.random() * Math.PI * 2;
@@ -81,8 +91,8 @@ export function ParticleSystem({ sectionRefs, containerRef }: ParticleSystemProp
       const radial = Math.sqrt(Math.random()) * maxRadius;
 
       // Final position
-      const contentX = rightColumnCenterX + radial * Math.cos(angle);
-      const contentY = centerY            + radial * Math.sin(angle);
+      const contentX = centerX + radial * Math.cos(angle);
+      const contentY = centerY + radial * Math.sin(angle);
 
       // We only need hero and content formations now
       // All other sections will use the content formation
