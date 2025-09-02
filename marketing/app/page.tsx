@@ -3,6 +3,7 @@
 
 import { useRef } from 'react'
 import { ParticleSystem } from './components/particles/ParticleSystem'
+import { Header } from './components/landing/Header'
 import { HeroSection } from './components/landing/HeroSection'
 import { ContentSection } from './components/landing/ContentSection'
 import { ProductDemoSection } from './components/landing/ProductDemoSection'
@@ -15,6 +16,7 @@ import { PrivacySection } from './components/landing/PrivacySection'
 
 export default function HomePage() {
   // one ref for each "formation" you want
+  // fire 
   const heroRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const kbRef = useRef<HTMLDivElement>(null)
@@ -30,6 +32,7 @@ export default function HomePage() {
     <main className="bg-stone-800 p-4 border-13 border-stone-800 rounded-3xl"
     // style={{ backgroundColor: '#FAEBD7' }}>
     style={{ backgroundColor: '#f9f7f0' }}>
+      <Header />
       <div className="relative rounded-xl overflow-hidden">
         <Analytics />
         {/* Scope particles to only Hero + Content by wrapping them in a relative container */}
