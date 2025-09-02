@@ -10,7 +10,7 @@ import { KnowledgeWebSection } from './components/landing/KnowledgeWebSection'
 import { CTASection } from './components/landing/CTASection'
 import { PageFooter } from './components/landing/PageFooter'
 import { Analytics } from "@vercel/analytics/next"
-import { WhereItHelpsFirst } from './components/landing/UseCaseSection'
+import { IntegrationsSection } from './components/landing/IntegrationsSection'
 import { PrivacySection } from './components/landing/PrivacySection'
 
 export default function HomePage() {
@@ -39,7 +39,7 @@ export default function HomePage() {
           <div ref={contentRef}><ContentSection /></div>
         </div>
         <div ref={demoRef}><ProductDemoSection /></div>
-        <div ref={useCaseRef}><WhereItHelpsFirst /></div>
+        <div ref={useCaseRef}><IntegrationsSection /></div>
         <div ref={kbRef}><KnowledgeWebSection /></div>
         <div ref={privacyRef}><PrivacySection /></div>
         <div ref={ctaRef}><CTASection /></div>
