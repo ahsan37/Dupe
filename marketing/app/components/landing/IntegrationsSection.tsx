@@ -13,7 +13,7 @@ const INTEGRATIONS: { name: string; Icon: React.ElementType | null }[] = [
 
 function Logo({ name, Icon }: { name: string; Icon: React.ElementType | null }) {
   return (
-    <div className="group relative w-16 md:w-20 flex items-center justify-center">
+    <div className="group relative w-14 md:w-25 flex items-center justify-center">
       <div className="relative flex items-center justify-center">
         <span
           className="pointer-events-none absolute opacity-0 group-hover:opacity-100 transition"
@@ -43,7 +43,7 @@ function Logo({ name, Icon }: { name: string; Icon: React.ElementType | null }) 
 
 export function IntegrationsSection() {
   return (
-    <section className="relative z-10 text-stone-800 py-24 md:py-32 px-8">
+    <section className="relative z-10 text-stone-800 mt-20 mb-20 md:py-32 px-8">
       <div className="max-w-full mx-auto">
         <div className="text-center mb-16">
           <h2 className="text-3xl md:text-4xl font-light">Connect your tools</h2>
@@ -52,7 +52,7 @@ export function IntegrationsSection() {
           </p>
         </div>
 
-        <div className="flex items-center justify-between max-w-7xl mx-auto flex-wrap gap-y-10">
+        <div className="flex items-center justify-center gap-x-4 md:gap-x-8 max-w-7xl mx-auto flex-wrap gap-y-10">
           {INTEGRATIONS.map((item) => (
             <Logo key={item.name} {...item} />
           ))}
