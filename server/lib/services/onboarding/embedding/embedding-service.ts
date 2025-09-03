@@ -86,7 +86,7 @@ export class EmbeddingService {
           vector: embeddings[index],
           metadata: {
             originalId: item.id, 
-            content: item.content.substring(0, 1500), // Increased for better AI context
+            content: item.content.substring(0, 8000), 
             subjects: this.extractSubjects(item.content),
             source: `Gmail Thread: ${item.title}`,
             dupeId: item.dupeId

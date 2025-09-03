@@ -3,7 +3,6 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './components/AuthProvider'
 import Layout from './components/Layout'
 import Login from './pages/Login'
-import Welcome from './pages/Welcome'
 import Ask from './pages/Ask'
 import Dashboard from './pages/Dashboard'
 
@@ -15,15 +14,19 @@ import Integrations from './pages/Integrations'
 import Connections from './pages/Connections'
 
 // import ConnectionsTest from './pages/ConnectionsTest'
-  // import Clustering from './pages/Clustering'
-  // import ClusteringReport from './pages/ClusteringReport'
-  
+// import Clustering from './pages/Clustering'
+// import ClusteringReport from './pages/ClusteringReport'
+
 import OnboardingClustering from './pages/OnboardingClustering'
+import OnboardingDupePreview from './pages/OnboardingDupePreview'
 import Updates from './pages/Updates'
 import ThreadDetail from './pages/ThreadDetail'
 import GmailCallback from './pages/GmailCallback'
 import ReviewList from './pages/ReviewList'
 import OnboardingIntegrations from './pages/OnboardingIntegrations'
+import OnboardingWelcome from './pages/OnboardingWelcome'
+import OnboardingFounderQA from './pages/OnboardingFounderQA'
+import OnboardingUsernameSharing from './pages/OnboardingUsernameSharing'
 import ProtectedRoute from './components/ProtectedRoute'
 import PublicShare from './pages/PublicShare'
 
@@ -39,12 +42,21 @@ export default function App() {
           {/* Gmail OAuth callback - can be accessed without authentication */}
           <Route path="/gmail/callback" element={<GmailCallback />} />
 
-          {/* Welcome page - standalone without Layout */}
+
           <Route
-            path="/welcome"
+            path="/onboarding-welcome"
             element={
               <ProtectedRoute>
-                <Welcome />
+                <OnboardingWelcome />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/onboarding-founder-qa"
+            element={
+              <ProtectedRoute>
+                <OnboardingFounderQA />
               </ProtectedRoute>
             }
           />
@@ -54,6 +66,24 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <OnboardingIntegrations />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/onboarding-dupe-preview"
+            element={
+              <ProtectedRoute>
+                <OnboardingDupePreview />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/onboarding-username-sharing"
+            element={
+              <ProtectedRoute>
+                <OnboardingUsernameSharing />
               </ProtectedRoute>
             }
           />

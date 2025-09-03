@@ -224,31 +224,24 @@ export default function CustomAuth() {
 
   return (
     <div className="w-full max-w-md mx-auto">
-      <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-8">
+      <div className="bg-stone-800 backdrop-blur-2xl rounded-xl shadow-xl border border-stone-700/60 p-8">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center mb-4">
-            <FingerprintScanner
-              forceHovered={forceHovered}
-              isScanning={false}
-              onScanComplete={handleScanComplete}
-            />
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          <h1 className="text-lg font-medium text-stone-100 mb-2">
             {isSignUp ? 'Create your account' : 'Welcome back'}
           </h1>
-          <p className="text-gray-600">
+          <p className="text-stone-400 text-sm">
             {isSignUp ? 'Sign up to get started with Dupe' : 'Sign in to your Dupe account'}
           </p>
         </div>
 
         {/* Auth Tabs */}
-        <div className="flex bg-gray-100 rounded-xl p-1 mb-6">
+        <div className="flex bg-stone-700/60 rounded-lg p-1 mb-6">
           <button
             type="button"
             onClick={() => setIsSignUp(false)}
             className={`flex-1 py-2 px-4 text-sm font-medium rounded-lg transition-all duration-200 ${
-              !isSignUp ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+              !isSignUp ? 'bg-stone-600/80 text-stone-100 shadow-sm' : 'text-stone-400 hover:text-stone-200'
             }`}
           >
             Sign In
@@ -257,7 +250,7 @@ export default function CustomAuth() {
             type="button"
             onClick={() => setIsSignUp(true)}
             className={`flex-1 py-2 px-4 text-sm font-medium rounded-lg transition-all duration-200 ${
-              isSignUp ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+              isSignUp ? 'bg-stone-600/80 text-stone-100 shadow-sm' : 'text-stone-400 hover:text-stone-200'
             }`}
           >
             Sign Up
@@ -268,13 +261,13 @@ export default function CustomAuth() {
           {/* Display Name - Only for Sign Up */}
           {isSignUp && (
             <div>
-              <label htmlFor="displayName" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="displayName" className="block text-sm font-medium text-stone-300 mb-2">
                 Full Name
               </label>
               <div className="relative">
                 <FiUser
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                  size={18}
+                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-stone-400"
+                  size={16}
                 />
                 <input
                   id="displayName"
@@ -282,7 +275,12 @@ export default function CustomAuth() {
                   type="text"
                   value={formData.displayName}
                   onChange={handleInputChange}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  className="w-full pl-10 pr-4 py-2.5 bg-stone-700/60 border border-stone-600/60 rounded-lg focus:outline-none focus:ring-2 transition-all duration-200 text-stone-100 placeholder-stone-400 text-sm"
+                  style={{ 
+                    '--tw-ring-color': 'rgba(98, 173, 209, 0.3)',
+                  }}
+                  onFocus={(e) => e.target.style.borderColor = '#62add1'}
+                  onBlur={(e) => e.target.style.borderColor = 'rgb(87 83 78 / 0.6)'}
                   placeholder="Enter your full name"
                 />
               </div>
@@ -291,13 +289,13 @@ export default function CustomAuth() {
 
           {/* Email */}
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="email" className="block text-sm font-medium text-stone-300 mb-2">
               Email Address
             </label>
             <div className="relative">
               <FiMail
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                size={18}
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-stone-400"
+                size={16}
               />
               <input
                 id="email"
@@ -305,7 +303,12 @@ export default function CustomAuth() {
                 type="email"
                 value={formData.email}
                 onChange={handleInputChange}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                className="w-full pl-10 pr-4 py-2.5 bg-stone-700/60 border border-stone-600/60 rounded-lg focus:outline-none focus:ring-2 transition-all duration-200 text-stone-100 placeholder-stone-400 text-sm"
+                style={{ 
+                  '--tw-ring-color': 'rgba(98, 173, 209, 0.3)',
+                }}
+                onFocus={(e) => e.target.style.borderColor = '#62add1'}
+                onBlur={(e) => e.target.style.borderColor = 'rgb(87 83 78 / 0.6)'}
                 placeholder="Enter your email"
               />
             </div>
@@ -313,13 +316,13 @@ export default function CustomAuth() {
 
           {/* Password */}
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="password" className="block text-sm font-medium text-stone-300 mb-2">
               Password
             </label>
             <div className="relative">
               <FiLock
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                size={18}
+                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-stone-400"
+                size={16}
               />
               <input
                 id="password"
@@ -327,19 +330,24 @@ export default function CustomAuth() {
                 type={showPassword ? 'text' : 'password'}
                 value={formData.password}
                 onChange={handleInputChange}
-                className="w-full pl-10 pr-12 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                className="w-full pl-10 pr-12 py-2.5 bg-stone-700/60 border border-stone-600/60 rounded-lg focus:outline-none focus:ring-2 transition-all duration-200 text-stone-100 placeholder-stone-400 text-sm"
+                style={{ 
+                  '--tw-ring-color': 'rgba(98, 173, 209, 0.3)',
+                }}
+                onFocus={(e) => e.target.style.borderColor = '#62add1'}
+                onBlur={(e) => e.target.style.borderColor = 'rgb(87 83 78 / 0.6)'}
                 placeholder="Enter your password"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-300 transition-colors"
               >
-                {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
+                {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
               </button>
             </div>
             {isSignUp && (
-              <p className="text-xs text-gray-500 mt-1">Password must be at least 6 characters</p>
+              <p className="text-xs text-stone-400 mt-1">Password must be at least 6 characters</p>
             )}
           </div>
 
@@ -364,7 +372,12 @@ export default function CustomAuth() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-gradient-to-r from-blue-500 to-cyan-400 text-white py-3 px-6 rounded-xl font-medium hover:from-blue-600 hover:to-cyan-500 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 transform hover:scale-[1.02] active:scale-[0.98]"
+            className="w-full text-white py-2.5 px-4 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+            style={{ 
+              backgroundColor: '#62add1',
+            }}
+            onMouseEnter={(e) => e.target.style.backgroundColor = '#5a9bc4'}
+            onMouseLeave={(e) => e.target.style.backgroundColor = '#62add1'}
           >
             {loading ? (
               <div className="flex items-center justify-center">
@@ -381,11 +394,12 @@ export default function CustomAuth() {
 
         {/* Footer */}
         <div className="mt-6 text-center">
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-stone-300">
             {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
             <button
               onClick={toggleMode}
-              className="text-blue-600 hover:text-blue-700 font-medium transition-colors"
+              style={{ color: '#62add1' }}
+              className="hover:opacity-80 font-medium transition-opacity"
             >
               {isSignUp ? 'Sign in here' : 'Sign up here'}
             </button>

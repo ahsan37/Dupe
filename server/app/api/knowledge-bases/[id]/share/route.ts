@@ -3,8 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import { extractAuthToken, authenticateUserAndGetClient } from '@/lib/utils/auth';
-import { createSupabaseAdminClient } from '@/lib/clients/supabase';
-import { connectionsService } from '@/lib/services/connections';
+
 
 /**
  * OPTIONS /api/knowledge-bases/:id/share → CORS preflight
@@ -55,6 +54,7 @@ export async function GET(
         { status: 404, headers: corsHeaders }
       );
     }
+
 
     // 2. Sharing via knowledge_base_access has been removed.
     // Return an empty list to avoid errors on clients that query sharing state.
@@ -111,18 +111,11 @@ export async function POST(
 
     // Await params before using
     const { id: kbId } = await params;
-    const { grantee_user_id, permission = 'read' } = await req.json();
+    const { grantee_user_id } = await req.json();
 
     if (!grantee_user_id) {
       return NextResponse.json(
         { error: 'grantee_user_id is required' },
-        { status: 400, headers: corsHeaders }
-      );
-    }
-
-    if (!['read', 'write'].includes(permission)) {
-      return NextResponse.json(
-        { error: 'permission must be either "read" or "write"' },
         { status: 400, headers: corsHeaders }
       );
     }
@@ -140,6 +133,7 @@ export async function POST(
         { status: 404, headers: corsHeaders }
       );
     }
+
 
     // Sharing is currently disabled (knowledge_base_access table removed).
     // Return a no-op success response so clients don't crash.

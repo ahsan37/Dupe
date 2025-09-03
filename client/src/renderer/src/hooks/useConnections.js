@@ -14,50 +14,36 @@ export function useConnections() {
 
   const fetchConnections = useCallback(async () => {
     if (!user?.id) {
-      console.log('🔍 [DEBUG] No user ID, skipping connections fetch')
       setLoading(false)
       return
     }
-
-    console.log(`🔍 [DEBUG] Starting fetchConnections for user: ${user.id}`)
     setLoading(true)
     setError(null)
     try {
-      console.log('🔍 [DEBUG] About to call connectionsAPI.getConnections()...')
       const result = await connectionsAPI.getConnections()
-      console.log(`🔍 [DEBUG] Raw connections from API:`, result)
       setConnections(result)
-      console.log(`🔍 [DEBUG] Connections state updated with ${result.length} items`)
     } catch (err) {
-      console.error('❌ [DEBUG] Error in fetchConnections:', err)
       setError(err.message)
     } finally {
       setLoading(false)
-      console.log('🔍 [DEBUG] fetchConnections completed, loading set to false')
     }
   }, [user?.id])
 
   useEffect(() => {
-    console.log('🔍 [DEBUG] useConnections useEffect triggered')
     fetchConnections()
   }, [fetchConnections])
 
   const formattedConnections = connections.map((conn) => {
     const formatted = connectionsAPI.formatConnection(conn)
-    console.log(`🔍 [DEBUG] Formatted connection:`, {
-      original: conn,
-      formatted: formatted
-    })
     return formatted
   })
 
-  console.log(`🔍 [DEBUG] Total formatted connections: ${formattedConnections.length}`)
 
-  const sendConnectionRequest = async (targetUserIdOrEmail) => {
+  const sendConnectionRequest = async (targetUserIdOrEmail, selectedKBIds = []) => {
     setIsSendingRequest(true)
     setError(null)
     try {
-      await connectionsAPI.sendConnectionRequest(targetUserIdOrEmail)
+      await connectionsAPI.sendConnectionRequest(targetUserIdOrEmail, selectedKBIds)
       await fetchConnections()
     } catch (err) {
       setError(err.message)
@@ -95,12 +81,23 @@ export function useConnections() {
     }
   }
 
-  const shareKnowledgeBase = async ({ kbId, shareData }) => {
+
+
+  const getConnectionSharedSpaces = async (connectionId) => {
+    try {
+      return await connectionsAPI.getConnectionSharedSpaces(connectionId)
+    } catch (err) {
+      setError(err.message)
+      throw err
+    }
+  }
+
+  const updateConnectionSharedSpaces = async (connectionId, kbIds) => {
     setIsSharing(true)
     setError(null)
     try {
-      await connectionsAPI.shareKnowledgeBase(kbId, shareData)
-      // No need to refetch connections, but you might want to refetch KB sharing info elsewhere
+      await connectionsAPI.updateConnectionSharedSpaces(connectionId, kbIds)
+      await fetchConnections()
     } catch (err) {
       setError(err.message)
       throw err
@@ -154,7 +151,8 @@ export function useConnections() {
     acceptConnection: (connectionId) => updateConnectionStatus(connectionId, 'accepted'),
     rejectConnection: (connectionId) => updateConnectionStatus(connectionId, 'rejected'),
     deleteConnection,
-    shareKnowledgeBase,
+    getConnectionSharedSpaces,
+    updateConnectionSharedSpaces,
     isSendingRequest,
     isUpdatingStatus,
     isDeleting,

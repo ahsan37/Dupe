@@ -34,6 +34,14 @@ export interface ClusteringResponse {
     accuracy: number;
     clusters: ClusteringCluster[];
     processingTime: number;
+    suggestedQuestions?: Array<{
+      id: string;
+      question: string;
+      clusterId: number;
+      clusterName: string;
+      questionType: 'process' | 'decision' | 'tool' | 'context' | 'expertise';
+      confidence: number;
+    }>;
      configUsed: {
       //  hdbscan: HDBSCANConfig;
       //  umap: UMAPConfig;
@@ -48,7 +56,7 @@ export interface ClusteringResponse {
 }
 
 export interface ClusteringStatus {
-  stage: 'loading' | 'embedding' | 'reducing' | 'clustering' | 'analyzing' | 'merging' | 'complete' | 'error';
+  stage: 'loading' | 'embedding' | 'reducing' | 'clustering' | 'analyzing' | 'merging' | 'generating-questions' | 'complete' | 'error';
   progress: number;
   description: string;
   error?: string;

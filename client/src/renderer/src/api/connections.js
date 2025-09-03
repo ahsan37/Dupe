@@ -76,16 +76,21 @@ class ConnectionsAPI {
   }
 
   /**
-   * Send a connection request to another user
+   * Send a connection request to another user with selected spaces to share
    * @param {string} targetUserIdOrEmail - User ID or email to connect with
+   * @param {Array<string>} selectedKBIds - Array of knowledge base IDs to share
    * @returns {Promise<Object>} Created connection
    */
-  async sendConnectionRequest(targetUserIdOrEmail) {
+  async sendConnectionRequest(targetUserIdOrEmail, selectedKBIds = []) {
     try {
       const authToken = await this.getAuthToken()
       const apiUrl = `${API_BASE_URL}/connections`
 
-      console.log(`Sending connection request to: ${targetUserIdOrEmail}`)
+      console.log(`Sending connection request to: ${targetUserIdOrEmail} with KBs:`, selectedKBIds)
+
+      const requestBody = targetUserIdOrEmail.includes('@')
+        ? { otherUserEmail: targetUserIdOrEmail, sharedKBIds: selectedKBIds }
+        : { otherUserId: targetUserIdOrEmail, sharedKBIds: selectedKBIds }
 
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -93,11 +98,7 @@ class ConnectionsAPI {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${authToken}`
         },
-        body: JSON.stringify(
-          targetUserIdOrEmail.includes('@')
-            ? { otherUserEmail: targetUserIdOrEmail }
-            : { otherUserId: targetUserIdOrEmail }
-        )
+        body: JSON.stringify(requestBody)
       })
 
       console.log(`Response status from ${apiUrl}: ${response.status}`)
@@ -236,28 +237,67 @@ class ConnectionsAPI {
   }
 
   /**
-   * Share a knowledge base with a user
-   * @param {string} kbId - Knowledge base ID to share
-   * @param {Object} shareData - Share configuration
-   * @param {string} [shareData.grantee_user_id] - User ID to share with
-   * @param {string} [shareData.grantee_email] - Email to share with
-   * @param {string} shareData.permission - Permission level ('read' or 'write')
-   * @returns {Promise<Object>} Share record
+   * Update shared spaces for a connection
+   * @param {string} connectionId - Connection ID
+   * @param {Array<string>} kbIds - Array of knowledge base IDs to share
+   * @returns {Promise<Object>} Updated sharing info
    */
-  async shareKnowledgeBase(kbId, shareData) {
+  async getConnectionSharedSpaces(connectionId) {
     try {
       const authToken = await this.getAuthToken()
-      const apiUrl = `${API_BASE_URL}/knowledge-bases/${kbId}/share`
+      const apiUrl = `${API_BASE_URL}/connections/${connectionId}/shared-spaces`
+      
+      console.log(`Getting shared spaces for connection: ${connectionId}`)
+      
+      const response = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+          'Content-Type': 'application/json'
+        }
+      })
 
-      console.log(`Sharing KB ${kbId} with:`, shareData)
+      if (!response.ok) {
+        let errorData = { error: `Request failed with status: ${response.status}` }
+        try {
+          const text = await response.text()
+          console.log(`Error response text from ${apiUrl}: ${text}`)
+          if (text) {
+            errorData = JSON.parse(text)
+          }
+        } catch (e) {
+          console.error('Failed to parse error response as JSON:', e)
+        }
+        throw new Error(errorData.error || `Request failed with status: ${response.status}`)
+      }
+
+      const result = await response.json()
+      console.log(`Successfully got shared spaces for connection: ${connectionId}`)
+
+      return result
+    } catch (error) {
+      console.error('Error getting connection shared spaces:', error)
+      if (error instanceof Error) {
+        throw error
+      }
+      throw new Error(`Failed to get shared spaces: ${error}`)
+    }
+  }
+
+  async updateConnectionSharedSpaces(connectionId, kbIds) {
+    try {
+      const authToken = await this.getAuthToken()
+      const apiUrl = `${API_BASE_URL}/connections/${connectionId}/shared-spaces`
+
+      console.log(`Updating shared spaces for connection ${connectionId} with KBs:`, kbIds)
 
       const response = await fetch(apiUrl, {
-        method: 'POST',
+        method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${authToken}`
         },
-        body: JSON.stringify(shareData)
+        body: JSON.stringify({ kbIds })
       })
 
       console.log(`Response status from ${apiUrl}: ${response.status}`)
@@ -279,11 +319,11 @@ class ConnectionsAPI {
       }
 
       const result = await response.json()
-      console.log(`Successfully shared KB: ${kbId}`)
+      console.log(`Successfully updated shared spaces for connection: ${connectionId}`)
 
       return result
     } catch (error) {
-      console.error('Error sharing knowledge base:', error)
+      console.error('Error updating connection shared spaces:', error)
       if (error instanceof Error) {
         throw error
       } else {
@@ -294,36 +334,29 @@ class ConnectionsAPI {
 
   /**
    * Helper method to format connection data for UI display
-   * @param {Object} connection - Raw connection data
+   * @param {Object} connection - Raw connection data from new platform connections API
    * @returns {Object} Formatted connection
    */
   formatConnection(connection) {
-    // Handle both old camelCase and new snake_case field names
-    const isRequester = connection.isRequester ?? connection.is_requester
-    const connectionId = connection.connection_id ?? connection.id
-
     const formatted = {
-      id: connectionId,
+      id: connection.id,
       status: connection.status,
       created_at: connection.created_at,
       updated_at: connection.updated_at,
-      isRequester,
-      // The new RPC function always returns the "target" user (the other person)
-      // so we don't need to conditionally pick between requester/target
-      otherUser: {
-        id: connection.target_user_id,
-        email: connection.target_email,
-        display_name: connection.target_dupe_display_name,
-        avatar_url: connection.target_avatar_url
-      }
+      accepted_at: connection.accepted_at,
+      isRequester: connection.isRequester,
+      otherUser: connection.otherUser,
+      kb_count: connection.kb_count || 0,
+
+      message: connection.message
     }
 
     // Debug logging
-    console.log(`🔍 Frontend formatConnection for ${connectionId}:`, {
-      backendIsRequester: connection.isRequester ?? connection.is_requester,
-      formattedIsRequester: isRequester,
+    console.log(`🔍 Frontend formatConnection for ${connection.id}:`, {
+      isRequester: connection.isRequester,
       status: connection.status,
-      otherUserEmail: formatted.otherUser.email
+      otherUserEmail: formatted.otherUser.email,
+      kbCount: formatted.kb_count
     })
 
     return formatted

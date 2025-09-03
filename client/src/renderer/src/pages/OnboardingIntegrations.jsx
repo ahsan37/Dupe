@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { FiArrowRight } from 'react-icons/fi'
@@ -34,25 +34,33 @@ export default function OnboardingIntegrations() {
       id: 'gmail',
       name: 'Gmail',
       icon: GmailIcon,
-      comingSoon: false
+      comingSoon: false,
+      description: 'Recommended',
+      hint: 'Best for learning communication patterns'
     },
     {
       id: 'outlook',
       name: 'Outlook',
       icon: OutlookIcon,
-      comingSoon: false
+      comingSoon: false,
+      description: 'Email',
+      hint: 'Alternative email source'
     },
     {
       id: 'notion',
       name: 'Notion',
       icon: NotionIcon,
-      comingSoon: true
+      comingSoon: true,
+      description: 'Coming Soon',
+      hint: 'Documents and notes'
     },
     {
       id: 'gdrive',
       name: 'Google Drive',
       icon: GoogleDriveIcon,
-      comingSoon: true
+      comingSoon: true,
+      description: 'Coming Soon',
+      hint: 'Files and documents'
     }
   ]
 
@@ -82,18 +90,43 @@ export default function OnboardingIntegrations() {
 
   const connectedCount = Object.values(connected).filter(Boolean).length
 
+  // Check if user completed the founder QA flow
+  useEffect(() => {
+    const founderQAComplete = sessionStorage.getItem('onboarding-founder-qa-complete')
+    if (!founderQAComplete) {
+      navigate('/onboarding-founder-qa', { replace: true })
+    }
+  }, [navigate])
+
   return (
-    <div className="min-h-screen bg-stone-800 text-stone-300 flex items-center justify-center p-6">
+    <div 
+      className="min-h-screen flex items-center justify-center p-6"
+      style={{
+        background: `linear-gradient(135deg, #f9f7f0 0%, rgba(249, 247, 240, 0.9) 70%, rgba(98, 173, 209, 0.1) 100%)`
+      }}
+    >
       <div className="max-w-2xl mx-auto text-center">
+        {/* Progress Indicator */}
+        <div className="mb-8">
+          <div className="flex items-center justify-center gap-2 mb-4">
+            <div className="w-2 h-2 rounded-full" style={{ backgroundColor: '#62add1' }}></div>
+            <div className="w-8 h-0.5 bg-stone-400"></div>
+            <div className="w-2 h-2 rounded-full bg-stone-400"></div>
+            <div className="w-8 h-0.5 bg-stone-400"></div>
+            <div className="w-2 h-2 rounded-full bg-stone-400"></div>
+          </div>
+          <p className="text-xs text-stone-600 text-center">Step 1 of 3</p>
+        </div>
+
         {/* Header */}
         <div className="mb-16">
-          <h1 className="text-4xl font-light text-stone-300 tracking-tight mb-6">
-            Welcome to Dupe, <span style={{ color: '#62add1' }}>{getFirstName()}</span>
+          <h1 className="text-4xl font-light text-stone-700 tracking-tight mb-6">
+            Connect your tools
           </h1>
-          <p className="text-stone-400 text-lg font-light leading-relaxed">
-            The first AI duplicate for you.
+          <p className="text-stone-600 text-lg font-light leading-relaxed">
+            Choose what you'd like your Dupe to learn from.
             <br />
-            Connect your email to get started.
+            Start with email for the best results.
           </p>
         </div>
 
@@ -111,10 +144,10 @@ export default function OnboardingIntegrations() {
                 disabled={isConnecting || integration.comingSoon}
                 className={`p-6 border rounded-lg transition-all duration-100 ${
                   integration.comingSoon
-                    ? 'bg-black/20 border-stone-700/50 opacity-50 cursor-not-allowed'
+                    ? 'bg-white/50 border-stone-300/50 opacity-50 cursor-not-allowed'
                     : isConnected
-                    ? 'bg-stone-700/30 border-stone-600'
-                    : 'bg-black/20 border-stone-700/50 hover:bg-black/40 hover:border-stone-600'
+                    ? 'bg-white/80 border-stone-400'
+                    : 'bg-white/50 border-stone-300/50 hover:bg-white/80 hover:border-stone-400'
                 }`}
                 style={
                   isConnected
@@ -123,12 +156,28 @@ export default function OnboardingIntegrations() {
                 }
               >
                 <div className="flex flex-col items-center gap-3">
-                  <Icon
-                    size={24}
-                    className={isConnected ? 'text-stone-300' : 'text-stone-400'}
-                    style={isConnected ? { color: '#62add1' } : {}}
-                  />
-                  <span className="text-sm text-stone-300 font-medium">{integration.name}</span>
+                  <div className="relative">
+                    <Icon
+                      size={24}
+                      className={isConnected ? 'text-stone-700' : 'text-stone-600'}
+                      style={isConnected ? { color: '#62add1' } : {}}
+                    />
+                    {integration.id === 'gmail' && !integration.comingSoon && (
+                      <div className="absolute -top-1 -right-1 w-3 h-3 rounded-full" style={{ backgroundColor: '#62add1' }}>
+                        <div className="w-full h-full rounded-full animate-pulse" style={{ backgroundColor: '#62add1' }}></div>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div className="text-center">
+                    <div className="text-sm text-stone-700 font-medium">{integration.name}</div>
+                    <div className={`text-xs mt-1 ${integration.id === 'gmail' && !integration.comingSoon ? 'font-medium' : ''}`} 
+                         style={integration.id === 'gmail' && !integration.comingSoon ? { color: '#62add1' } : { color: '#78716c' }}>
+                      {integration.description}
+                    </div>
+                    <div className="text-xs text-stone-600 mt-1">{integration.hint}</div>
+                  </div>
+                  
                   {isConnecting && (
                     <div 
                       className="w-4 h-4 border-2 border-transparent rounded-full animate-spin"
@@ -137,11 +186,8 @@ export default function OnboardingIntegrations() {
                   )}
                   {isConnected && (
                     <div className="text-xs font-medium" style={{ color: '#62add1' }}>
-                      connected
+                      ✓ Connected
                     </div>
-                  )}
-                  {integration.comingSoon && (
-                    <div className="text-xs text-stone-500">coming soon</div>
                   )}
                 </div>
               </button>
@@ -152,32 +198,42 @@ export default function OnboardingIntegrations() {
         {/* Bottom Actions */}
         <div className="text-center">
           {connectedCount > 0 ? (
-            <button
-              onClick={handleContinue}
-              className="inline-flex items-center gap-2 px-8 py-3 rounded-lg transition-all duration-200 text-sm font-medium text-white hover:opacity-90"
-              style={{ backgroundColor: '#62add1' }}
-            >
-              Begin
-              <FiArrowRight size={16} />
-            </button>
+            <div className="space-y-4">
+              <p className="text-stone-600 text-sm">
+                Great! Your Dupe will learn from {connectedCount} source{connectedCount > 1 ? 's' : ''}.
+              </p>
+              <button
+                onClick={handleContinue}
+                className="inline-flex items-center gap-2 px-8 py-3 rounded-lg transition-all duration-200 text-sm font-medium text-white hover:opacity-90"
+                style={{ backgroundColor: '#62add1' }}
+              >
+                Continue Setup
+                <FiArrowRight size={16} />
+              </button>
+            </div>
           ) : (
-            <button
-              onClick={handleContinue}
-              className="text-stone-500 hover:text-stone-400 transition-colors text-sm"
-            >
-              skip for now
-            </button>
+            <div className="space-y-4">
+              <p className="text-stone-600 text-sm">
+                No connections yet? You can always add them later.
+              </p>
+              <button
+                onClick={handleContinue}
+                className="text-stone-600 hover:text-stone-700 transition-colors text-sm underline"
+              >
+                Skip and continue
+              </button>
+            </div>
           )}
 
           {/* Temporary: Navigate to test clustering flow */}
-          <div className="mt-4">
+          <div className="mt-6 pt-4 border-t border-stone-700/50">
             <button
               onClick={handleTestClustering}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-lg transition-all duration-200 text-sm font-medium border hover:opacity-90"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-lg transition-all duration-200 text-xs font-medium border hover:opacity-90"
               style={{ borderColor: '#62add1', color: '#62add1' }}
             >
-              Test Mode
-              <FiArrowRight size={16} />
+              Demo Mode (Skip Setup)
+              <FiArrowRight size={14} />
             </button>
           </div>
         </div>

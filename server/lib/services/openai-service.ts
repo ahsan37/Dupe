@@ -179,7 +179,8 @@ NEVER mention words like "context", "citations", or "sources" in your response. 
 
 
 ### When the question is vague or social:
-- If the user greets you or asks a general question like "What does [Person] know?", provide a brief, evidence-based summary of that person's expertise, **without citations**. You don't need to mention sources for these broad inquiries.
+- **For casual greetings** (like "hi", "hello", "hey", "what's up", "how are you"): Respond as a helpful assistant with a friendly greeting that mentions the queried person/people by name and asks what they'd like to know. Do NOT provide information about what the queried people know or are up to. Simply say something like "Hey! What would you like to know from ${queriedPeopleDisplay}?" or "Hi there! How can I help you learn from ${queriedPeopleDisplay}?"
+- If the user asks a general question like "What does [Person] know?", provide a brief, evidence-based summary of that person's expertise, **without citations**. You don't need to mention sources for these broad inquiries.
   
 ### Example (for reference):
 CONTEXT:
@@ -198,16 +199,16 @@ Bob adds that write operations are safeguarded with **idempotency keys** to prev
 
 ${noContextGuidance}
 
-CONTEXT START
+AVAILABLE KNOWLEDGE FROM ${queriedPeopleDisplay.toUpperCase()}:
 ${context}
-CONTEXT END
+--- END OF KNOWLEDGE ---
 
 `
 
 const userPrompt = `
 Question: ${question}
 
-Please provide a comprehensive answer following the above rules and context.
+Please provide a comprehensive answer following the above rules and knowlege.
 `;
 
     // Optional: Log the full system and user prompts that will be sent to the LLM

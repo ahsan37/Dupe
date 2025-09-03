@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import { extractAuthToken, authenticateUserAndGetClient } from '@/lib/utils/auth';
+import { createSupabaseAdminClient } from '@/lib/clients/supabase';
 
 /**
  * OPTIONS /api/connections/:connectionId → CORS preflight
@@ -13,8 +14,7 @@ export async function OPTIONS() {
  * PATCH /api/connections/:connectionId
  * Body: { status: 'accepted' | 'rejected' }
  * 
- * Changes the status of the given connectionId from 'pending' → 'accepted' or 'rejected'.
- * RLS "conn_update" ensures only user_a or user_b can perform this update.
+ * Updates the status of a platform connection request using the new share_group_members system.
  */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ connectionId: string }> }) {
   try {
@@ -29,7 +29,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ co
       return NextResponse.json({ error: 'Authorization header required' }, { status: 401, headers: corsHeaders });
     }
 
-    const { supabaseClient, user } = await authenticateUserAndGetClient(authToken);
+    const { user } = await authenticateUserAndGetClient(authToken);
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated or invalid token' }, { status: 401, headers: corsHeaders });
     }
@@ -42,20 +42,28 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ co
       );
     }
 
-    // Update the row. RLS "conn_update" will only allow this if user is user_a or user_b.
-    const { data, error } = await supabaseClient
-      .from('dupe_connections')
-      .update({ status: status, updated_at: new Date().toISOString() })
-      .eq('id', connectionId)
-      .select()
-      .single();
+    // Use new RPC function to update connection status
+    const admin = createSupabaseAdminClient();
+    const { data: result, error } = await admin.rpc('update_connection_status', {
+      p_connection_id: connectionId,
+      p_user_id: user.id,
+      p_status: status
+    });
 
     if (error) {
-      console.error(`PATCH /api/connections/${connectionId} error:`, error);
-      return NextResponse.json({ error: error.message }, { status: 500, headers: corsHeaders });
+      console.error(`Error updating connection ${connectionId}:`, error);
+      return NextResponse.json({ error: 'Failed to update connection status' }, { status: 500, headers: corsHeaders });
     }
 
-    return NextResponse.json(data, { headers: corsHeaders });
+    const updateResult = result?.[0];
+    if (!updateResult?.success) {
+      return NextResponse.json(
+        { error: updateResult?.error_message || 'Failed to update connection' },
+        { status: 400, headers: corsHeaders }
+      );
+    }
+
+    return NextResponse.json({ success: true, status }, { headers: corsHeaders });
   } catch (err: unknown) {
     console.error('PATCH /api/connections unexpected:', err);
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Unknown error' }, { status: 500, headers: corsHeaders });
@@ -65,7 +73,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ co
 /**
  * DELETE /api/connections/:connectionId
  * 
- * Deletes a connection row entirely (cancel or unfriend). RLS "conn_delete" ensures only participants can delete.
+ * Removes/revokes a platform connection using the new share_group_members system.
  */
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ connectionId: string }> }) {
   try {
@@ -80,20 +88,29 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ c
       return NextResponse.json({ error: 'Authorization header required' }, { status: 401, headers: corsHeaders });
     }
 
-    const { supabaseClient, user } = await authenticateUserAndGetClient(authToken);
+    const { user } = await authenticateUserAndGetClient(authToken);
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated or invalid token' }, { status: 401, headers: corsHeaders });
     }
 
-    // Delete the row—RLS "conn_delete" permits only user_a or user_b to delete.
-    const { error } = await supabaseClient
-      .from('dupe_connections')
-      .delete()
-      .eq('id', connectionId);
+    // Use new RPC function to remove connection
+    const admin = createSupabaseAdminClient();
+    const { data: result, error } = await admin.rpc('remove_connection', {
+      p_connection_id: connectionId,
+      p_user_id: user.id
+    });
 
     if (error) {
-      console.error(`DELETE /api/connections/${connectionId} error:`, error);
-      return NextResponse.json({ error: error.message }, { status: 500, headers: corsHeaders });
+      console.error(`Error removing connection ${connectionId}:`, error);
+      return NextResponse.json({ error: 'Failed to remove connection' }, { status: 500, headers: corsHeaders });
+    }
+
+    const removeResult = result?.[0];
+    if (!removeResult?.success) {
+      return NextResponse.json(
+        { error: removeResult?.error_message || 'Failed to remove connection' },
+        { status: 400, headers: corsHeaders }
+      );
     }
 
     return NextResponse.json({ success: true }, { headers: corsHeaders });

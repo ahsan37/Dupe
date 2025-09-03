@@ -6,7 +6,7 @@ import { AnalysisService } from './analysis/analysis-service';
 import { AiClusteringService } from './ai/ai-clustering-service';
 import type { ClusteringRequest, ClusteringResponse, ClusteringCluster, ClusteringItem, ClusteringStatus } from '@/lib/types/clustering-api';
 import type { ClusteredPoint, EmbeddingPoint, HDBSCANConfig, UMAPConfig } from '@/lib/types/clustering';
-import type { NamedAndSummarizedCluster } from '@/lib/types/auto-onboarding';
+import type { NamedAndSummarizedCluster, OnboardingQuestion } from '@/lib/types/auto-onboarding';
 
 export class ClusteringOrchestrator {
   private dataLoader: ClusteringDataLoader;
@@ -134,7 +134,7 @@ export class ClusteringOrchestrator {
         namedClusters = await this.performAIAnalysis(clusteringResult.points, enableNoiseReclassification, maxClustersToName);
       }
 
-      // Stage 6: Cluster Merging (if enabled)
+      // Stage 6: Cluster Merging
       let finalPoints = clusteringResult.points;
       let finalClusters = namedClusters;
       if (enableClusterMerging && namedClusters.length > 1) {
@@ -153,6 +153,26 @@ export class ClusteringOrchestrator {
         if (mergeResult.mergeResult.mergesPerformed > 0) {
           const clustersRemoved = mergeResult.mergeResult.mergeDetails.filter(detail => detail.sourceClusterRemoved).length;
           console.log(`[clustering-orchestrator.ts] Cluster merging complete: ${mergeResult.mergeResult.mergesPerformed} merges performed, ${mergeResult.mergeResult.totalEmailsMoved} emails moved, ${clustersRemoved} clusters removed`);
+        }
+      }
+
+      // Stage 6.5: Generate Onboarding Questions
+      let suggestedQuestions: OnboardingQuestion[] = [];
+      if (finalClusters.length > 0) {
+        statusCallback?.({
+          stage: 'generating-questions',
+          progress: 95,
+          description: 'Generating personalized questions...',
+          startTime: new Date(startTime).toISOString(),
+          currentTime: new Date().toISOString()
+        });
+
+        try {
+          suggestedQuestions = await this.analysisService.generateOnboardingQuestions(finalClusters, finalPoints);
+          console.log(`[clustering-orchestrator.ts] Generated ${suggestedQuestions.length} onboarding questions`);
+        } catch (error) {
+          console.error('[clustering-orchestrator.ts] Failed to generate onboarding questions:', error);
+          // Continue without questions rather than failing the entire pipeline
         }
       }
 
@@ -206,7 +226,8 @@ export class ClusteringOrchestrator {
           accuracy: formattedResults.accuracy,
           clusters: formattedResults.clusters,
           configUsed: formattedResults.configUsed,
-          processingTime
+          processingTime,
+          suggestedQuestions: suggestedQuestions
         }
       };
 
