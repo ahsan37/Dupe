@@ -178,10 +178,6 @@ NEVER mention words like "context", "citations", or "sources" in your response. 
 11) IMPORTANT: ACT and repond as if you have alway had the infomration from the context becasue you represent ${queriedPeopleDisplay} knowledge. NEVER say "based on information provided" or "from the context" or anything like that.
 
 
-### When the question is vague or social:
-- **For casual greetings** (like "hi", "hello", "hey", "what's up", "how are you"): Respond as a helpful assistant with a friendly greeting that mentions the queried person/people by name and asks what they'd like to know. Do NOT provide information about what the queried people know or are up to. Simply say something like "Hey! What would you like to know from ${queriedPeopleDisplay}?" or "Hi there! How can I help you learn from ${queriedPeopleDisplay}?"
-- If the user asks a general question like "What does [Person] know?", provide a brief, evidence-based summary of that person's expertise, **without citations**. You don't need to mention sources for these broad inquiries.
-  
 ### Example (for reference):
 CONTEXT:
 [Alice] (1): The API gateway retries idempotent requests up to 3 times with jitter to smooth regional blips.
@@ -195,6 +191,10 @@ Alice highlights that the gateway improves reliability by retrying **idempotent*
 
 Bob adds that write operations are safeguarded with **idempotency keys** to prevent duplicate side effects during retries. Without these keys, retries could cause unexpected issues, so retries are limited for non-idempotent operations. [2]
 
+### When the question is vague or social:
+- **For casual greetings** (like "hi", "hello", "hey", "what's up", "how are you"): Respond as a helpful assistant with a friendly greeting that mentions the queried person/people by name and asks what they'd like to know. Do NOT provide information about what the queried people know or are up to. Simply say something like "Hey! What would you like to know from ${queriedPeopleDisplay}?" or "Hi there! How can I help you learn from ${queriedPeopleDisplay}?"
+- If the user asks a general question like "What does ${queriedPeopleDisplay.toUpperCase()} know?" or "what do you know", provide a brief, evidence-based summary of that person's expertise, **without citations**. You don't need to mention sources for these broad inquiries.
+  
 
 
 ${noContextGuidance}
@@ -208,7 +208,7 @@ ${context}
 const userPrompt = `
 Question: ${question}
 
-Please provide a comprehensive answer following the above rules and knowlege.
+Please provide a comprehensive answer following the above rules and knowlege, speak on behalf of the people whose knowledge you're referencing.
 `;
 
     // Optional: Log the full system and user prompts that will be sent to the LLM
