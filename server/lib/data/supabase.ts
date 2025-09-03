@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { isAdminClient, createSupabaseAdminClient } from '@/lib/clients/supabase';
+import { isAdminClient } from '@/lib/clients/supabase';
 import { KnowledgeBaseData } from '@/lib/types';
 
 
@@ -244,46 +244,25 @@ export async function checkKnowledgeBaseAccess(
         throw new Error('User not authenticated');
     }
 
-    console.log('[DEMO MODE] Bypassing RPC access checks - fetching all requested KBs with admin privileges');
-    
-    // DEMO MODE: Use admin client to bypass RLS and fetch all requested KBs
-    const adminClient = createSupabaseAdminClient();
-    const { data: allKbs, error: fetchError } = await adminClient
-        .from('knowledge_bases')
-        .select('id, name, dupe_id')
-        .in('id', kb_ids);
+    // Use the proper RPC function to check access to specific KB IDs
+    const { data: accessibleKbs, error: accessError } = await supabaseClient
+        .rpc('check_knowledge_base_access', { 
+            p_user_id: user.id,
+            p_kb_ids: kb_ids
+        });
 
-    if (fetchError) {
-        console.error('Error fetching knowledge bases with admin client:', fetchError);
-        throw new Error(`Failed to fetch knowledge bases: ${fetchError.message}`);
+    if (accessError) {
+        console.error('Error checking knowledge base access:', accessError);
+        throw new Error(`Failed to check knowledge base access: ${accessError.message}`);
     }
 
-    const accessible = (allKbs || []) as KnowledgeBaseData[];
+    const accessible = (accessibleKbs || []) as KnowledgeBaseData[];
     const accessibleIds = new Set(accessible.map(kb => kb.id));
     const inaccessible = kb_ids.filter(id => !accessibleIds.has(id));
 
-    console.log(`[DEMO MODE] Found ${accessible.length} accessible KBs, ${inaccessible.length} not found`);
+    console.log(`[Knowledge Base Access] Found ${accessible.length} accessible KBs, ${inaccessible.length} not found`);
 
     return { accessible, inaccessible };
-
-    // ORIGINAL CODE (commented out for demo):
-    // Use a targeted query to check access to specific KB IDs
-    // const { data: accessibleKbs, error: accessError } = await supabaseClient
-    //     .rpc('check_knowledge_base_access', { 
-    //         p_user_id: user.id,
-    //         p_kb_ids: kb_ids
-    //     });
-
-    // if (accessError) {
-    //     console.error('Error checking knowledge base access:', accessError);
-    //     throw new Error(`Failed to check knowledge base access: ${accessError.message}`);
-    // }
-
-    // const accessible = (accessibleKbs || []) as KnowledgeBaseData[];
-    // const accessibleIds = new Set(accessible.map(kb => kb.id));
-    // const inaccessible = kb_ids.filter(id => !accessibleIds.has(id));
-
-    // return { accessible, inaccessible };
 }
 
 
