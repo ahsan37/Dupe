@@ -528,7 +528,7 @@ export default function OnboardingDupePreview() {
       <div className={`flex-1 min-h-0 p-8 flex flex-col relative transition-all duration-500 ${!hasClickedContinue ? 'blur-sm pointer-events-none' : ''}`}>
         {/* Ask Header with Selector (matching Ask page layout) */}
         <div className="sticky top-0 z-10 bg-gradient-to-b from-[#f9f7f0] to-transparent pt-10 pb-4">
-          <div className="flex items-center justify-center gap-6 mb-8 mt-15">
+          <div className="flex items-center justify-center gap-6 mb-8 mt-8">
             <h1 className="text-5xl font-extralight tracking-tight bg-gradient-to-r from-stone-700 via-amber-900 to-stone-700 bg-clip-text text-transparent">
               Ask
             </h1>
