@@ -28,12 +28,15 @@ import OnboardingWelcome from './pages/OnboardingWelcome'
 import OnboardingFounderQA from './pages/OnboardingFounderQA'
 import OnboardingUsernameSharing from './pages/OnboardingUsernameSharing'
 import ProtectedRoute from './components/ProtectedRoute'
+import PublicShare from './pages/PublicShare'
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          {/* Explicit app/public routes first... */}
+          {/* (public share catch-all added at the end) */}
           <Route path="/login" element={<Login />} />
 
           {/* Gmail OAuth callback - can be accessed without authentication */}
@@ -96,32 +99,32 @@ export default function App() {
 
           {/* Protected routes with Layout */}
           <Route
-            path="/*"
+            path="/"
             element={
               <ProtectedRoute>
-                <Layout>
-                  <Routes>
-                    <Route path="/ask" element={<Ask />} />
-                    <Route path="/updates" element={<Updates />} />
-                    <Route path="/thread-detail" element={<ThreadDetail />} />
-                    <Route path="/review/:type" element={<ReviewList />} />
-                    <Route path="/kbmanager" element={<Dashboard />} />
-                    <Route path="/create-kb" element={<CreateKB />} />
-                    <Route path="/kb/:id" element={<ViewKB />} />
-                    <Route path="/kb/:id/add-content" element={<AddContent />} />
-                    <Route path="/profile" element={<UserProfile />} />
-                    <Route path="/integrations" element={<Integrations />} />
-                    <Route path="/connections" element={<Connections />} />
-                    {/* <Route path="/connections-test" element={<ConnectionsTest />} /> */}
-                    {/* <Route path="/clustering" element={<Clustering />} />
-                    <Route path="/clustering-report" element={<ClusteringReport />} /> */}
-                    <Route path="/dashboard" element={<Dashboard />} />
-                    <Route path="*" element={<Navigate to="/ask" replace />} />
-                  </Routes>
-                </Layout>
+                <Layout />
               </ProtectedRoute>
             }
-          />
+          >
+            <Route path="ask" element={<Ask />} />
+            <Route path="updates" element={<Updates />} />
+            <Route path="thread-detail" element={<ThreadDetail />} />
+            <Route path="review/:type" element={<ReviewList />} />
+            <Route path="kbmanager" element={<Dashboard />} />
+            <Route path="create-kb" element={<CreateKB />} />
+            <Route path="kb/:id" element={<ViewKB />} />
+            <Route path="kb/:id/add-content" element={<AddContent />} />
+            <Route path="profile" element={<UserProfile />} />
+            <Route path="integrations" element={<Integrations />} />
+            <Route path="connections" element={<Connections />} />
+            {/* <Route path="connections-test" element={<ConnectionsTest />} /> */}
+            {/* <Route path="clustering" element={<Clustering />} />
+            <Route path="clustering-report" element={<ClusteringReport />} /> */}
+            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="*" element={<Navigate to="/ask" replace />} />
+          </Route>
+          {/* Public share route (no auth, no layout) - LAST to avoid collisions with app routes */}
+          <Route path="/:username/:slug" element={<PublicShare />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

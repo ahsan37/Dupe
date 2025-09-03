@@ -3,8 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import { extractAuthToken, authenticateUserAndGetClient } from '@/lib/utils/auth';
-import { createSupabaseAdminClient } from '@/lib/clients/supabase';
-import { connectionsService } from '@/lib/services/connections';
+
 
 /**
  * OPTIONS /api/knowledge-bases/:id/share → CORS preflight
@@ -56,42 +55,16 @@ export async function GET(
       );
     }
 
-    // 2. Get shared access records for this KB
-    const admin = createSupabaseAdminClient();
-    const { data: accessRecords, error: accessError } = await admin
-      .from('knowledge_base_access')
-      .select('grantee_user_id, created_at')
-      .eq('kb_id', kbId);
 
-    if (accessError) {
-      console.error('Error fetching KB access records:', accessError);
-      return NextResponse.json(
-        { error: 'Failed to fetch sharing information' },
-        { status: 500, headers: corsHeaders }
-      );
-    }
-
-    // 3. Get user details for each shared user
-    const sharedWith = [];
-    if (accessRecords && accessRecords.length > 0) {
-      // Get user auth data
-      const { data: authUsers, error: authError } = await admin.auth.admin.listUsers();
-      
-      if (!authError && authUsers?.users) {
-        for (const record of accessRecords) {
-          const authUser = authUsers.users.find(u => u.id === record.grantee_user_id);
-          
-          if (authUser) {
-            sharedWith.push({
-              user_id: record.grantee_user_id,
-              email: authUser.email,
-              display_name: authUser.user_metadata?.display_name || authUser.email,
-              shared_at: record.created_at
-            });
-          }
-        }
-      }
-    }
+    // 2. Sharing via knowledge_base_access has been removed.
+    // Return an empty list to avoid errors on clients that query sharing state.
+    const sharedWith: Array<{
+      user_id: string;
+      email?: string | null;
+      display_name?: string | null;
+      permission?: string | null;
+      shared_at?: string | null;
+    }> = [];
 
     return NextResponse.json({
       kb_id: kbId,
@@ -161,46 +134,13 @@ export async function POST(
       );
     }
 
-    // 2. Use connections service to verify the users are connected
-    const areConnected = await connectionsService.areUsersConnected(user.id, grantee_user_id);
-    
-    if (!areConnected) {
-      return NextResponse.json(
-        { error: 'You can only share with users you are connected to' },
-        { status: 403, headers: corsHeaders }
-      );
-    }
 
-    // 3. Prevent sharing with yourself
-    if (grantee_user_id === user.id) {
-      return NextResponse.json(
-        { error: 'Cannot share with yourself' },
-        { status: 400, headers: corsHeaders }
-      );
-    }
-
-    // 4. Insert or update the knowledge_base_access record using proper upsert
-    const admin = createSupabaseAdminClient();
-    const { data: accessRecord, error: accessError } = await admin
-      .from('knowledge_base_access')
-      .upsert({
-        kb_id: kbId,
-        grantee_user_id
-      }, {
-        onConflict: 'kb_id,grantee_user_id'
-      })
-      .select()
-      .single();
-
-    if (accessError) {
-      console.error('Error sharing knowledge base:', accessError);
-      return NextResponse.json(
-        { error: 'Failed to share knowledge base' },
-        { status: 500, headers: corsHeaders }
-      );
-    }
-
-    return NextResponse.json(accessRecord, { headers: corsHeaders });
+    // Sharing is currently disabled (knowledge_base_access table removed).
+    // Return a no-op success response so clients don't crash.
+    return NextResponse.json({
+      success: true,
+      message: 'Sharing is currently disabled in this environment.'
+    }, { headers: corsHeaders });
 
   } catch (error: unknown) {
     console.error('Error in KB share POST:', error);
@@ -263,23 +203,11 @@ export async function DELETE(
       );
     }
 
-    // 2. Remove the access record
-    const admin = createSupabaseAdminClient();
-    const { error: deleteError } = await admin
-      .from('knowledge_base_access')
-      .delete()
-      .eq('kb_id', kbId)
-      .eq('grantee_user_id', grantee_user_id);
-
-    if (deleteError) {
-      console.error('Error removing KB access:', deleteError);
-      return NextResponse.json(
-        { error: 'Failed to remove access' },
-        { status: 500, headers: corsHeaders }
-      );
-    }
-
-    return NextResponse.json({ success: true }, { headers: corsHeaders });
+    // Sharing removal is a no-op since sharing is disabled.
+    return NextResponse.json({
+      success: true,
+      message: 'Sharing is currently disabled in this environment.'
+    }, { headers: corsHeaders });
 
   } catch (error: unknown) {
     console.error('Error in KB share DELETE:', error);

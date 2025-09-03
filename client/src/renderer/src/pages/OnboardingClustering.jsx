@@ -495,7 +495,6 @@ export default function OnboardingClustering() {
     }
   }
 
-  // Simplified - no KB management functions needed
 
   if (error) {
     return (

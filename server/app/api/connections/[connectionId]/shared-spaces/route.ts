@@ -5,6 +5,25 @@ import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
 import { extractAuthToken, authenticateUserAndGetClient } from '@/lib/utils/auth';
 import { createSupabaseAdminClient } from '@/lib/clients/supabase';
 
+// Type for connection objects returned by get_user_connections RPC
+interface UserConnection {
+  connection_id: string;
+  share_group_id: string;
+  other_user_id: string;
+  other_user_email: string;
+  other_user_display_name: string | null;
+  other_user_avatar_url: string | null;
+  status: string;
+  is_requester: boolean;
+  created_at: string;
+  updated_at: string;
+  accepted_at: string | null;
+  kb_count: number;
+  outgoing_kb_count: number;
+  incoming_kb_count: number;
+  message: string | null;
+}
+
 /**
  * OPTIONS /api/connections/[connectionId]/shared-spaces → handle CORS preflight
  */
@@ -43,21 +62,21 @@ export async function GET(
     const admin = createSupabaseAdminClient();
     
     // Get my share_group_id for this connection
-    console.log(`🔍 [GET shared-spaces] User ${user.id} requesting shared spaces for connection ${connectionId}`);
+    console.log(`[GET shared-spaces] User ${user.id} requesting shared spaces for connection ${connectionId}`);
     
     const { data: myShareGroup, error: shareGroupError } = await admin
       .rpc('get_user_connections', { p_user_id: user.id });
 
     if (shareGroupError) {
-      console.error('❌ Error fetching user connections:', shareGroupError);
+      console.error('Error fetching user connections:', shareGroupError);
       return NextResponse.json(
         { error: 'Failed to fetch connection info' },
         { status: 500, headers: corsHeaders }
       );
     }
 
-    console.log(`📊 Found ${myShareGroup?.length || 0} total connections for user`);
-    console.log('🔗 All connections:', myShareGroup?.map((c: any) => ({
+    console.log(`Found ${myShareGroup?.length || 0} total connections for user`);
+    console.log('All connections:', myShareGroup?.map((c: UserConnection) => ({
       id: c.connection_id,
       other_user: c.other_user_email,
       is_requester: c.is_requester,
@@ -66,16 +85,16 @@ export async function GET(
     })));
 
     // Find the connection and get the outgoing share_group_id
-    const connection = myShareGroup?.find((conn: any) => conn.connection_id === connectionId);
+    const connection = myShareGroup?.find((conn: UserConnection) => conn.connection_id === connectionId);
     if (!connection) {
-      console.error(`❌ Connection ${connectionId} not found in user's connections`);
+      console.error(`Connection ${connectionId} not found in user's connections`);
       return NextResponse.json(
         { error: 'Connection not found' },
         { status: 404, headers: corsHeaders }
       );
     }
 
-    console.log(`✅ Found connection:`, {
+    console.log(`Found connection:`, {
       id: connection.connection_id,
       other_user: connection.other_user_email,
       is_requester: connection.is_requester,
@@ -88,32 +107,32 @@ export async function GET(
     // The connection object already has the bidirectional logic built-in
     let myOutgoingShareGroupId = null;
     
-    console.log(`🤔 Determining outgoing share group. Am I requester? ${connection.is_requester}`);
+    console.log(`Determining outgoing share group. Am I requester? ${connection.is_requester}`);
     
     if (connection.is_requester) {
       // I'm the original requester, so my outgoing shares are in the main share_group
       myOutgoingShareGroupId = connection.share_group_id;
-      console.log(`✅ I'm requester, using main share_group_id: ${myOutgoingShareGroupId}`);
+      console.log(`I'm requester, using main share_group_id: ${myOutgoingShareGroupId}`);
     } else {
       // I'm the grantee, need to find my reverse share_group
       // Look for a connection where I'm the requester to the same user
-      console.log(`🔄 I'm grantee, looking for reverse connection to user ${connection.other_user_id}`);
+      console.log(`I'm grantee, looking for reverse connection to user ${connection.other_user_id}`);
       
-      const reverseConnection = myShareGroup?.find((conn: any) => 
+      const reverseConnection = myShareGroup?.find((conn: UserConnection) => 
         conn.other_user_id === connection.other_user_id && 
         conn.is_requester === true
       );
       
       if (reverseConnection) {
         myOutgoingShareGroupId = reverseConnection.share_group_id;
-        console.log(`✅ Found reverse connection with share_group_id: ${myOutgoingShareGroupId}`);
+        console.log(`Found reverse connection with share_group_id: ${myOutgoingShareGroupId}`);
       } else {
-        console.log(`❌ No reverse connection found where I'm the requester`);
+        console.log(`No reverse connection found where I'm the requester`);
       }
     }
 
     if (!myOutgoingShareGroupId) {
-      console.log(`🚫 No outgoing share group found, returning empty list`);
+      console.log(`No outgoing share group found, returning empty list`);
       // No outgoing shares yet
       return NextResponse.json(
         {
@@ -124,7 +143,7 @@ export async function GET(
       );
     }
 
-    console.log(`🎯 Using share_group_id ${myOutgoingShareGroupId} to find shared KBs`);
+    console.log(`Using share_group_id ${myOutgoingShareGroupId} to find shared KBs`);
 
     // Get the KBs I'm sharing
     const { data: sharedKBs, error: kbError } = await admin
@@ -133,18 +152,18 @@ export async function GET(
       .eq('share_group_id', myOutgoingShareGroupId);
 
     if (kbError) {
-      console.error('❌ Error fetching shared KBs:', kbError);
+      console.error('Error fetching shared KBs:', kbError);
       return NextResponse.json(
         { error: 'Failed to fetch shared spaces' },
         { status: 500, headers: corsHeaders }
       );
     }
 
-    console.log(`📚 Raw shared KBs from database:`, sharedKBs);
+    console.log(`Raw shared KBs from database:`, sharedKBs);
 
     const kbIds = sharedKBs?.map(kb => kb.knowledge_base_id) || [];
     
-    console.log(`✅ Final result - returning ${kbIds.length} shared KB IDs:`, kbIds);
+    console.log(`Final result - returning ${kbIds.length} shared KB IDs:`, kbIds);
 
     return NextResponse.json(
       {

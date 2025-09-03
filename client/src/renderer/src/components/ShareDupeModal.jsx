@@ -146,6 +146,7 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
       
       if (result.success && result.data?.link_slug) {
         setGeneratedLink(`http://www.askdupe.com/${getUsernameForLink()}/${result.data.link_slug}`)
+
       } else {
         throw new Error('Failed to generate share link')
       }
