@@ -1,19 +1,19 @@
-import { pineconeService } from '@/lib/services/vectorstore/pinecone-service';
+import { embeddingService } from '@/lib/services/embeddings';
 import type { EmbeddingPoint } from '@/lib/types/clustering';
 import type { ExtractedContent } from '@/lib/types/auto-onboarding';
 
 
 
-export class EmbeddingService {
+export class ClusteringEmbeddingService {
   private static readonly DEFAULT_BATCH_SIZE = 100;
   private static readonly MAX_CONCURRENT_BATCHES = 3;
 
 
   async generateEmbeddings(
     content: ExtractedContent[], 
-    batchSize: number = EmbeddingService.DEFAULT_BATCH_SIZE
+    batchSize: number = ClusteringEmbeddingService.DEFAULT_BATCH_SIZE
   ): Promise<EmbeddingPoint[]> {
-    console.log(`[embedding-service.ts] Generating embeddings for ${content.length} content chunks...`);
+    console.log(`[clustering-embedding-service] Generating embeddings for ${content.length} content chunks...`);
     
     if (content.length === 0) {
       return [];
@@ -34,8 +34,8 @@ export class EmbeddingService {
       
       const allEmbeddings: number[][] = [];
       
-      for (let i = 0; i < batches.length; i += EmbeddingService.MAX_CONCURRENT_BATCHES) {
-        const concurrentBatches = batches.slice(i, i + EmbeddingService.MAX_CONCURRENT_BATCHES);
+      for (let i = 0; i < batches.length; i += ClusteringEmbeddingService.MAX_CONCURRENT_BATCHES) {
+        const concurrentBatches = batches.slice(i, i + ClusteringEmbeddingService.MAX_CONCURRENT_BATCHES);
         
         const batchPromises = concurrentBatches.map((batch, batchIndex) => 
           this.generateEmbeddingBatch(batch, i + batchIndex + 1)
@@ -47,16 +47,16 @@ export class EmbeddingService {
           allEmbeddings.push(...batchEmbeddings);
         }
         
-        if (i + EmbeddingService.MAX_CONCURRENT_BATCHES < batches.length) {
+        if (i + ClusteringEmbeddingService.MAX_CONCURRENT_BATCHES < batches.length) {
           await new Promise(resolve => setTimeout(resolve, 500));
         }
       }
 
-      console.log(`[embedding-service.ts] Generated ${allEmbeddings.length} total embeddings`);
+      console.log(`[clustering-embedding-service] Generated ${allEmbeddings.length} total embeddings`);
       return this.createEmbeddingPoints(content, allEmbeddings);
 
     } catch (error) {
-      console.error('[embedding-service.ts] Embedding generation failed:', error);
+      console.error('[clustering-embedding-service] Embedding generation failed:', error);
       throw new Error(`Embedding generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
@@ -66,10 +66,10 @@ export class EmbeddingService {
 
   private async generateEmbeddingBatch(texts: string[], batchNumber?: number): Promise<number[][]> {
     try {
-      const embeddings = await pineconeService.generateDenseEmbeddings(texts);
+      const embeddings = await embeddingService.generateDenseEmbeddings(texts);
       return embeddings;
     } catch (error) {
-      console.error(`[embedding-service.ts] Batch ${batchNumber || ''} failed:`, error);
+      console.error(`[clustering-embedding-service] Batch ${batchNumber || ''} failed:`, error);
       throw error;
     }
   }
@@ -97,7 +97,7 @@ export class EmbeddingService {
       }
     });
 
-    console.log(`[embedding-service.ts] Created ${embeddingPoints.length} EmbeddingPoints`);
+    console.log(`[clustering-embedding-service] Created ${embeddingPoints.length} EmbeddingPoints`);
 
     return embeddingPoints;
   }

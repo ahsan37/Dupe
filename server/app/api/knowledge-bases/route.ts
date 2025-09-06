@@ -131,7 +131,7 @@ export async function GET(req: NextRequest) {
                 document_count: kb.document_count,
                 documentCount: kb.document_count,
                 is_own: kb.is_own,
-                is_connected: !kb.is_own, // Legacy field for backward compatibility
+                is_connected: !kb.is_own, 
                 access_type: kb.access_type,
                 owner_dupe_id: kb.owner_dupe_id,
                 owner_user_id: kb.owner_user_id,

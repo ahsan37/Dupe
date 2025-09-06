@@ -1,4 +1,4 @@
-export { EmbeddingService } from '@/lib/services/onboarding/embedding/embedding-service';
+export { ClusteringEmbeddingService } from './embedding';
 
 export { UMAPService } from '@/lib/services/onboarding/clustering/umap-service';
 export { HDBSCANService } from '@/lib/services/onboarding/clustering/hdbscan-service';

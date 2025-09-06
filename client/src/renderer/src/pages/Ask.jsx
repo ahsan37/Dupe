@@ -156,7 +156,6 @@ export default function Ask() {
       await pineconeAPI.queryStreaming(
         selectedKBs,
         currentQuery,
-        // Streaming callback
         (chunk) => {
           switch (chunk.type) {
             case 'metadata':

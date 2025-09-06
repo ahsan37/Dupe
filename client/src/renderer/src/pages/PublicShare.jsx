@@ -32,6 +32,10 @@ export default function PublicShare() {
         if (res.status === 401) {
           const data = await res.json().catch(() => ({}))
           setRequiresPassword(!!data?.requires_password)
+          // Store dupeInfo if provided in 401 response
+          if (data?.dupeInfo) {
+            setDupeInfo(data.dupeInfo)
+          }
           // Only surface error if a password was provided and was wrong
           if (password) {
             setPasswordError(data?.error || 'Password required')
@@ -62,17 +66,23 @@ export default function PublicShare() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div 
+        className="min-h-screen flex items-center justify-center"
+        style={{
+          background: `linear-gradient(135deg, #f9f7f0 0%, rgba(249, 247, 240, 0.9) 70%, rgba(98, 173, 209, 0.1) 100%)`
+        }}
+      >
         <div className="flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
-          <p className="text-gray-600">Loading chat...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-stone-700"></div>
+          <p className="text-stone-600">Loading chat...</p>
         </div>
       </div>
     )
   }
 
-  if (requiresPassword && !dupeInfo) {
-    const placeholderDupe = {
+  if (requiresPassword && !knowledgeBases) {
+    // Use real dupeInfo if available from API, otherwise fallback to placeholder
+    const displayDupe = dupeInfo || {
       display_name: (username || 'Someone').slice(0, 1).toUpperCase() + (username || 'Someone').slice(1),
       avatar_url: null
     }
@@ -82,7 +92,7 @@ export default function PublicShare() {
         <div className="absolute inset-0 z-0 pointer-events-none select-none">
           <PublicChatUI
             knowledgeBases={[]}
-            dupeInfo={placeholderDupe}
+            dupeInfo={displayDupe}
             username={username}
             slug={slug}
             passwordParam={undefined}
@@ -90,7 +100,8 @@ export default function PublicShare() {
         </div>
         {/* Overlay gate */}
         <PublicPasswordGate
-          displayName={placeholderDupe.display_name}
+          displayName={displayDupe.display_name}
+          userAvatarUrl={displayDupe.avatar_url}
           error={passwordError}
           onSubmit={setPassword}
         />
@@ -100,11 +111,16 @@ export default function PublicShare() {
 
   if (!dupeInfo || !knowledgeBases) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div 
+        className="min-h-screen flex items-center justify-center"
+        style={{
+          background: `linear-gradient(135deg, #f9f7f0 0%, rgba(249, 247, 240, 0.9) 70%, rgba(98, 173, 209, 0.1) 100%)`
+        }}
+      >
         <div className="max-w-md w-full text-center space-y-8 p-8">
-          <h1 className="text-6xl font-bold text-gray-400">404</h1>
-          <h2 className="mt-4 text-3xl font-bold text-gray-900">Share link not found</h2>
-          <p className="mt-2 text-gray-600">This link doesn't exist, was revoked, or expired.</p>
+          <h1 className="text-6xl font-bold text-stone-400">404</h1>
+          <h2 className="mt-4 text-3xl font-bold text-stone-700">Share link not found</h2>
+          <p className="mt-2 text-stone-600">This link doesn't exist, was revoked, or expired.</p>
         </div>
       </div>
     )

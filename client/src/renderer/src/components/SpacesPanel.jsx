@@ -1,45 +1,12 @@
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import { useDupe } from '../hooks/useDupe'
-import { FiLock, FiUsers, FiGlobe, FiFileText, FiInfo, FiPlus } from 'react-icons/fi'
+import { FiFileText, FiInfo, FiPlus } from 'react-icons/fi'
 
 export default function SpacesPanel() {
   const navigate = useNavigate()
   const { myKBs, loading } = useKnowledgeBases()
   const { dupe } = useDupe()
-  const [showPrivateOnly, setShowPrivateOnly] = useState(false)
-
-  // Filter spaces based on the toggle
-  const filteredSpaces = showPrivateOnly 
-    ? myKBs.filter(kb => kb.visibility === 'private')
-    : myKBs
-
-  const getVisibilityIcon = (kb) => {
-    switch (kb.visibility) {
-      case 'private':
-        return <FiLock className="w-3.5 h-3.5 text-stone-600" />
-      case 'org':
-        return <FiUsers className="w-3.5 h-3.5 text-stone-600" />
-      case 'public':
-        return <FiGlobe className="w-3.5 h-3.5 text-stone-600" />
-      default:
-        return <FiLock className="w-3.5 h-3.5 text-stone-600" />
-    }
-  }
-
-  const getVisibilityText = (kb) => {
-    switch (kb.visibility) {
-      case 'private':
-        return 'Private'
-      case 'org':
-        return 'Organization'
-      case 'public':
-        return 'Public'
-      default:
-        return 'Private'
-    }
-  }
 
   const handleSpaceClick = (kbId) => {
     navigate(`/kb/${kbId}`)
@@ -48,6 +15,7 @@ export default function SpacesPanel() {
   const handleCreateSpace = () => {
     navigate('/create-kb')
   }
+
 
   if (loading) {
     return (
@@ -69,20 +37,20 @@ export default function SpacesPanel() {
       <div className="w-full bg-white border border-stone-800 rounded-lg" style={{ borderWidth: '1px' }}>
         {/* Header */}
         <div className="px-6 py-4 border-b border-stone-800">
-          <h2 className="text-lg font-medium text-stone-900">Spaces</h2>
+          <h2 className="text-lg font-medium text-stone-900">Knowledge Bases</h2>
         </div>
 
-        {/* Spaces Grid */}
+        {/* Knowledge Bases Grid */}
         <div className="p-6 relative">
-          {filteredSpaces.length > 0 ? (
+          {myKBs.length > 0 ? (
             <div 
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 overflow-y-auto"
               style={{ 
                 maxHeight: '420px', // Approximately 3 rows of cards (each ~140px) with gaps
-                paddingRight: filteredSpaces.length > 9 ? '8px' : '0'
+                paddingRight: myKBs.length > 9 ? '8px' : '0'
               }}
             >
-              {filteredSpaces.map((kb) => (
+              {myKBs.map((kb) => (
                 <div
                   key={kb.id}
                   className="bg-stone-50/60 border border-stone-200/60 rounded-lg p-4 hover:bg-stone-100/60 hover:shadow-lg hover:shadow-stone-900/10 hover:border-stone-300/60 transition-all duration-200 cursor-pointer group"
@@ -119,12 +87,6 @@ export default function SpacesPanel() {
                         <h3 className="text-sm font-semibold text-stone-900 truncate leading-tight">
                           {kb.name}
                         </h3>
-                        <div className="flex items-center gap-2 mt-1">
-                          <div className="flex items-center gap-1.5">
-                            {getVisibilityIcon(kb)}
-                            <span className="text-xs text-stone-600">{getVisibilityText(kb)}</span>
-                          </div>
-                        </div>
                       </div>
                     </div>
                   </div>
@@ -158,78 +120,32 @@ export default function SpacesPanel() {
                 <FiFileText className="w-6 h-6 text-stone-800" />
               </div>
               <h3 className="text-base font-medium text-stone-900 mb-2">
-                {showPrivateOnly ? 'No private spaces yet' : 'No spaces yet'}
+                No knowledge bases yet
               </h3>
               <p className="text-sm text-stone-500 mb-4">
-                {showPrivateOnly 
-                  ? 'Create your first private knowledge space to start organizing your personal information.'
-                  : 'Create your first knowledge space to start organizing your information.'
-                }
+                Create your first knowledge base to start organizing your information.
               </p>
-              {!showPrivateOnly && (
-                <button
-                  onClick={handleCreateSpace}
-                  className="inline-flex items-center px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors"
-                  style={{ backgroundColor: '#62add1' }}
-                  onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
-                  onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
-                >
-                  Create Your First Space
-                </button>
-              )}
+              <button
+                onClick={handleCreateSpace}
+                className="inline-flex items-center px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors"
+                style={{ backgroundColor: '#62add1' }}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
+              >
+                Create Your First Knowledge Base
+              </button>
             </div>
           )}
 
-          {/* Filter Toggle - moved to Create Space button section */}
         </div>
 
-        {/* Create Space Button */}
-        <div className="px-6 py-6 relative">
-          <button
-            onClick={handleCreateSpace}
-            className="flex items-center space-x-3 text-stone-800 hover:text-stone-600 transition-colors"
-          >
-            <div className="w-4 h-4 rounded-full bg-stone-800 text-white flex items-center justify-center">
-              <FiPlus size={10} />
-            </div>
-            <span className="text-lg font-medium">Create Space</span>
-          </button>
-
-          {/* Filter Toggle - Bottom Right, aligned with Create Space button */}
-          <div className="absolute right-6 top-1/2 transform -translate-y-1/2">
-            <div className="flex bg-white border border-stone-800 rounded p-0.5">
-              <button
-                onClick={() => setShowPrivateOnly(false)}
-                className={`p-1.5 rounded transition-all duration-200 ${
-                  !showPrivateOnly
-                    ? 'bg-stone-800 text-white'
-                    : 'text-stone-600 hover:text-stone-800'
-                }`}
-                title="All Spaces"
-              >
-                <FiGlobe size={12} />
-              </button>
-              <button
-                onClick={() => setShowPrivateOnly(true)}
-                className={`p-1.5 rounded transition-all duration-200 ${
-                  showPrivateOnly
-                    ? 'bg-stone-800 text-white'
-                    : 'text-stone-600 hover:text-stone-800'
-                }`}
-                title="Private Only"
-              >
-                <FiLock size={12} />
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Info section outside the box */}
       <div className="flex items-center space-x-2 mt-3 px-2">
         <FiInfo className="w-3.5 h-3.5 text-stone-500 flex-shrink-0" />
         <p className="text-sm text-stone-500 font-light leading-relaxed">
-          Your knowledge spaces organize information by topic, project, or context. Click any space to explore its content and insights.
+          Your knowledge bases organize information by topic, project, or context. Click any knowledge base to explore its content and insights.
         </p>
       </div>
     </div>
