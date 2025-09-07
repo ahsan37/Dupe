@@ -25,7 +25,9 @@ export async function POST(req: NextRequest) {
         startTime
       );
     }
-    const stream = streamingResponseHandler.createQueryStream(queryResult.data);
+
+    // Create parallel processing stream
+    const stream = streamingResponseHandler.createParallelDupeStream(queryResult.data);
     
     return new NextResponse(stream, {
       status: 200,

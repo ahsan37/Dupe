@@ -9,42 +9,32 @@
  */
 
 import { pinecone } from '@/lib/clients/pinecone';
-import { PINECONE_CONFIG, VOYAGE_CONFIG } from '@/lib/config/pinecone';
+import { PINECONE_CONFIG } from '@/lib/config/pinecone';
+import OpenAI from 'openai';
 
 export class EmbeddingService {
   private client = pinecone;
+  private openai = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+  });
 
   // ============================================================================
-  // DENSE EMBEDDINGS (Voyage AI)
+  // DENSE EMBEDDINGS (OpenAI)
   // ============================================================================
 
   /**
-   * Generate dense embeddings for documents using Voyage AI
+   * Generate dense embeddings for documents using OpenAI
    */
   async generateDenseEmbeddings(texts: string[]): Promise<number[][]> {
     try {
       console.log(`Generating dense embeddings using ${PINECONE_CONFIG.denseEmbedding.model}`);
       
-      const response = await fetch(`${VOYAGE_CONFIG.baseUrl}/embeddings`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${VOYAGE_CONFIG.apiKey}`
-        },
-        body: JSON.stringify({
-          input: texts,
-          model: PINECONE_CONFIG.denseEmbedding.model,
-          input_type: 'document'
-        })
+      const response = await this.openai.embeddings.create({
+        input: texts,
+        model: PINECONE_CONFIG.denseEmbedding.model,
       });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`HTTP ${response.status}: ${errorText}`);
-      }
-
-      const data = await response.json() as { data: Array<{ embedding: number[] }> };
-      return data.data.map(item => item.embedding);
+      return response.data.map(item => item.embedding);
     } catch (error) {
       console.error('Dense embedding generation failed:', error);
       throw new Error(`Dense embedding generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -52,37 +42,22 @@ export class EmbeddingService {
   }
 
   /**
-   * Generate dense embedding for a single query using Voyage AI
+   * Generate dense embedding for a single query using OpenAI
    */
   async generateQueryEmbedding(query: string): Promise<number[]> {
     try {
       console.log(`Generating query embedding using ${PINECONE_CONFIG.denseEmbedding.model}`);
       
-      const response = await fetch(`${VOYAGE_CONFIG.baseUrl}/embeddings`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${VOYAGE_CONFIG.apiKey}`
-        },
-        body: JSON.stringify({
-          input: [query],
-          model: PINECONE_CONFIG.denseEmbedding.model,
-          input_type: 'query' 
-        })
+      const response = await this.openai.embeddings.create({
+        input: query,
+        model: PINECONE_CONFIG.denseEmbedding.model,
       });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`HTTP ${response.status}: ${errorText}`);
-      }
-
-      const data = await response.json() as { data: Array<{ embedding: number[] }> };
       
-      if (!data.data || data.data.length === 0) {
+      if (!response.data || response.data.length === 0) {
         throw new Error('No embedding data returned for query');
       }
 
-      return data.data[0].embedding;
+      return response.data[0].embedding;
     } catch (error) {
       console.error('Query embedding generation failed:', error);
       throw new Error(`Query embedding generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);

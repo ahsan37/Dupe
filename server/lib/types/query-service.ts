@@ -63,7 +63,7 @@ export interface StreamMetadata {
  * Stream chunk types
  */
 export interface StreamChunk {
-  type: 'metadata' | 'chunk' | 'complete' | 'done' | 'error';
+  type: 'metadata' | 'chunk' | 'complete' | 'done' | 'error' | 'dupe_complete' | 'dupe_error';
   citations?: Array<{
     text: string;
     source: {
@@ -72,7 +72,15 @@ export interface StreamChunk {
     };
     score: number;
   }>;
-  metadata?: StreamMetadata;
+  metadata?: Partial<StreamMetadata> & {
+    dupeId?: string;
+    dupeName?: string;
+    citationsCount?: number;
+    totalDupes?: number;
+    successfulDupes?: number;
+    failedDupes?: number;
+    processingTimeMs?: number;
+  };
   content?: string;
   fullText?: string;
   error?: string;

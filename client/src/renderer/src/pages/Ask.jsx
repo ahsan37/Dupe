@@ -14,14 +14,16 @@ const createUserMessage = (content) => ({
   timestamp: new Date()
 })
 
-const createAssistantMessage = (id, respondingKBs) => ({
+const createAssistantMessage = (id, respondingKBs, dupeId = null, dupeName = null) => ({
   id,
   type: 'assistant',
   content: '',
   citations: [],
   isStreaming: true,
   timestamp: new Date(),
-  respondingKBs
+  respondingKBs,
+  dupeId,
+  dupeName
 })
 
 const createErrorMessage = (content) => ({
@@ -42,6 +44,7 @@ export default function Ask() {
   const [isStreaming, setIsStreaming] = useState(false)
   const [streamingMessageId, setStreamingMessageId] = useState(null)
   const [lastResponseId, setLastResponseId] = useState(null)
+  const [dupeMessages, setDupeMessages] = useState(new Map()) // Track per-dupe messages
 
   const messagesContainerRef = useRef(null)
 
@@ -130,8 +133,9 @@ export default function Ask() {
     setMessages((prev) => [...prev, userMessage])
     setQuery('')
 
-    const assistantMessageId = Date.now() + 1
-    setStreamingMessageId(assistantMessageId)
+    // Clear previous dupe messages for new query
+    setDupeMessages(new Map())
+    
     const respondingKBsInfo = selectedKBs
       .map((kbId) => {
         const kb = kbLookup.get(kbId)
@@ -147,9 +151,6 @@ export default function Ask() {
       })
       .filter(Boolean)
 
-    const assistantMessage = createAssistantMessage(assistantMessageId, respondingKBsInfo)
-    setMessages((prev) => [...prev, assistantMessage])
-
     try {
       console.log(`Streaming question: "${currentQuery}" to KBs:`, selectedKBs)
 
@@ -159,35 +160,140 @@ export default function Ask() {
         (chunk) => {
           switch (chunk.type) {
             case 'metadata':
-              // Update message with citations and metadata using helper function
-              updateMessage(assistantMessageId, {
-                citations: pineconeAPI.formatCitations(chunk.citations),
-                metadata: chunk.metadata
-              })
+              // Store overall citations but don't create message yet - wait for per-dupe responses
+              console.log('Received metadata:', chunk.metadata)
               break
 
             case 'chunk':
-              // Update message content incrementally using helper function
-              updateMessage(assistantMessageId, { content: chunk.fullText })
+              // Handle per-dupe streaming chunks
+              console.log('Received chunk:', { dupeId: chunk.dupeId, dupeName: chunk.dupeName, content: chunk.content?.substring(0, 50) + '...' })
+              if (chunk.dupeId && chunk.dupeName && chunk.content) {
+                setDupeMessages((prev) => {
+                  const newMap = new Map(prev)
+                  
+                  if (!newMap.has(chunk.dupeId)) {
+                    // Create new message for this dupe, but don't add to main messages yet
+                    const messageId = Date.now() + Math.random() // Unique ID
+                    
+                    const dupeMessage = createAssistantMessage(
+                      messageId, 
+                      [], 
+                      chunk.dupeId, 
+                      chunk.dupeName
+                    )
+                    
+                    newMap.set(chunk.dupeId, dupeMessage)
+                  }
+                  
+                  // Update the dupe's message content
+                  const dupeMessage = newMap.get(chunk.dupeId)
+                  if (dupeMessage) {
+                    const newContent = (dupeMessage.content || '') + chunk.content
+                    const updatedMessage = {
+                      ...dupeMessage,
+                      content: newContent
+                    }
+                    newMap.set(chunk.dupeId, updatedMessage)
+                    
+                    // Only add to main messages once we have substantial content (>20 chars)
+                    if (newContent.length > 20) {
+                      setMessages((prevMessages) => {
+                        const existingIndex = prevMessages.findIndex(msg => msg.id === dupeMessage.id)
+                        if (existingIndex >= 0) {
+                          // Update existing message
+                          return prevMessages.map(msg => 
+                            msg.id === dupeMessage.id ? updatedMessage : msg
+                          )
+                        } else {
+                          // Add new message
+                          return [...prevMessages, updatedMessage]
+                        }
+                      })
+                    }
+                  }
+                  
+                  return newMap
+                })
+              }
+              break
+
+            case 'dupe_complete':
+              // Mark specific dupe as complete
+              console.log('Dupe completed:', { dupeId: chunk.dupeId, dupeName: chunk.dupeName, contentLength: chunk.content?.length })
+              if (chunk.dupeId) {
+                setDupeMessages((prev) => {
+                  const newMap = new Map(prev)
+                  const dupeMessage = newMap.get(chunk.dupeId)
+                  
+                  if (dupeMessage) {
+                    const completedMessage = {
+                      ...dupeMessage,
+                      content: chunk.content || dupeMessage.content, // Use complete content if provided
+                      isStreaming: false,
+                      ...(chunk.metadata && {
+                        tokensUsed: chunk.metadata.tokens_used,
+                        generationTime: chunk.metadata.generation_time_ms,
+                        aiModel: chunk.metadata.ai_model
+                      })
+                    }
+                    newMap.set(chunk.dupeId, completedMessage)
+                    
+                    // Ensure the message is in main messages (in case it wasn't added during streaming)
+                    setMessages((prevMessages) => {
+                      const existingIndex = prevMessages.findIndex(msg => msg.id === dupeMessage.id)
+                      if (existingIndex >= 0) {
+                        // Update existing message
+                        return prevMessages.map(msg => 
+                          msg.id === dupeMessage.id ? completedMessage : msg
+                        )
+                      } else {
+                        // Add new message (if it wasn't added during streaming due to short content)
+                        return [...prevMessages, completedMessage]
+                      }
+                    })
+                  }
+                  
+                  return newMap
+                })
+              }
+              break
+
+            case 'dupe_error':
+              // Handle per-dupe errors
+              if (chunk.dupeId) {
+                console.error(`Dupe ${chunk.dupeName} failed:`, chunk.error)
+                setDupeMessages((prev) => {
+                  const newMap = new Map(prev)
+                  const dupeMessage = newMap.get(chunk.dupeId)
+                  
+                  if (dupeMessage) {
+                    const errorMessage = {
+                      ...dupeMessage,
+                      type: 'error',
+                      content: `Error from ${chunk.dupeName}: ${chunk.error}`,
+                      isStreaming: false
+                    }
+                    newMap.set(chunk.dupeId, errorMessage)
+                    
+                    // Update in main messages
+                    setMessages((prevMessages) => 
+                      prevMessages.map(msg => 
+                        msg.id === dupeMessage.id ? errorMessage : msg
+                      )
+                    )
+                  }
+                  
+                  return newMap
+                })
+              }
               break
 
             case 'complete':
-              // Final content update using helper function
-              updateMessage(assistantMessageId, {
-                content: chunk.content,
-                isStreaming: false,
-                ...(chunk.metadata && {
-                  tokensUsed: chunk.metadata.tokens_used,
-                  generationTime: chunk.metadata.generation_time_ms,
-                  aiModel: chunk.metadata.ai_model,
-                  // Store response_id for next conversation turn
-                  ...(chunk.metadata.response_id && { responseId: chunk.metadata.response_id })
-                })
-              })
-              // Store the response ID for the next conversation turn
+              // Overall completion - store response ID for conversation continuity
               if (chunk.metadata?.response_id) {
                 setLastResponseId(chunk.metadata.response_id)
               }
+              console.log('All dupes completed:', chunk.metadata)
               break
 
             case 'done':
@@ -210,16 +316,11 @@ export default function Ask() {
       console.error('Streaming ask error:', err)
       setError(err.message || 'An error occurred while getting your answer. Please try again.')
 
-      // Replace streaming message with error using helper function
-      setMessages((prev) =>
-        prev.map((msg) =>
-          msg.id === assistantMessageId
-            ? createErrorMessage(
-                err.message || 'An error occurred while getting your answer. Please try again.'
-              )
-            : msg
-        )
+      // Add a general error message
+      const errorMessage = createErrorMessage(
+        err.message || 'An error occurred while getting your answer. Please try again.'
       )
+      setMessages((prev) => [...prev, errorMessage])
     } finally {
       setIsStreaming(false)
       setStreamingMessageId(null)

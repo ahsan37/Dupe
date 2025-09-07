@@ -199,7 +199,7 @@ class PineconeService {
       });
       
       // Validate text
-      const validation = validateTextForEmbedding(text);
+      const validation = await validateTextForEmbedding(text);
       if (!validation.valid) {
         return {
           success: false,
@@ -266,7 +266,7 @@ class PineconeService {
       // Create sparse vectors with same IDs for linking
       const sparseVectors = chunkResult.chunks.map((chunk, index) => ({
         id: denseVectors[index].id, 
-        sparseValues: {
+        sparseValues: { 
           indices: sparseEmbeddings[index].indices,
           values: sparseEmbeddings[index].values
         },

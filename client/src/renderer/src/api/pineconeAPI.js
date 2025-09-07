@@ -170,6 +170,8 @@ class PineconeAPI {
       let fullAnswer = ''
       let citations = []
       let metadata = {}
+      let dupeResponses = new Map() // Track per-dupe responses
+      let overallStatus = { totalDupes: 0, completedDupes: 0, isComplete: false }
 
       if (!reader) {
         throw new Error('Failed to get stream reader')
@@ -213,26 +215,108 @@ class PineconeAPI {
 
                   case 'chunk':
                     if (eventData.content) {
+                      const dupeId = eventData.metadata?.dupeId
+                      const dupeName = eventData.metadata?.dupeName
+                      
+                      if (dupeId) {
+                        // Track per-dupe response
+                        if (!dupeResponses.has(dupeId)) {
+                          dupeResponses.set(dupeId, {
+                            id: dupeId,
+                            name: dupeName || dupeId,
+                            content: '',
+                            status: 'streaming'
+                          })
+                        }
+                        dupeResponses.get(dupeId).content += eventData.content
+                      }
+                      
+                      // Also accumulate for backward compatibility
                       fullAnswer += eventData.content
+                      
                       if (onChunk) {
                         onChunk({
                           type: 'chunk',
                           content: eventData.content,
-                          fullText: fullAnswer
+                          fullText: fullAnswer,
+                          dupeId: dupeId,
+                          dupeName: dupeName,
+                          dupeResponses: Array.from(dupeResponses.values())
                         })
                       }
                     }
                     break
 
+                  case 'dupe_complete':
+                    const dupeId = eventData.metadata?.dupeId
+                    const dupeName = eventData.metadata?.dupeName
+                    
+                    if (dupeId && dupeResponses.has(dupeId)) {
+                      const dupeResponse = dupeResponses.get(dupeId)
+                      dupeResponse.status = 'complete'
+                      dupeResponse.content = eventData.content || dupeResponse.content
+                      overallStatus.completedDupes++
+                    }
+                    
+                    if (onChunk) {
+                      onChunk({
+                        type: 'dupe_complete',
+                        dupeId: dupeId,
+                        dupeName: dupeName,
+                        content: eventData.content,
+                        metadata: eventData.metadata,
+                        dupeResponses: Array.from(dupeResponses.values()),
+                        overallStatus: overallStatus
+                      })
+                    }
+                    break
+
+                  case 'dupe_error':
+                    const errorDupeId = eventData.metadata?.dupeId
+                    const errorDupeName = eventData.metadata?.dupeName
+                    
+                    if (errorDupeId) {
+                      if (!dupeResponses.has(errorDupeId)) {
+                        dupeResponses.set(errorDupeId, {
+                          id: errorDupeId,
+                          name: errorDupeName || errorDupeId,
+                          content: '',
+                          status: 'error'
+                        })
+                      }
+                      dupeResponses.get(errorDupeId).status = 'error'
+                      dupeResponses.get(errorDupeId).error = eventData.error
+                      overallStatus.completedDupes++
+                    }
+                    
+                    if (onChunk) {
+                      onChunk({
+                        type: 'dupe_error',
+                        dupeId: errorDupeId,
+                        dupeName: errorDupeName,
+                        error: eventData.error,
+                        dupeResponses: Array.from(dupeResponses.values()),
+                        overallStatus: overallStatus
+                      })
+                    }
+                    break
+
                   case 'complete':
+                    // Final completion with summary
+                    overallStatus.isComplete = true
+                    overallStatus.totalDupes = eventData.metadata?.totalDupes || dupeResponses.size
+                    
                     if (eventData.content) {
                       fullAnswer = eventData.content // Use complete content if provided
                     }
+                    
                     if (onChunk) {
                       onChunk({
                         type: 'complete',
                         content: fullAnswer,
-                        metadata: eventData.metadata
+                        metadata: eventData.metadata,
+                        dupeResponses: Array.from(dupeResponses.values()),
+                        overallStatus: overallStatus
                       })
                     }
                     break
@@ -243,7 +327,9 @@ class PineconeAPI {
                   case 'done':
                     if (onChunk) {
                       onChunk({
-                        type: 'done'
+                        type: 'done',
+                        dupeResponses: Array.from(dupeResponses.values()),
+                        overallStatus: overallStatus
                       })
                     }
                     return {
@@ -251,6 +337,8 @@ class PineconeAPI {
                       answer: fullAnswer,
                       citations,
                       metadata,
+                      dupeResponses: Array.from(dupeResponses.values()),
+                      overallStatus: overallStatus,
                       isStreaming: true
                     }
 
@@ -272,6 +360,8 @@ class PineconeAPI {
         answer: fullAnswer,
         citations,
         metadata,
+        dupeResponses: Array.from(dupeResponses.values()),
+        overallStatus: overallStatus,
         isStreaming: true
       }
     } catch (error) {

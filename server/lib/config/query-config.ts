@@ -42,6 +42,6 @@ export function getQueryConfig(isMultiDupe: boolean): QueryConfig {
       finalK: 6 
     },
     rrfK: 60,
-    denseMinScore: 0.4,
+    denseMinScore: 0.6,
   };
 }

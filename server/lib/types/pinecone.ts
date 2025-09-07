@@ -56,10 +56,17 @@ export interface Citation {
   score?: number;                  // Similarity score from vector search
 }
 
+// Per-dupe search result
+export interface DupeSearchResult {
+  dupeId: string;
+  citations: Citation[];
+}
+
 // RAG query response
 export interface QueryResponse {
   answer: string;
   citations: Citation[];
+  dupeResults?: DupeSearchResult[];  // Optional: per-dupe breakdown
   tokensUsed: number;
   generationTime: number;
 }
@@ -122,3 +129,5 @@ export interface KnowledgeBaseMapping {
   createdAt: string;
   updatedAt: string;
 } 
+
+
