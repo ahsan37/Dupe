@@ -104,7 +104,7 @@ export default function AddContent() {
             />
             {loading && (
               <div className="flex justify-center items-center pt-4">
-                <div className="w-4 h-4 border-2 border-sky-400 border-t-transparent rounded-full animate-spin mr-2"></div>
+                <div className="w-4 h-4 border-2 border-stone-600 border-t-transparent rounded-full animate-spin mr-2"></div>
                 <span className="text-sm text-stone-600">Processing and navigating...</span>
               </div>
             )}
@@ -119,18 +119,18 @@ export default function AddContent() {
   if (!resolvedKb && !effectiveKbLoading && allowNotFound) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
-        <div className="max-w-4xl mx-auto px-6 py-8">
-          <div className="bg-red-50/80 backdrop-blur border border-red-200/60 rounded-xl p-6">
-            <h2 className="text-base font-medium text-red-900 mb-2">Knowledge base not found</h2>
-            <p className="text-red-700 text-sm mb-4">
+        <div className="max-w-7xl mx-auto px-6 py-8">
+          <div className="bg-stone-50/80 backdrop-blur border border-stone-200/60 rounded-xl p-6">
+            <h2 className="text-base font-medium text-stone-900 mb-2">Knowledge base not found</h2>
+            <p className="text-stone-700 text-sm mb-4">
               The knowledge base you are trying to add content to does not exist.
             </p>
             <button
               onClick={() => navigate('/kbmanager')}
-              className="flex items-center space-x-2 text-red-700 hover:text-red-900 text-sm font-medium"
+              className="flex items-center gap-2 text-stone-700 hover:text-stone-900 text-sm font-medium"
             >
               <FiArrowLeft className="w-4 h-4" />
-              <span>Back to Knowledge Bases</span>
+              <span>Back to My Dupe</span>
             </button>
           </div>
         </div>
@@ -140,28 +140,24 @@ export default function AddContent() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
-      <div className="max-w-5xl mx-auto px-6 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <button
-            onClick={() => navigate(`/kb/${id}`)}
-            className="flex items-center space-x-2 text-stone-600 hover:text-stone-900 transition-colors"
-          >
-            <FiArrowLeft className="w-4 h-4" />
-            <span className="text-sm font-medium">Back to {resolvedKb?.name || 'Knowledge Base'}</span>
-          </button>
-        </div>
-
-        {/* Title */}
-        <div className="mb-6">
-          <h1 className="text-xl font-medium text-stone-900 mb-2">Add Content</h1>
-          <p className="text-stone-600 text-sm">
-            Add content to your knowledge base by typing directly or uploading files
-          </p>
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <button
+              onClick={() => navigate(`/kb/${id}`)}
+              className="flex items-center gap-2 text-stone-600 hover:text-stone-900 transition-colors text-sm font-medium mb-3"
+            >
+              <FiArrowLeft className="w-4 h-4" />
+              <span>Back to {resolvedKb?.name || 'Knowledge Base'}</span>
+            </button>
+            <h1 className="text-3xl font-light text-stone-900 tracking-tight">Add Content</h1>
+            <p className="text-stone-600 mt-1">Add content to your knowledge base by typing directly or uploading files</p>
+          </div>
         </div>
 
         {/* Content Source Tabs */}
-        <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl overflow-hidden">
+        <div className="bg-white/90 backdrop-blur-sm rounded-xl border border-stone-800">
           {/* Tab Headers */}
           <div className="border-b border-stone-200/50">
             <nav className="flex">
@@ -172,9 +168,9 @@ export default function AddContent() {
                   <button
                     key={source.id}
                     onClick={() => setSelectedTab(source.id)}
-                    className={`flex-1 flex items-center justify-center space-x-2 px-4 py-4 text-sm font-medium transition-colors ${
+                    className={`flex-1 flex items-center justify-center gap-2 px-6 py-4 text-sm font-medium transition-colors ${
                       selectedTab === source.id
-                        ? 'bg-sky-50/80 text-sky-600 border-b-2 border-sky-400'
+                        ? 'bg-stone-50 text-stone-900 border-b-2 border-stone-800'
                         : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50/60'
                     }`}
                   >

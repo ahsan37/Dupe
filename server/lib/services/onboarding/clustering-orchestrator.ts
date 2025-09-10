@@ -1,5 +1,5 @@
 import { ClusteringDataLoader } from './data/clustering-data-loader';
-import { EmbeddingService } from './embedding/embedding-service';
+import { ClusteringEmbeddingService } from './embedding';
 import { UMAPService } from './clustering/umap-service';
 import { hdbscanService } from './clustering/hdbscan-service';
 import { AnalysisService } from './analysis/analysis-service';
@@ -10,14 +10,14 @@ import type { NamedAndSummarizedCluster, OnboardingQuestion } from '@/lib/types/
 
 export class ClusteringOrchestrator {
   private dataLoader: ClusteringDataLoader;
-  private embeddingService: EmbeddingService;
+  private embeddingService: ClusteringEmbeddingService;
   private umapService: UMAPService;
   private analysisService: AnalysisService;
   private aiClusteringService: AiClusteringService;
 
   constructor() {
     this.dataLoader = new ClusteringDataLoader();
-    this.embeddingService = new EmbeddingService();
+    this.embeddingService = new ClusteringEmbeddingService();
     this.umapService = new UMAPService();
     this.analysisService = new AnalysisService();
     this.aiClusteringService = new AiClusteringService();

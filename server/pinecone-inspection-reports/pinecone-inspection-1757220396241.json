@@ -1,0 +1,21 @@
+{
+  "timestamp": "2025-09-07T04:46:36.239Z",
+  "configuration": {
+    "namespace": "global",
+    "denseIndex": "dupe-dense-openai-dev",
+    "sparseIndex": "dupe-sparse-dev"
+  },
+  "denseIndexStats": {
+    "totalVectors": 0,
+    "sampleVectors": []
+  },
+  "sparseIndexStats": {
+    "totalVectors": 0,
+    "sampleVectors": []
+  },
+  "dupeAnalysis": {
+    "uniqueDupes": [],
+    "uniqueKBs": [],
+    "dupeKBCombinations": []
+  }
+}

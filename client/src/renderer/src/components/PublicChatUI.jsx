@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { motion } from 'framer-motion'
-import KBSelector from './KBSelector'
+import DupeSelector from './DupeSelector'
 import AskCard from './AskCard'
 import ChatMessage from './ChatMessage'
 
@@ -53,7 +53,7 @@ export default function PublicChatUI({ knowledgeBases, dupeInfo, username, slug,
 
   const firstName = useMemo(() => (dupeInfo.display_name || '').trim().split(' ')[0] || 'Someone', [dupeInfo.display_name])
 
-  const [selectedKBs, setSelectedKBs] = useState([])
+  const [selectedDupes, setSelectedDupes] = useState([])
   const [query, setQuery] = useState('')
   const [messages, setMessages] = useState([])
   const [error, setError] = useState(null)
@@ -63,12 +63,40 @@ export default function PublicChatUI({ knowledgeBases, dupeInfo, username, slug,
 
   const messagesEndRef = useRef(null)
 
+  // Convert selected dupes to their KBs (same logic as Ask.jsx)
+  const selectedKBs = useMemo(() => {
+    if (selectedDupes.length === 0) return []
+    
+    const kbIds = []
+    selectedDupes.forEach(dupeId => {
+      if (dupeId === 'my-dupe') {
+        // Get all user's own KBs
+        availableKBs.filter(kb => kb.is_own).forEach(kb => kbIds.push(kb.id))
+      } else {
+        // Get all KBs from this specific dupe
+        availableKBs
+          .filter(kb => 
+            !kb.is_own && 
+            (kb.owner_user_id === dupeId || kb.owner_display_name === dupeId)
+          )
+          .forEach(kb => kbIds.push(kb.id))
+      }
+    })
+    
+    return [...new Set(kbIds)] // Remove duplicates
+  }, [selectedDupes, availableKBs])
+
+  // Auto-select the dupe when KBs load
   useEffect(() => {
-    if (availableKBs.length > 0 && selectedKBs.length === 0) {
-      // Select all shared KBs by default
-      setSelectedKBs(availableKBs.map((kb) => kb.id))
+    if (availableKBs.length > 0 && selectedDupes.length === 0) {
+      // For public shares, auto-select the dupe whose KBs we have
+      const firstKB = availableKBs[0]
+      if (firstKB) {
+        const dupeId = firstKB.owner_user_id || firstKB.owner_display_name || 'unknown'
+        setSelectedDupes([dupeId])
+      }
     }
-  }, [availableKBs, selectedKBs.length])
+  }, [availableKBs, selectedDupes.length])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -193,6 +221,60 @@ export default function PublicChatUI({ knowledgeBases, dupeInfo, username, slug,
     <div className="min-h-screen flex bg-gradient-to-b from-stone-800 to-stone-900">
       <div className="flex-1 h-screen p-3">
         <div className="h-full bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60 rounded-2xl overflow-auto scrollbar-hide border border-stone-200/60">
+          {/* Header */}
+          <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200/40">
+            {/* Dupe Logo */}
+            <a href="https://askdupe.com" className="flex items-center gap-3 hover:opacity-80 transition-opacity duration-200">
+              <div className="relative">
+                {/* Main circle with brown background, white border, and blue glow */}
+                <div
+                  className="w-8 h-8 rounded-full bg-stone-700 relative"
+                  style={{
+                    border: '1.5px solid white',
+                    boxShadow: '0 0 15px rgba(98, 173, 209, 0.5), 0 0 30px rgba(98, 173, 209, 0.3)',
+                  }}
+                >
+                  <motion.div
+                    className="w-full h-full rounded-full"
+                    animate={{ 
+                      scale: [1, 1.02, 1],
+                      opacity: [0.95, 1, 0.95]
+                    }}
+                    transition={{ 
+                      duration: 4, 
+                      repeat: Infinity, 
+                      ease: 'easeInOut' 
+                    }}
+                  />
+                </div>
+
+                {/* Gentle pulsing aura around logo */}
+                <motion.div
+                  className="absolute rounded-full -z-10"
+                  style={{
+                    left: '50%',
+                    top: '50%',
+                    width: '160%',
+                    height: '160%',
+                    transform: 'translate(-50%, -50%)',
+                    background: 'radial-gradient(circle, rgba(98, 173, 209, 0.10) 0%, transparent 70%)',
+                  }}
+                  animate={{ scale: [1, 1.1, 1], opacity: [0.3, 0.15, 0.3] }}
+                  transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+                />
+              </div>
+              <span className="text-2xl font-light text-stone-700">Dupe</span>
+            </a>
+
+            {/* Signup Button */}
+            <a
+              href="/login"
+              className="px-4 py-2 rounded-3xl transition-all duration-200 text-sm font-medium bg-stone-700 hover:bg-stone-900 text-white hover:shadow-md"
+            >
+              Create your own Dupe
+            </a>
+          </div>
+
           <div className="flex-1 flex flex-col">
         <div
           className="flex flex-col items-center px-8 pb-8 relative flex-shrink-0 transition-all duration-700 ease-out"
@@ -205,9 +287,9 @@ export default function PublicChatUI({ knowledgeBases, dupeInfo, username, slug,
               <h1 className="text-6xl font-extralight tracking-tight bg-gradient-to-r from-stone-700 via-amber-900 to-stone-700 bg-clip-text text-transparent transition-all duration-500 ease-out">
                 Ask
               </h1>
-              <KBSelector
-                selectedKBs={selectedKBs}
-                onSelectKBs={setSelectedKBs}
+              <DupeSelector
+                selectedDupes={selectedDupes}
+                onSelectDupes={setSelectedDupes}
                 availableKBs={availableKBs}
               />
             </div>
@@ -265,6 +347,8 @@ export default function PublicChatUI({ knowledgeBases, dupeInfo, username, slug,
             </div>
           </motion.div>
         )}
+          </div>
+        </div>
       </div>
 
       {hasStartedChat && (
@@ -281,9 +365,7 @@ export default function PublicChatUI({ knowledgeBases, dupeInfo, username, slug,
             placeholder={isStreaming ? 'Streaming response...' : 'Ask a follow-up…'}
           />
         </motion.div>
-      )}
-        </div>
-      </div>
+              )}
     </div>
   )
 }

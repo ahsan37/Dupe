@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
-import { FiX, FiLock, FiCopy, FiCheck, FiChevronDown, FiChevronUp } from 'react-icons/fi'
+import { createPortal } from 'react-dom'
+import { FiLock, FiCopy, FiCheck, FiChevronDown, FiChevronRight, FiX } from 'react-icons/fi'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import { useAuth } from '../hooks/useAuth'
 import { useDupe } from '../hooks/useDupe'
@@ -10,7 +12,6 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
   const { myKBs } = useKnowledgeBases()
   const { user } = useAuth()
   const { dupe } = useDupe()
-  const [activeTab, setActiveTab] = useState('public-link')
   const [formData, setFormData] = useState({
     password: '',
     customSlug: '',
@@ -19,6 +20,8 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
   const [isGenerating, setIsGenerating] = useState(false)
   const [generatedLink, setGeneratedLink] = useState('')
   const [showKBList, setShowKBList] = useState(false)
+  const [enablePassword, setEnablePassword] = useState(false)
+  const [enableCustomSlug, setEnableCustomSlug] = useState(false)
   const [copied, setCopied] = useState(false)
   const hasInitialized = useRef(false)
 
@@ -49,6 +52,8 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
     })
     setGeneratedLink('')
     setShowKBList(false)
+    setEnablePassword(false)
+    setEnableCustomSlug(false)
     hasInitialized.current = false
   }
 
@@ -57,27 +62,15 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
     onClose()
   }
 
-  // Handle keyboard events
+  // Handle escape key
   useEffect(() => {
-    const handleKeyDown = (e) => {
+    const handleEscape = (e) => {
       if (e.key === 'Escape' && isOpen) {
         handleClose()
       }
     }
-
-    if (isOpen) {
-      document.addEventListener('keydown', handleKeyDown)
-      // Prevent background scrolling
-      document.body.style.overflow = 'hidden'
-    } else {
-      // Clean up when modal is closed
-      document.body.style.overflow = 'unset'
-    }
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown)
-      document.body.style.overflow = 'unset'
-    }
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
   }, [isOpen])
 
   const handleKBToggle = (kbId) => {
@@ -138,8 +131,8 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
       const requestBody = {
         kb_ids: Array.from(formData.selectedKBs),
         create_link: true,
-        ...(formData.password && { link_password: formData.password }),
-        ...(formData.customSlug && { custom_slug: formData.customSlug })
+        ...(enablePassword && formData.password && { link_password: formData.password }),
+        ...(enableCustomSlug && formData.customSlug && { custom_slug: formData.customSlug })
       }
 
       const result = await sharingAPI.createShareGroup(requestBody)
@@ -177,253 +170,395 @@ export default function ShareDupeModal({ isOpen, onClose, preselectedKBId }) {
     }
   }
 
-  const handleBackdropClick = (e) => {
-    if (e.target === e.currentTarget) {
-      handleClose()
-    }
-  }
-
   if (!isOpen) return null
 
-  return (
-    <div 
-      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-      onClick={handleBackdropClick}
-    >
-      <div 
-        className="bg-white rounded-xl border border-stone-200 shadow-xl w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-stone-200 flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <h2 className="text-xl font-medium text-stone-900">Share your Dupe</h2>
-          </div>
-          <button
+  return createPortal(
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100]"
+          />
+
+          {/* Modal */}
+          <div 
+            className="fixed inset-0 flex items-center justify-center z-[110] p-4"
             onClick={handleClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-stone-100 transition-colors"
           >
-            <FiX size={18} className="text-stone-600" />
-          </button>
-        </div>
-
-        {/* Tabs */}
-        <div className="border-b border-stone-200 flex-shrink-0">
-          <div className="flex">
-            <button
-              onClick={() => setActiveTab('public-link')}
-              className={`flex-1 px-6 py-3 text-sm font-medium transition-colors relative ${
-                activeTab === 'public-link'
-                  ? 'text-stone-900 bg-stone-50'
-                  : 'text-stone-600 hover:text-stone-800'
-              }`}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.2 }}
+              className="bg-stone-800 rounded-xl shadow-xl border border-stone-700/60 max-w-2xl w-full max-h-[80vh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
             >
-              Public Link
-              {activeTab === 'public-link' && (
-                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-amber-600 via-stone-800 to-amber-700 rounded-full"></div>
-              )}
-            </button>
-            <button
-              onClick={() => setActiveTab('email')}
-              className={`flex-1 px-6 py-3 text-sm font-medium transition-colors relative ${
-                activeTab === 'email'
-                  ? 'text-stone-900 bg-stone-50'
-                  : 'text-stone-600 hover:text-stone-800'
-              }`}
-            >
-              Email
-              {activeTab === 'email' && (
-                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-amber-600 via-stone-800 to-amber-700 rounded-full"></div>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="p-5">
-          {activeTab === 'public-link' && (
-            <div className="space-y-5">
-              {!generatedLink ? (
-                <>
-                  {/* Knowledge Bases Selection */}
+              {/* Header */}
+              <div className="flex items-center justify-between px-6 py-4 border-b border-stone-700/50">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-8 h-8 rounded-full flex items-center justify-center overflow-hidden border-2 shadow-sm"
+                    style={{ borderColor: '#62aad1' }}
+                  >
+                    {dupe?.avatar_url ? (
+                      <img
+                        src={dupe.avatar_url}
+                        alt={dupe.display_name || user?.user_metadata?.display_name || 'User'}
+                        className="w-full h-full object-cover rounded-full"
+                      />
+                    ) : (
+                      <div 
+                        className="w-full h-full rounded-full flex items-center justify-center"
+                        style={{ backgroundColor: '#62aad1' }}
+                      >
+                        <span className="text-white font-semibold text-xs">
+                          {dupe?.display_name?.charAt(0)?.toUpperCase() ||
+                           user?.user_metadata?.display_name?.charAt(0)?.toUpperCase() ||
+                           user?.email?.charAt(0)?.toUpperCase() ||
+                           'U'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                   <div>
-                    <label className="block text-sm font-medium text-stone-900 mb-2">
-                      Knowledge Bases to Share
-                    </label>
-                    <div className="border border-stone-300 rounded-lg">
+                    <h2 className="text-lg font-medium text-stone-100">Share Knowledge Bases</h2>
+                    <p className="text-xs text-stone-400">Create a public link to share your knowledge</p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleClose}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-stone-700/60 transition-colors"
+                >
+                  <FiX size={18} className="text-stone-400" />
+                </button>
+              </div>
+
+              {/* Content */}
+              <div className="flex-1 overflow-y-auto px-6 py-4">
+                {!generatedLink ? (
+                  <div className="space-y-6">
+                    {/* Link Preview Section */}
+                    {formData.selectedKBs.size > 0 && (
+                      <div className="border border-stone-600/60 rounded-lg bg-stone-700/20 p-4">
+                        <div className="flex items-start gap-3">
+                          <div className="w-2 h-2 rounded-full mt-2" style={{ backgroundColor: '#62aad1' }}></div>
+                          <div className="flex-1">
+                            <h3 className="text-sm font-medium text-stone-100 mb-1">Link Preview</h3>
+                            <p className="text-xs text-stone-400 mb-3">
+                              You're about to create a public link that will give access to:
+                            </p>
+                            <div className="space-y-1">
+                              {Array.from(formData.selectedKBs).slice(0, 3).map(kbId => {
+                                const kb = myKBs.find(k => k.id === kbId)
+                                return kb ? (
+                                  <div key={kbId} className="text-xs text-stone-300 flex items-center gap-2">
+                                    <div className="w-1 h-1 rounded-full bg-stone-500"></div>
+                                    {kb.name}
+                                  </div>
+                                ) : null
+                              })}
+                              {formData.selectedKBs.size > 3 && (
+                                <div className="text-xs text-stone-400">
+                                  +{formData.selectedKBs.size - 3} more knowledge base{formData.selectedKBs.size - 3 !== 1 ? 's' : ''}
+                                </div>
+                              )}
+                            </div>
+                            <div className="mt-3 p-2 bg-stone-800/60 rounded text-xs text-stone-300 font-mono border-2" style={{ borderColor: '#62aad1' }}>
+                              askdupe.com/{getUsernameForLink()}/{enableCustomSlug && formData.customSlug ? formData.customSlug : 'generated-link'}
+                              {enablePassword && formData.password && (
+                                <span className="text-stone-400 ml-2">(Password protected)</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    {/* Knowledge Bases Selection */}
+                    <div className="border border-stone-600/60 rounded-lg bg-stone-700/40">
                       <button
                         onClick={() => setShowKBList(!showKBList)}
-                        className="w-full flex items-center justify-between p-3 hover:bg-stone-50 transition-colors"
+                        className="w-full p-4 hover:bg-stone-700/60 transition-all duration-200 rounded-lg"
                       >
-                        <span className="text-sm text-stone-700">
-                          {formData.selectedKBs.size} of {myKBs.length} selected
-                        </span>
-                        {showKBList ? (
-                          <FiChevronUp size={16} className="text-stone-400" />
-                        ) : (
-                          <FiChevronDown size={16} className="text-stone-400" />
-                        )}
-                      </button>
-                      
-                      {showKBList && (
-                        <div className="border-t border-stone-200 p-3 space-y-2">
-                          <div className="flex gap-2 pb-2 border-b border-stone-100">
-                            <button
-                              onClick={selectAllKBs}
-                              className="text-xs text-stone-600 hover:text-stone-800 transition-colors"
-                            >
-                              Select All
-                            </button>
-                            <span className="text-xs text-stone-400">•</span>
-                            <button
-                              onClick={deselectAllKBs}
-                              className="text-xs text-stone-600 hover:text-stone-800 transition-colors"
-                            >
-                              Clear All
-                            </button>
+                        <div className="flex items-center justify-between">
+                          <div className="text-left">
+                            <h3 className="font-medium text-stone-100 text-sm">
+                              Knowledge Bases
+                            </h3>
+                            <p className="text-xs text-stone-400">
+                              {formData.selectedKBs.size} of {myKBs.length} selected
+                            </p>
                           </div>
-                          
-                          {myKBs.map((kb) => (
-                            <label key={kb.id} className="flex items-center gap-3 p-2 hover:bg-stone-50 rounded-lg cursor-pointer">
-                              <div className="relative flex items-center">
-                                <input
-                                  type="checkbox"
-                                  checked={formData.selectedKBs.has(kb.id)}
-                                  onChange={() => handleKBToggle(kb.id)}
-                                  className="sr-only"
-                                />
-                                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-all ${
-                                  formData.selectedKBs.has(kb.id)
-                                    ? 'bg-stone-800 border-stone-800'
-                                    : 'border-stone-300 hover:border-stone-400'
-                                }`}>
-                                  {formData.selectedKBs.has(kb.id) && (
-                                    <FiCheck size={10} className="text-white" />
-                                  )}
+                          {showKBList ? (
+                            <FiChevronDown className="text-stone-400" size={16} />
+                          ) : (
+                            <FiChevronRight className="text-stone-400" size={16} />
+                          )}
+                        </div>
+                      </button>
+
+                      <AnimatePresence>
+                        {showKBList && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="px-4 pb-4">
+                              <div className="border-t border-stone-600/40 pt-3">
+                                <div className="pb-3 border-b border-stone-600/40 mb-3">
+                                  <div className="flex gap-2 mb-2">
+                                    <button
+                                      onClick={selectAllKBs}
+                                      className="text-xs hover:text-stone-300 transition-colors"
+                                      style={{ color: '#62aad1' }}
+                                    >
+                                      Select All
+                                    </button>
+                                    <span className="text-xs text-stone-500">•</span>
+                                    <button
+                                      onClick={deselectAllKBs}
+                                      className="text-xs text-stone-400 hover:text-stone-300 transition-colors"
+                                    >
+                                      Clear All
+                                    </button>
+                                  </div>
+                                  <p className="text-xs text-stone-500">
+                                    Choose which knowledge bases can be accessible to others in your shared link
+                                  </p>
+                                </div>
+
+                                <div className="space-y-2">
+                                  {myKBs.map((kb) => {
+                                    const isSelected = formData.selectedKBs.has(kb.id)
+                                    return (
+                                      <div
+                                        key={kb.id}
+                                        onClick={() => handleKBToggle(kb.id)}
+                                        className={`p-3 rounded-lg border cursor-pointer transition-all duration-200 ${
+                                          isSelected
+                                            ? 'bg-stone-700/60'
+                                            : 'border-stone-600/40 bg-stone-800/60 hover:border-stone-500/60'
+                                        }`}
+                                        style={isSelected ? { borderColor: '#62aad1', backgroundColor: 'rgba(98, 170, 209, 0.1)' } : {}}
+                                      >
+                                        <div className="flex items-center justify-between">
+                                          <div className="flex-1">
+                                            <h4 className="font-medium text-stone-100 text-sm">
+                                              {kb.name}
+                                            </h4>
+                                            {kb.description && (
+                                              <p className="text-xs text-stone-300 mt-1">
+                                                {kb.description}
+                                              </p>
+                                            )}
+                                          </div>
+                                          <div
+                                            className={`ml-3 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-200 ${
+                                              isSelected
+                                                ? 'border-stone-500 bg-stone-800'
+                                                : 'border-stone-500 bg-stone-800'
+                                            }`}
+                                            style={isSelected ? { backgroundColor: '#62aad1', borderColor: '#62aad1' } : {}}
+                                          >
+                                            {isSelected && (
+                                              <FiCheck className="text-white" size={12} />
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    )
+                                  })}
                                 </div>
                               </div>
-                              <span className="text-sm text-stone-900">{kb.name}</span>
-                            </label>
-                          ))}
-                        </div>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    {/* Password Protection */}
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <label className="text-sm font-medium text-stone-100">
+                          Password Protection
+                        </label>
+                        <button
+                          onClick={() => {
+                            setEnablePassword(!enablePassword)
+                            if (enablePassword) {
+                              setFormData(prev => ({ ...prev, password: '' }))
+                            }
+                          }}
+                          className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 ${
+                            enablePassword ? 'bg-stone-600' : 'bg-stone-600'
+                          }`}
+                          style={enablePassword ? { backgroundColor: '#62aad1', boxShadow: '0 0 0 2px rgba(98, 170, 209, 0.3)' } : {}}
+                        >
+                          <span
+                            className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform duration-200 ${
+                              enablePassword ? 'translate-x-5' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                      {enablePassword && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.2 }}
+                        >
+                          <div className="relative">
+                            <FiLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-stone-400" size={16} />
+                            <input
+                              type="password"
+                              value={formData.password}
+                              onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+                              placeholder="Enter password"
+                              className="w-full pl-10 pr-4 py-2.5 bg-stone-700/60 border border-stone-600/60 rounded-lg focus:outline-none focus:ring-2 transition-all duration-200 text-stone-100 placeholder-stone-400 text-sm"
+                              style={{ 
+                                '--tw-ring-color': 'rgba(98, 170, 209, 0.3)',
+                                '--focus-border-color': '#62aad1'
+                              }}
+                              onFocus={(e) => e.target.style.borderColor = '#62aad1'}
+                              onBlur={(e) => e.target.style.borderColor = 'rgba(168, 162, 158, 0.6)'}
+                            />
+                          </div>
+                        </motion.div>
+                      )}
+                    </div>
+
+                    {/* Custom Slug */}
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <label className="text-sm font-medium text-stone-100">
+                          Custom Link
+                        </label>
+                        <button
+                          onClick={() => {
+                            setEnableCustomSlug(!enableCustomSlug)
+                            if (enableCustomSlug) {
+                              setFormData(prev => ({ ...prev, customSlug: '' }))
+                            }
+                          }}
+                          className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 ${
+                            enableCustomSlug ? 'bg-stone-600' : 'bg-stone-600'
+                          }`}
+                          style={enableCustomSlug ? { backgroundColor: '#62aad1', boxShadow: '0 0 0 2px rgba(98, 170, 209, 0.3)' } : {}}
+                        >
+                          <span
+                            className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform duration-200 ${
+                              enableCustomSlug ? 'translate-x-5' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                      {enableCustomSlug && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.2 }}
+                        >
+                          <div className="flex items-center border border-stone-600/60 rounded-lg bg-stone-700/60">
+                            <span className="px-3 py-2.5 bg-stone-600/60 text-stone-300 text-sm border-r border-stone-600/60">
+                              askdupe.com/{getUsernameForLink()}/
+                            </span>
+                            <input
+                              type="text"
+                              value={formData.customSlug}
+                              onChange={(e) => setFormData(prev => ({ ...prev, customSlug: e.target.value }))}
+                              placeholder="my-custom-link"
+                              className="flex-1 px-3 py-2.5 focus:outline-none focus:ring-2 transition-all duration-200 text-stone-100 placeholder-stone-400 text-sm bg-transparent border-0 rounded-r-lg"
+                              style={{ 
+                                '--tw-ring-color': 'rgba(98, 170, 209, 0.3)'
+                              }}
+                              onFocus={(e) => e.target.parentElement.style.borderColor = '#62aad1'}
+                              onBlur={(e) => e.target.parentElement.style.borderColor = 'rgba(168, 162, 158, 0.6)'}
+                            />
+                          </div>
+                        </motion.div>
                       )}
                     </div>
                   </div>
+                ) : (
+                  /* Generated Link Display */
+                  <div className="space-y-6">
+                    <div className="text-center py-6">
+                      <h3 className="text-lg font-medium text-stone-100 mb-1">Link Generated</h3>
+                      <p className="text-stone-400 text-sm">Share this link to give access to your selected knowledge bases.</p>
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-medium text-stone-100 mb-2">
+                        Share Link
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={generatedLink}
+                          readOnly
+                          className="flex-1 px-3 py-2.5 bg-stone-700/60 border border-stone-600/60 rounded-lg text-sm text-stone-200"
+                        />
+                        <button
+                          onClick={copyToClipboard}
+                          className="flex items-center gap-2 px-4 py-2.5 text-white rounded-lg transition-all duration-200 text-sm font-medium"
+                          style={{ backgroundColor: '#62aad1' }}
+                          onMouseEnter={(e) => e.target.style.backgroundColor = '#5694c4'}
+                          onMouseLeave={(e) => e.target.style.backgroundColor = '#62aad1'}
+                        >
+                          {copied ? <FiCheck size={14} /> : <FiCopy size={14} />}
+                          {copied ? 'Copied' : 'Copy'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
 
-                  {/* Password Protection */}
-                  <div>
-                    <label className="block text-sm font-medium text-stone-900 mb-2">
-                      Password Protection (Optional)
-                    </label>
-                    <div className="relative">
-                      <FiLock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-stone-400" size={16} />
-                      <input
-                        type="password"
-                        value={formData.password}
-                        onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-                        placeholder="Enter password"
-                        className="w-full pl-10 pr-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-stone-800 focus:border-stone-800 transition-all text-sm"
-                      />
+              {/* Footer */}
+              <div className="px-6 py-4 border-t border-stone-700/50 flex items-center justify-between">
+                {!generatedLink ? (
+                  <>
+                    <div className="text-xs text-stone-400">
+                      {formData.selectedKBs.size > 0
+                        ? `${formData.selectedKBs.size} knowledge space${formData.selectedKBs.size !== 1 ? 's' : ''} selected`
+                        : 'Select knowledge spaces to share'}
                     </div>
-                  </div>
-
-                  {/* Custom Slug */}
-                  <div>
-                    <label className="block text-sm font-medium text-stone-900 mb-2">
-                      Custom Link (Optional)
-                    </label>
-                    <div className="flex items-center border border-stone-300 rounded-lg">
-                      <span className="px-3 py-2 bg-stone-50 text-stone-600 text-sm border-r border-stone-300">
-                        askdupe.com/{getUsernameForLink()}/
-                      </span>
-                      <input
-                        type="text"
-                        value={formData.customSlug}
-                        onChange={(e) => setFormData(prev => ({ ...prev, customSlug: e.target.value }))}
-                        placeholder="my-custom-link"
-                        className="flex-1 px-3 py-2 focus:ring-2 focus:ring-stone-800 focus:border-stone-800 transition-all text-sm border-0 rounded-r-lg"
-                      />
-                    </div>
-                  </div>
-                </>
-              ) : (
-                /* Generated Link Display */
-                <div className="space-y-4">
-                  <div className="text-center py-4">
-                    <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-3">
-                      <FiCheck className="text-green-600" size={20} />
-                    </div>
-                    <h3 className="text-lg font-medium text-stone-900 mb-1">Link Generated!</h3>
-                    <p className="text-stone-600 text-sm">Share this link to give access to your selected knowledge bases.</p>
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-stone-900 mb-2">
-                      Share Link
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={generatedLink}
-                        readOnly
-                        className="flex-1 px-3 py-2 bg-stone-50 border border-stone-300 rounded-lg text-sm text-stone-700"
-                      />
+                    <div className="flex gap-3">
                       <button
-                        onClick={copyToClipboard}
-                        className="flex items-center gap-2 px-3 py-2 bg-stone-800 hover:bg-stone-900 text-white rounded-lg transition-colors text-sm"
+                        onClick={handleClose}
+                        className="px-4 py-2 text-stone-300 hover:bg-stone-700/60 rounded-lg transition-all duration-200 text-sm font-medium"
                       >
-                        {copied ? <FiCheck size={14} /> : <FiCopy size={14} />}
-                        {copied ? 'Copied!' : 'Copy'}
+                        Cancel
+                      </button>
+                      <button
+                        onClick={generateLink}
+                        disabled={isGenerating || formData.selectedKBs.size === 0}
+                        className="px-4 py-2 text-white rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+                        style={{ backgroundColor: '#62aad1' }}
+                        onMouseEnter={(e) => !e.target.disabled && (e.target.style.backgroundColor = '#5694c4')}
+                        onMouseLeave={(e) => !e.target.disabled && (e.target.style.backgroundColor = '#62aad1')}
+                      >
+                        {isGenerating ? 'Generating...' : 'Generate Link'}
                       </button>
                     </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'email' && (
-            <div className="text-center py-8">
-              <p className="text-stone-600">Email sharing functionality coming soon.</p>
-            </div>
-          )}
+                  </>
+                ) : null}
+              </div>
+            </motion.div>
           </div>
-        </div>
-
-        {/* Footer */}
-        {activeTab === 'public-link' && !generatedLink && (
-          <div className="border-t border-stone-200 p-5 flex-shrink-0">
-            <div className="flex gap-3">
-              <button
-                onClick={handleClose}
-                className="flex-1 px-4 py-2 border border-stone-300 text-stone-700 rounded-lg hover:bg-stone-50 transition-colors text-sm font-medium"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={generateLink}
-                disabled={isGenerating || formData.selectedKBs.size === 0}
-                className="flex-1 px-4 py-2 bg-stone-800 hover:bg-stone-900 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg transition-colors text-sm font-medium"
-              >
-                {isGenerating ? 'Generating...' : 'Generate Link'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {generatedLink && (
-          <div className="border-t border-stone-200 p-5 flex-shrink-0">
-            <button
-              onClick={resetForm}
-              className="w-full px-4 py-2 bg-stone-800 hover:bg-stone-900 text-white rounded-lg transition-colors text-sm font-medium"
-            >
-              Create Another Link
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+    </AnimatePresence>,
+    document.body
   )
 }
 
