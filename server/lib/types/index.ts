@@ -11,3 +11,6 @@ export * from './query';
 
 // Sharing types
 export * from './sharing';
+
+// PDF parsing types
+export * from './pdf-parse';

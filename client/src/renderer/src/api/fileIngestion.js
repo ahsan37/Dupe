@@ -1,6 +1,6 @@
 import { supabase } from '../supabaseClient'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL; // Extracted base URL
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
 /**
  * API service for file ingestion to knowledge bases
@@ -29,7 +29,7 @@ class FileIngestionAPI {
       formData.append('file', file)
       formData.append('kb_ids', JSON.stringify(kbIds))
 
-      const apiUrl = `${API_BASE_URL}/ingest-file-to-kbs`; // Use the constant
+      const apiUrl = `${API_BASE_URL}/pinecone/ingest-file`;
       console.log(`Attempting to POST to: ${apiUrl}`);
 
       // Call backend API
@@ -112,17 +112,12 @@ class FileIngestionAPI {
    * @returns {string[]} Array of supported MIME types
    */
   getSupportedFileTypes() {
+    // Restrict to types supported by the backend route
     return [
+      'application/pdf',
       'text/plain',
       'text/markdown',
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'text/csv',
-      'image/png',
-      'image/jpeg',
-      'image/gif'
+      'text/csv'
     ]
   }
 
