@@ -4,8 +4,8 @@ import { useUserProfile } from '../hooks/useUserProfile'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import { useConnections } from '../hooks/useConnections'
 import { FiUser, FiEdit3, FiSave, FiX, FiPlus } from 'react-icons/fi'
-import IntegrationsPanel from '../components/IntegrationsPanel'
 import EditableListPanel from '../components/EditableListPanel'
+import PrivacySettingsPanel from '../components/PrivacySettingsPanel'
 import SpacesPanel from '../components/SpacesPanel'
 import ShareDupeModal from '../components/ShareDupeModal'
 
@@ -15,13 +15,13 @@ export default function Dashboard() {
   const { myKBs } = useKnowledgeBases()
   const { acceptedConnections } = useConnections()
   
-  const [isEditingBio, setIsEditingBio] = useState(false)
-  const [bioText, setBioText] = useState(profile?.bio || 'I am a software engineer with several years of experience in full stack engineering. I have worked across security, AI, and infrastructure roles.')
   const [isUpdating, setIsUpdating] = useState(false)
-  const [activeTab, setActiveTab] = useState('Spaces')
+  const [activeTab, setActiveTab] = useState('Knowledge Bases')
   const [showShareModal, setShowShareModal] = useState(false)
   const [isEditingLink, setIsEditingLink] = useState(false)
   const [linkText, setLinkText] = useState('')
+  
+  const bioText = 'Share your Dupe through a public link so others can ask questions about your knowledge.'
 
   useEffect(() => {
     if (user?.user_metadata?.display_name) {
@@ -38,23 +38,6 @@ export default function Dashboard() {
     }
   }, [user?.user_metadata?.display_name, user?.email])
 
-  const handleBioSave = async () => {
-    setIsUpdating(true)
-    try {
-      // TODO: Implement bio update when backend supports it
-      // await updateProfile({ bio: bioText })
-      setIsEditingBio(false)
-    } catch (err) {
-      console.error('Failed to update bio:', err)
-    } finally {
-      setIsUpdating(false)
-    }
-  }
-
-  const handleBioCancel = () => {
-    setBioText(profile?.bio || 'Happiness is not something readymade. It comes from your own actions.')
-    setIsEditingBio(false)
-  }
 
   const handleLinkSave = async () => {
     setIsUpdating(true)
@@ -93,46 +76,10 @@ export default function Dashboard() {
     return 'User'
   }
 
-  // Calculate connected integrations (mock data matching IntegrationsPanel)
-  const connectedIntegrations = 3 // Gmail: false, Slack: true, Notion: true, GitHub: false, Google Drive: true
+  // Deprecated: list-based privacy items replaced by dedicated panel
 
-  // Default data for icebreakers
-  const defaultIcebreakers = [
-    {
-      id: 1,
-      text: "What is your main function in your job as a software engineer?",
-      isEditing: false
-    },
-    {
-      id: 2,
-      text: "What programming languages do you specialize in?",
-      isEditing: false
-    },
-    {
-      id: 3,
-      text: "What's the most challenging project you've worked on recently?",
-      isEditing: false
-    }
-  ]
-
-  // Default data for custom instructions
-  const defaultCustomInstructions = [
-    {
-      id: 1,
-      text: "Always be concise in your responses unless specifically asked for detailed explanations.",
-      isEditing: false
-    },
-    {
-      id: 2,
-      text: "When discussing technical topics, provide code examples when relevant.",
-      isEditing: false
-    },
-    {
-      id: 3,
-      text: "Focus on practical solutions and real-world applications.",
-      isEditing: false
-    }
-  ]
+  // Calculate total items across all knowledge bases
+  const totalItems = myKBs.reduce((sum, kb) => sum + (kb.documentCount || 0), 0)
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
@@ -189,50 +136,11 @@ export default function Dashboard() {
               </h2>
             </div>
 
-            {/* Editable Description */}
+            {/* Description */}
             <div className="mb-4 max-w-xs">
-              {isEditingBio ? (
-                <div className="space-y-3">
-                  <textarea
-                    value={bioText}
-                    onChange={(e) => setBioText(e.target.value)}
-                    className="w-full px-3 py-2 border border-stone-300 rounded-lg focus:ring-2 focus:ring-stone-800 focus:border-stone-800 transition-all text-stone-900 text-sm resize-none"
-                    rows={3}
-                    placeholder="Tell us about yourself..."
-                  />
-                  <div className="flex space-x-2">
-                    <button
-                      onClick={handleBioSave}
-                      disabled={isUpdating}
-                      className="flex items-center space-x-1 px-3 py-1.5 bg-stone-800 hover:bg-stone-900 text-white rounded-lg transition-colors disabled:opacity-50 text-xs font-medium"
-                    >
-                      <FiSave size={12} />
-                      <span>{isUpdating ? 'Saving...' : 'Save'}</span>
-                    </button>
-                    <button
-                      onClick={handleBioCancel}
-                      disabled={isUpdating}
-                      className="flex items-center space-x-1 px-3 py-1.5 bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-lg transition-colors disabled:opacity-50 text-xs font-medium"
-                    >
-                      <FiX size={12} />
-                      <span>Cancel</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="group">
-                  <p className="text-stone-700 text-sm leading-relaxed mb-2">
-                    {bioText}
-                  </p>
-                  <button
-                    onClick={() => setIsEditingBio(true)}
-                    className="flex items-center space-x-1 text-stone-500 hover:text-stone-700 transition-colors text-xs opacity-0 group-hover:opacity-100"
-                  >
-                    <FiEdit3 size={12} />
-                    <span>Edit</span>
-                  </button>
-                </div>
-              )}
+              <p className="text-stone-700 text-sm leading-relaxed mb-2">
+                {bioText}
+              </p>
             </div>
 
             {/* Share Button and Link */}
@@ -306,7 +214,7 @@ export default function Dashboard() {
                   {myKBs.length}
                 </div>
                 <div className="text-xs font-medium text-stone-600 uppercase tracking-wider">
-                  Spaces
+                  Knowledge Bases
                 </div>
               </div>
               
@@ -314,10 +222,10 @@ export default function Dashboard() {
               
               <div>
                 <div className="text-lg font-bold text-stone-900 mb-1">
-                  {connectedIntegrations}
+                  {totalItems}
                 </div>
                 <div className="text-xs font-medium text-stone-600 uppercase tracking-wider">
-                  Integrations
+                  Questions Answered
                 </div>
               </div>
               
@@ -338,7 +246,7 @@ export default function Dashboard() {
           <div className="flex-1 mt-12 ml-8">
             {/* Tab Navigation */}
             <div className="flex space-x-6 mb-6">
-              {['Spaces', 'Integrations', 'Icebreakers', 'Custom Instructions'].map((tab) => (
+              {['Knowledge Bases', 'Privacy Settings'].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
@@ -355,31 +263,16 @@ export default function Dashboard() {
 
             {/* Content Area */}
             <div className={`w-full h-96 ${
-              activeTab === 'Integrations' || activeTab === 'Icebreakers' || activeTab === 'Spaces' || activeTab === 'Custom Instructions'
+              activeTab === 'Knowledge Bases' || activeTab === 'Privacy Settings'
                 ? '' 
                 : 'bg-white border-2 border-stone-800 rounded-lg p-6'
             }`}>
-              {activeTab === 'Spaces' ? (
+              {activeTab === 'Knowledge Bases' ? (
                 <SpacesPanel />
-              ) : activeTab === 'Integrations' ? (
-                <IntegrationsPanel />
-              ) : activeTab === 'Icebreakers' ? (
-                <EditableListPanel
-                  title="Icebreakers"
-                  description="Create suggested questions to help visitors start conversations with your Dupe and learn about your expertise."
-                  defaultItems={defaultIcebreakers}
-                  placeholder="Enter your icebreaker question..."
-                  defaultNewItemText="What would you like to know?"
-                  showQuotes={true}
-                />
-              ) : activeTab === 'Custom Instructions' ? (
-                <EditableListPanel
-                  title="Custom Instructions"
-                  description="Set specific guidelines and preferences for how your Dupe should respond and behave in conversations."
-                  defaultItems={defaultCustomInstructions}
-                  placeholder="Enter a custom instruction..."
-                  defaultNewItemText="Add a new instruction for your Dupe"
-                  showQuotes={false}
+              ) : activeTab === 'Privacy Settings' ? (
+                <PrivacySettingsPanel
+                  title="Privacy Settings"
+                  description="Set privacy guidelines and preferences for how your Dupe should handle confidential information in conversations."
                 />
               ) : (
                 <div className="text-center text-stone-500 mt-20">

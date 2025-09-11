@@ -54,7 +54,7 @@ export default function SpacesPanel() {
       <div>
         <div className="w-full bg-white border border-stone-800" style={{ borderWidth: '1px' }}>
           <div className="px-6 py-4 border-b border-stone-800">
-            <h2 className="text-lg font-medium text-stone-900">Spaces</h2>
+            <h2 className="text-lg font-medium text-stone-900">Knowledge Bases</h2>
           </div>
           <div className="px-6 py-8 text-center">
             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-stone-800 mx-auto"></div>
@@ -69,10 +69,10 @@ export default function SpacesPanel() {
       <div className="w-full bg-white border border-stone-800 rounded-lg" style={{ borderWidth: '1px' }}>
         {/* Header */}
         <div className="px-6 py-4 border-b border-stone-800">
-          <h2 className="text-lg font-medium text-stone-900">Spaces</h2>
+          <h2 className="text-lg font-medium text-stone-900">Knowledge Bases</h2>
         </div>
 
-        {/* Spaces Grid */}
+        {/* Knowledge Bases Grid */}
         <div className="p-6 relative">
           {filteredSpaces.length > 0 ? (
             <div 
@@ -158,12 +158,12 @@ export default function SpacesPanel() {
                 <FiFileText className="w-6 h-6 text-stone-800" />
               </div>
               <h3 className="text-base font-medium text-stone-900 mb-2">
-                {showPrivateOnly ? 'No private spaces yet' : 'No spaces yet'}
+                {showPrivateOnly ? 'No private knowledge bases yet' : 'No knowledge bases yet'}
               </h3>
               <p className="text-sm text-stone-500 mb-4">
                 {showPrivateOnly 
-                  ? 'Create your first private knowledge space to start organizing your personal information.'
-                  : 'Create your first knowledge space to start organizing your information.'
+                  ? 'Create your first private knowledge base to start organizing your personal information.'
+                  : 'Create your first knowledge base to start organizing your information.'
                 }
               </p>
               {!showPrivateOnly && (
@@ -174,7 +174,7 @@ export default function SpacesPanel() {
                   onMouseEnter={(e) => (e.target.style.backgroundColor = '#4a8fb8')}
                   onMouseLeave={(e) => (e.target.style.backgroundColor = '#62add1')}
                 >
-                  Create Your First Space
+                  Create Your First Knowledge Base
                 </button>
               )}
             </div>
@@ -183,7 +183,7 @@ export default function SpacesPanel() {
           {/* Filter Toggle - moved to Create Space button section */}
         </div>
 
-        {/* Create Space Button */}
+        {/* Create Knowledge Base Button */}
         <div className="px-6 py-6 relative">
           <button
             onClick={handleCreateSpace}
@@ -192,10 +192,10 @@ export default function SpacesPanel() {
             <div className="w-4 h-4 rounded-full bg-stone-800 text-white flex items-center justify-center">
               <FiPlus size={10} />
             </div>
-            <span className="text-lg font-medium">Create Space</span>
+            <span className="text-lg font-medium">Create Knowledge Base</span>
           </button>
 
-          {/* Filter Toggle - Bottom Right, aligned with Create Space button */}
+          {/* Filter Toggle - Bottom Right, aligned with Create Knowledge Base button */}
           <div className="absolute right-6 top-1/2 transform -translate-y-1/2">
             <div className="flex bg-white border border-stone-800 rounded p-0.5">
               <button
@@ -205,7 +205,7 @@ export default function SpacesPanel() {
                     ? 'bg-stone-800 text-white'
                     : 'text-stone-600 hover:text-stone-800'
                 }`}
-                title="All Spaces"
+                title="All Knowledge Bases"
               >
                 <FiGlobe size={12} />
               </button>
@@ -229,7 +229,7 @@ export default function SpacesPanel() {
       <div className="flex items-center space-x-2 mt-3 px-2">
         <FiInfo className="w-3.5 h-3.5 text-stone-500 flex-shrink-0" />
         <p className="text-sm text-stone-500 font-light leading-relaxed">
-          Your knowledge spaces organize information by topic, project, or context. Click any space to explore its content and insights.
+          Your knowledge bases organize information by topic, project, or context. Click any knowledge base to explore its content and insights.
         </p>
       </div>
     </div>
