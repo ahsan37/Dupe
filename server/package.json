@@ -15,6 +15,7 @@
     "setup:gmail-auth": "dotenv -e .env.local -- tsx scripts/auto-onboarding/setup-gmail-auth.ts",
     "cleanup:gmail": "dotenv -e .env.local -- tsx scripts/auto-onboarding/cleanup-gmail-connection.ts",
     "setup:clustering": "dotenv -e .env.local -- tsx scripts/auto-onboarding/setup-clustering-service.ts",
+    "test:ingestion-pipeline": "dotenv -e .env.local -- tsx scripts/test-ingestion-pipeline.ts",
     "setup": "node setup.js"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vercel/analytics": "^1.5.0",
+    "@xenova/transformers": "^2.17.2",
     "axios": "^1.10.0",
     "cheerio": "^1.1.2",
     "dotenv": "^16.6.1",
@@ -37,8 +39,11 @@
     "googleapis": "^118.0.0",
     "graphlit-client": "^1.0.20250531005",
     "html-to-text": "^9.0.5",
+    "html2canvas": "^1.4.1",
     "iconv-lite": "^0.6.3",
+    "js-tiktoken": "^1.0.21",
     "jsonwebtoken": "^9.0.2",
+    "jspdf": "^3.0.2",
     "langchain": "^0.3.28",
     "mailparser": "^3.7.4",
     "next": "15.3.3",
@@ -55,7 +60,8 @@
     "three": "^0.178.0",
     "typescript": "^5",
     "umap-js": "^1.4.0",
-    "uuid": "^9.0.1"
+    "uuid": "^9.0.1",
+    "voyageai": "^0.0.8"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

@@ -56,6 +56,140 @@ export class OpenAIService {
   /**
    * Generate streaming response from question and citations using OpenAI
    */
+  /**
+   * Generate streaming response for a single dupe's citations
+   * Optimized for per-dupe parallel processing
+   */
+  async generateStreamingResponseForSingleDupe(
+    question: string,
+    citations: Citation[],
+    dupeId: string,
+    dupeName: string,
+    options?: {
+      model?: string;
+      temperature?: number;
+      maxTokens?: number;
+      previousResponseId?: string;
+    },
+    onChunk?: (chunk: StreamChunk) => void
+  ): Promise<void> {
+    const startTime = Date.now();
+
+    const { contextString: context } = await this.formatCitationsAsContext(citations, new Map([[dupeId, dupeName]]));
+    console.log('calling openai service for single dupe');
+    // Log request details
+    try {
+      const maxPreview = 1000;
+      const contextPreview = context.length > maxPreview ? `${context.slice(0, maxPreview)}…` : context;
+      console.log(`[OpenAI] Single dupe request for ${dupeName}:`, {
+        question,
+        model: options?.model || this.config.model,
+        citationsCount: citations.length,
+        contextPreviewLength: contextPreview.length,
+      });
+    } catch (logErr) {
+      console.warn('[OpenAI] Failed to log single dupe request:', logErr);
+    }
+
+    const noContextGuidance = citations.length === 0
+      ? `
+      - SUPER IMPORTANT: Do NOT use external or general knowledge.
+      - You may ONLY use the conversation history in this thread, if any.
+      - If the conversation history is insufficient, respond briefly to ask for more details and advise the user to reach out to ${dupeName}.`
+      : `
+      - Use ONLY the provided citations and the conversation history. Avoid adding facts that are not supported by them.`;
+
+    const systemPrompt = `
+You are an AI assistant answering questions based on ${dupeName}'s knowledge base. You speak **on behalf of ${dupeName}**, not as them, representing their expertise and insights in third person.
+
+### Your Task:
+Answer the user's question: \`${question}\`
+
+Using only the context from ${dupeName}'s knowledge base provided below:
+
+CONTEXT START
+${context}
+CONTEXT END
+
+### Core Rules:
+1) **Third-person attribution**: Always refer to ${dupeName} in third person:
+   - "${dupeName} mentions...", "${dupeName} explains...", "According to ${dupeName}..."
+   - Never use "I", "my", or speak as if you are ${dupeName}
+
+2) **Citations**: When making claims, reference the numbered citations like [1], [2], etc.
+
+3) **Stay grounded**: Only use information from ${dupeName}'s provided context or conversation history. Don't add external knowledge.
+
+4) **Be conversational**: Respond naturally and helpfully, as if speaking directly to the user.
+
+5) **Handle gaps**: If ${dupeName}'s knowledge doesn't fully answer the question, be honest about what's missing and suggest they reach out to ${dupeName} directly.
+
+6) **Focus on relevance**: Use only the most relevant parts of ${dupeName}'s knowledge. Don't feel compelled to use every citation.
+
+7) **Avoid meta-references**: Never mention "context", "citations", "sources", or "knowledge base" in your response.
+
+${noContextGuidance}
+
+Respond as ${dupeName}'s knowledgeable assistant, providing insights from their expertise.
+`;
+
+    try {
+      const stream = await this.client.chat.completions.create({
+        model: options?.model || this.config.model,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: question }
+        ],
+        temperature: options?.temperature ?? this.config.temperature,
+        max_tokens: options?.maxTokens ?? this.config.maxTokens,
+        stream: true,
+      });
+
+      let fullResponse = '';
+      let tokenCount = 0;
+
+      for await (const chunk of stream) {
+        const delta = chunk.choices[0]?.delta;
+        
+        if (delta?.content) {
+          fullResponse += delta.content;
+          tokenCount += Math.ceil(delta.content.length / 4); // Rough token estimation
+          
+          onChunk?.({
+            type: 'chunk',
+            content: delta.content
+          });
+        }
+      }
+
+      // Send completion
+      onChunk?.({
+        type: 'complete',
+        content: fullResponse,
+        metadata: {
+          tokens_used: tokenCount,
+          generation_time_ms: Date.now() - startTime,
+          ai_model: options?.model || this.config.model,
+        }
+      });
+
+    } catch (error) {
+      console.error(`[OpenAI] Single dupe streaming failed for ${dupeName}:`, error);
+      onChunk?.({
+        type: 'error',
+        error: error instanceof Error ? error.message : 'Unknown error occurred'
+      });
+    }
+  }
+
+  
+  
+  
+  
+  
+  
+  
+  
   async generateStreamingResponseFromCitations(
     question: string, 
     citations: Citation[],
@@ -178,10 +312,6 @@ NEVER mention words like "context", "citations", or "sources" in your response. 
 11) IMPORTANT: ACT and repond as if you have alway had the infomration from the context becasue you represent ${queriedPeopleDisplay} knowledge. NEVER say "based on information provided" or "from the context" or anything like that.
 
 
-### When the question is vague or social:
-- **For casual greetings** (like "hi", "hello", "hey", "what's up", "how are you"): Respond as a helpful assistant with a friendly greeting that mentions the queried person/people by name and asks what they'd like to know. Do NOT provide information about what the queried people know or are up to. Simply say something like "Hey! What would you like to know from ${queriedPeopleDisplay}?" or "Hi there! How can I help you learn from ${queriedPeopleDisplay}?"
-- If the user asks a general question like "What does [Person] know?", provide a brief, evidence-based summary of that person's expertise, **without citations**. You don't need to mention sources for these broad inquiries.
-  
 ### Example (for reference):
 CONTEXT:
 [Alice] (1): The API gateway retries idempotent requests up to 3 times with jitter to smooth regional blips.
@@ -195,6 +325,10 @@ Alice highlights that the gateway improves reliability by retrying **idempotent*
 
 Bob adds that write operations are safeguarded with **idempotency keys** to prevent duplicate side effects during retries. Without these keys, retries could cause unexpected issues, so retries are limited for non-idempotent operations. [2]
 
+### When the question is vague or social:
+- **For casual greetings** (like "hi", "hello", "hey", "what's up", "how are you"): Respond as a helpful assistant with a friendly greeting that mentions the queried person/people by name and asks what they'd like to know. Do NOT provide information about what the queried people know or are up to. Simply say something like "Hey! What would you like to know from ${queriedPeopleDisplay}?" or "Hi there! How can I help you learn from ${queriedPeopleDisplay}?"
+- If the user asks a general question like "What does ${queriedPeopleDisplay.toUpperCase()} know?" or "what do you know", provide a brief, evidence-based summary of that person's expertise, **without citations**. You don't need to mention sources for these broad inquiries.
+  
 
 
 ${noContextGuidance}
@@ -208,7 +342,7 @@ ${context}
 const userPrompt = `
 Question: ${question}
 
-Please provide a comprehensive answer following the above rules and knowlege.
+Please provide a comprehensive answer following the above rules and knowlege, speak on behalf of the people whose knowledge you're referencing.
 `;
 
     // Optional: Log the full system and user prompts that will be sent to the LLM

@@ -114,57 +114,57 @@ class ClusteringAPI {
    * @param {Object} results - Raw clustering results
    * @returns {Object} Formatted data for visualization
    */
-  formatForVisualization(results) {
-    if (!results || !results.clusters) {
-      return { clusters: [], items: [], stats: {} }
-    }
+  // formatForVisualization(results) {
+  //   if (!results || !results.clusters) {
+  //     return { clusters: [], items: [], stats: {} }
+  //   }
 
-    // Extract all items with their cluster assignments
-    const items = []
-    const clusterColors = [
-      '#3B82F6',
-      '#10B981',
-      '#F59E0B',
-      '#EF4444',
-      '#8B5CF6',
-      '#06B6D4',
-      '#84CC16',
-      '#F97316'
-    ]
+  //   // Extract all items with their cluster assignments
+  //   const items = []
+  //   const clusterColors = [
+  //     '#3B82F6',
+  //     '#10B981',
+  //     '#F59E0B',
+  //     '#EF4444',
+  //     '#8B5CF6',
+  //     '#06B6D4',
+  //     '#84CC16',
+  //     '#F97316'
+  //   ]
 
-    results.clusters.forEach((cluster, index) => {
-      const color = clusterColors[index % clusterColors.length]
+  //   results.clusters.forEach((cluster, index) => {
+  //     const color = clusterColors[index % clusterColors.length]
 
-      cluster.items.forEach((item) => {
-        items.push({
-          id: item.id,
-          title: item.title,
-          preview: item.preview,
-          source: item.source,
-          coordinates: item.coordinates,
-          clusterId: cluster.id,
-          clusterName: cluster.name,
-          clusterColor: color,
-          confidence: item.confidence
-        })
-      })
-    })
+  //     cluster.items.forEach((item) => {
+  //       items.push({
+  //         id: item.id,
+  //         title: item.title,
+  //         preview: item.preview,
+  //         source: item.source,
+  //         coordinates: item.coordinates,
+  //         clusterId: cluster.id,
+  //         clusterName: cluster.name,
+  //         clusterColor: color,
+  //         confidence: item.confidence
+  //       })
+  //     })
+  //   })
 
-    return {
-      clusters: results.clusters.map((cluster, index) => ({
-        ...cluster,
-        color: clusterColors[index % clusterColors.length]
-      })),
-      items,
-      stats: {
-        totalItems: results.totalItems,
-        totalClusters: results.totalClusters,
-        noisePoints: results.noisePoints,
-        accuracy: results.accuracy,
-        processingTime: results.processingTime
-      }
-    }
-  }
+  //   return {
+  //     clusters: results.clusters.map((cluster, index) => ({
+  //       ...cluster,
+  //       color: clusterColors[index % clusterColors.length]
+  //     })),
+  //     items,
+  //     stats: {
+  //       totalItems: results.totalItems,
+  //       totalClusters: results.totalClusters,
+  //       noisePoints: results.noisePoints,
+  //       accuracy: results.accuracy,
+  //       processingTime: results.processingTime
+  //     }
+  //   }
+  // }
 
   // /**
   //  * Run clustering analysis with real-time streaming updates

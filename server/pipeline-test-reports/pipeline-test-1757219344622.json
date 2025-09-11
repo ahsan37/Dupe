@@ -1,0 +1,908 @@
+{
+  "testRun": {
+    "timestamp": "2025-09-07T04:29:04.622Z",
+    "totalTests": 3,
+    "successfulTests": 3
+  },
+  "configuration": {
+    "pinecone": {
+      "apiKey": "pcsk_bMQks_3trV686RPzZPxpL2dqHwBgiipz6yBc16v6YeAr1KUXc6oFugjupYfUfstt23JwS",
+      "environments": {
+        "development": {
+          "dense": "dupe-dense-openai-dev",
+          "sparse": "dupe-sparse-dev"
+        },
+        "production": {
+          "dense": "dupe-dense-openai-prod",
+          "sparse": "dupe-sparse-prod"
+        }
+      },
+      "namespace": "global",
+      "denseEmbedding": {
+        "provider": "openai",
+        "model": "text-embedding-3-small",
+        "dimension": 1536,
+        "maxTokens": 8191
+      },
+      "sparseEmbedding": {
+        "provider": "pinecone",
+        "model": "pinecone-sparse-english-v0",
+        "maxTokens": 32000
+      },
+      "reranking": {
+        "model": "bge-reranker-v2-m3",
+        "topN": 40,
+        "enabled": true
+      },
+      "index": {
+        "metric": "cosine",
+        "cloud": "aws",
+        "region": "us-east-1"
+      },
+      "chunking": {
+        "maxChunkTokens": 300,
+        "overlapPercent": 15,
+        "minChunkTokens": 50,
+        "preserveStructure": true
+      },
+      "search": {
+        "topK": 30,
+        "includeMetadata": true,
+        "includeValues": true
+      },
+      "multiDupe": {
+        "denseGateDelta": 0.05,
+        "softDenseDelta": 0.02,
+        "softSparse": 0.4,
+        "perDupeCap": 3,
+        "mmrFinalK": 10,
+        "lexicalMinTokenLength": 4
+      }
+    },
+    "tokenizer": {
+      "initialized": true,
+      "model": "text-embedding-3-small",
+      "provider": "openai",
+      "encoding": "cl100k_base"
+    }
+  },
+  "results": [
+    {
+      "testId": "test_short_1757219333789",
+      "timestamp": "2025-09-07T04:28:58.517Z",
+      "input": {
+        "text": "This is a short text sample for testing the ingestion pipeline. \n    It should be processed as a single chunk due to its small size.\n    The system should handle this efficiently without any chunking.",
+        "textType": "short",
+        "originalLength": 200,
+        "originalTokens": 40
+      },
+      "preprocessing": {
+        "cleanedText": "This is a short text sample for testing the ingestion pipeline. \n  It should be processed as a single chunk due to its small size.\n  The system should handle this efficiently without any chunking.",
+        "cleanedLength": 196,
+        "cleanedTokens": 40,
+        "changes": [
+          "Length changed: 200 → 196"
+        ]
+      },
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "warnings": []
+      },
+      "chunking": {
+        "strategy": "token-aware",
+        "chunkCount": 1,
+        "chunks": [
+          {
+            "index": 0,
+            "text": "This is a short text sample for testing the ingestion pipeline. \n  It should be processed as a single chunk due to its small size.\n  The system should handle this efficiently without any chunking.",
+            "tokens": 40,
+            "length": 196
+          }
+        ],
+        "totalTokens": 40,
+        "oversizedChunks": [],
+        "config": {
+          "maxTokens": 300,
+          "overlapPercent": 15,
+          "minTokens": 50
+        }
+      },
+      "embeddings": {
+        "dense": {
+          "model": "text-embedding-3-small",
+          "provider": "openai",
+          "dimensions": 1536,
+          "generationTimeMs": 485.5,
+          "embeddings": [
+            {
+              "chunkIndex": 0,
+              "vectorLength": 1536,
+              "sampleValues": [
+                -0.0031626017298549414,
+                0.010399270802736282,
+                0.043212030082941055,
+                -0.020162351429462433,
+                -0.020125648006796837
+              ]
+            }
+          ]
+        },
+        "sparse": {
+          "model": "pinecone-sparse-english-v0",
+          "provider": "pinecone",
+          "generationTimeMs": 485.5,
+          "embeddings": [
+            {
+              "chunkIndex": 0,
+              "indicesCount": 29,
+              "valuesCount": 29,
+              "sampleIndices": [
+                21141582,
+                132804291,
+                152217691,
+                164984899,
+                340581898,
+                454450061,
+                679967618,
+                716057051,
+                751175284,
+                753371676
+              ],
+              "sampleValues": [
+                0.7138672,
+                3.1660156,
+                0.35546875,
+                2.6660156,
+                2.7324219,
+                3.5742188,
+                1.6621094,
+                4.25,
+                4.1523438,
+                0.9248047
+              ]
+            }
+          ]
+        }
+      },
+      "storage": {
+        "dupeId": "test_dupe_1757219334762",
+        "kbId": "test_kb_1757219334762",
+        "namespace": "global",
+        "denseIndex": "dupe-dense-openai-dev",
+        "sparseIndex": "dupe-sparse-dev",
+        "vectorIds": [],
+        "metadata": {
+          "title": "Test short text",
+          "fileType": "short"
+        },
+        "storageTimeMs": 1343,
+        "success": true
+      },
+      "performance": {
+        "totalTimeMs": 4728,
+        "preprocessingTimeMs": 1,
+        "chunkingTimeMs": 0,
+        "embeddingTimeMs": 971,
+        "storageTimeMs": 1343
+      },
+      "verification": {
+        "canRetrieve": false,
+        "retrievedVectors": 0,
+        "sampleQueries": [
+          {
+            "query": "test query",
+            "results": 0,
+            "topScore": 0
+          },
+          {
+            "query": "sample text",
+            "results": 0,
+            "topScore": 0
+          },
+          {
+            "query": "information",
+            "results": 0,
+            "topScore": 0
+          }
+        ]
+      }
+    },
+    {
+      "testId": "test_medium_1757219338517",
+      "timestamp": "2025-09-07T04:29:01.015Z",
+      "input": {
+        "text": "# Product Requirements Document: AI-Powered Email Assistant\n\n    ## Overview\n    We are building an intelligent email assistant that helps users manage their inbox more efficiently. The system will use natural language processing and machine learning to categorize, prioritize, and suggest responses to emails.\n\n    ## Core Features\n    1. **Smart Categorization**: Automatically categorize emails into predefined categories (Work, Personal, Promotions, etc.)\n    2. **Priority Detection**: Identify high-priority emails that need immediate attention\n    3. **Response Suggestions**: Generate contextual response suggestions based on email content\n    4. **Meeting Extraction**: Extract meeting details and automatically create calendar events\n    5. **Follow-up Reminders**: Set intelligent reminders for emails that need follow-up\n\n    ## Technical Architecture\n    The system will be built using a microservices architecture with the following components:\n    - Email Processing Service: Handles incoming emails and extracts metadata\n    - NLP Service: Performs text analysis and classification\n    - ML Service: Runs machine learning models for priority detection and response generation\n    - Notification Service: Manages user notifications and reminders\n    - API Gateway: Handles authentication and request routing\n\n    ## Implementation Timeline\n    Phase 1 (Months 1-2): Basic email categorization and priority detection\n    Phase 2 (Months 3-4): Response suggestions and meeting extraction\n    Phase 3 (Months 5-6): Follow-up reminders and advanced features",
+        "textType": "medium",
+        "originalLength": 1568,
+        "originalTokens": 301
+      },
+      "preprocessing": {
+        "cleanedText": "# Product Requirements Document: AI-Powered Email Assistant\n\n  ## Overview\n  We are building an intelligent email assistant that helps users manage their inbox more efficiently. The system will use natural language processing and machine learning to categorize, prioritize, and suggest responses to emails.\n\n  ## Core Features\n  1. **Smart Categorization**: Automatically categorize emails into predefined categories (Work, Personal, Promotions, etc.)\n  2. **Priority Detection**: Identify high-priority emails that need immediate attention\n  3. **Response Suggestions**: Generate contextual response suggestions based on email content\n  4. **Meeting Extraction**: Extract meeting details and automatically create calendar events\n  5. **Follow-up Reminders**: Set intelligent reminders for emails that need follow-up\n\n  ## Technical Architecture\n  The system will be built using a microservices architecture with the following components:\n  - Email Processing Service: Handles incoming emails and extracts metadata\n  - NLP Service: Performs text analysis and classification\n  - ML Service: Runs machine learning models for priority detection and response generation\n  - Notification Service: Manages user notifications and reminders\n  - API Gateway: Handles authentication and request routing\n\n  ## Implementation Timeline\n  Phase 1 (Months 1-2): Basic email categorization and priority detection\n  Phase 2 (Months 3-4): Response suggestions and meeting extraction\n  Phase 3 (Months 5-6): Follow-up reminders and advanced features",
+        "cleanedLength": 1530,
+        "cleanedTokens": 301,
+        "changes": [
+          "Length changed: 1568 → 1530"
+        ]
+      },
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "warnings": []
+      },
+      "chunking": {
+        "strategy": "token-aware",
+        "chunkCount": 2,
+        "chunks": [
+          {
+            "index": 0,
+            "text": "# Product Requirements Document: AI-Powered Email Assistant\n\n  ## Overview\n  We are building an intelligent email assistant that helps users manage their inbox more efficiently. The system will use natural language processing and machine learning to categorize, prioritize, and suggest responses to emails.\n\n  ## Core Features\n  1. **Smart Categorization**: Automatically categorize emails into predefined categories (Work, Personal, Promotions, etc.)\n  2. **Priority Detection**: Identify high-priority emails that need immediate attention\n  3. **Response Suggestions**: Generate contextual response suggestions based on email content\n  4. **Meeting Extraction**: Extract meeting details and automatically create calendar events\n  5. **Follow-up Reminders**: Set intelligent reminders for emails that need follow-up",
+            "tokens": 157,
+            "length": 816
+          },
+          {
+            "index": 1,
+            "text": " **Meeting Extraction**: Extract meeting details and automatically create calendar events\n  5. **Follow-up Reminders**: Set intelligent reminders for emails that need follow-up ## Technical Architecture\n  The system will be built using a microservices architecture with the following components:\n  - Email Processing Service: Handles incoming emails and extracts metadata\n  - NLP Service: Performs text analysis and classification\n  - ML Service: Runs machine learning models for priority detection and response generation\n  - Notification Service: Manages user notifications and reminders\n  - API Gateway: Handles authentication and request routing\n\n  ## Implementation Timeline\n  Phase 1 (Months 1-2): Basic email categorization and priority detection\n  Phase 2 (Months 3-4): Response suggestions and meeting extraction\n  Phase 3 (Months 5-6): Follow-up reminders and advanced features",
+            "tokens": 174,
+            "length": 887
+          }
+        ],
+        "totalTokens": 331,
+        "oversizedChunks": [],
+        "config": {
+          "maxTokens": 300,
+          "overlapPercent": 15,
+          "minTokens": 50
+        }
+      },
+      "embeddings": {
+        "dense": {
+          "model": "text-embedding-3-small",
+          "provider": "openai",
+          "dimensions": 1536,
+          "generationTimeMs": 312.5,
+          "embeddings": [
+            {
+              "chunkIndex": 0,
+              "vectorLength": 1536,
+              "sampleValues": [
+                -0.01162400096654892,
+                0.02609998546540737,
+                0.029359398409724236,
+                0.016864987090229988,
+                0.0060157133266329765
+              ]
+            },
+            {
+              "chunkIndex": 1,
+              "vectorLength": 1536,
+              "sampleValues": [
+                -0.029250148683786392,
+                0.034644536674022675,
+                0.060752324759960175,
+                -0.02385576069355011,
+                -0.026945751160383224
+              ]
+            }
+          ]
+        },
+        "sparse": {
+          "model": "pinecone-sparse-english-v0",
+          "provider": "pinecone",
+          "generationTimeMs": 312.5,
+          "embeddings": [
+            {
+              "chunkIndex": 0,
+              "indicesCount": 80,
+              "valuesCount": 80,
+              "sampleIndices": [
+                19522071,
+                38498484,
+                127561122,
+                152217691,
+                189262593,
+                212545020,
+                238655044,
+                263289147,
+                264741300,
+                286431791
+              ],
+              "sampleValues": [
+                0.42578125,
+                3.4101562,
+                1.9599609,
+                0.40039062,
+                0.4326172,
+                1.5400391,
+                1.3759766,
+                2.3671875,
+                0.7792969,
+                0.59521484
+              ]
+            },
+            {
+              "chunkIndex": 1,
+              "indicesCount": 76,
+              "valuesCount": 76,
+              "sampleIndices": [
+                19522071,
+                38498484,
+                53483937,
+                127561122,
+                180848622,
+                212545020,
+                213600005,
+                263289147,
+                264741300,
+                460004444
+              ],
+              "sampleValues": [
+                0.52978516,
+                2.7675781,
+                0.96777344,
+                1.7177734,
+                3.203125,
+                3.734375,
+                0.6357422,
+                1.3134766,
+                0.8173828,
+                1.5341797
+              ]
+            }
+          ]
+        }
+      },
+      "storage": {
+        "dupeId": "test_dupe_1757219339148",
+        "kbId": "test_kb_1757219339148",
+        "namespace": "global",
+        "denseIndex": "dupe-dense-openai-dev",
+        "sparseIndex": "dupe-sparse-dev",
+        "vectorIds": [],
+        "metadata": {
+          "title": "Test medium text",
+          "fileType": "medium"
+        },
+        "storageTimeMs": 417,
+        "success": true
+      },
+      "performance": {
+        "totalTimeMs": 2498,
+        "preprocessingTimeMs": 0,
+        "chunkingTimeMs": 4,
+        "embeddingTimeMs": 625,
+        "storageTimeMs": 417
+      },
+      "verification": {
+        "canRetrieve": false,
+        "retrievedVectors": 0,
+        "sampleQueries": [
+          {
+            "query": "test query",
+            "results": 0,
+            "topScore": 0
+          },
+          {
+            "query": "sample text",
+            "results": 0,
+            "topScore": 0
+          },
+          {
+            "query": "information",
+            "results": 0,
+            "topScore": 0
+          }
+        ]
+      }
+    },
+    {
+      "testId": "test_large_1757219341015",
+      "timestamp": "2025-09-07T04:29:04.620Z",
+      "input": {
+        "text": "# Comprehensive Guide to Modern Web Development\n\n    ## Introduction\n    Web development has evolved significantly over the past decade. What started as simple HTML pages has transformed into complex, interactive applications that rival desktop software in functionality and user experience. This comprehensive guide will walk you through the modern web development landscape, covering everything from fundamental concepts to advanced techniques.\n\n    ## Chapter 1: Frontend Technologies\n\n    ### HTML5 and Semantic Markup\n    HTML5 introduced numerous semantic elements that make web pages more accessible and SEO-friendly. Elements like <header>, <nav>, <main>, <article>, <section>, and <footer> provide clear structure to web documents. These semantic elements help screen readers navigate content more effectively and give search engines better understanding of page structure.\n\n    The introduction of new input types in HTML5 has also improved user experience significantly. Input types like email, tel, date, and number provide better mobile keyboard experiences and built-in validation. The placeholder attribute offers helpful hints to users, while the required attribute ensures form validation without JavaScript.\n\n    ### CSS3 and Modern Styling\n    CSS3 brought revolutionary changes to web styling. Flexbox and CSS Grid have made complex layouts much easier to implement and maintain. Flexbox excels at one-dimensional layouts and component-level design, while CSS Grid handles two-dimensional layouts with ease.\n\n    CSS Custom Properties (CSS Variables) have introduced dynamic styling capabilities that were previously only possible with preprocessors. These variables can be manipulated with JavaScript, enabling dynamic theming and responsive design patterns.\n\n    Animation capabilities in CSS3 have reduced the need for JavaScript-based animations in many cases. CSS transitions and keyframe animations provide smooth, performant animations that are hardware-accelerated on most modern devices.\n\n    ### JavaScript and Modern Frameworks\n    JavaScript has undergone massive improvements with ES6+ features. Arrow functions, destructuring, template literals, and async/await have made JavaScript code more readable and maintainable. Modules have brought proper code organization to JavaScript applications.\n\n    React has revolutionized how we think about user interfaces. Its component-based architecture promotes reusability and maintainability. The virtual DOM concept provides excellent performance while keeping the programming model simple and predictable.\n\n    Vue.js offers a gentler learning curve while still providing powerful features. Its template syntax is familiar to developers coming from traditional HTML/CSS backgrounds, and its progressive adoption model makes it easy to integrate into existing projects.\n\n    Angular provides a complete framework solution with built-in routing, HTTP client, forms handling, and more. Its TypeScript-first approach brings strong typing to large-scale applications.\n\n    ## Chapter 2: Backend Technologies\n\n    ### Node.js and Server-Side JavaScript\n    Node.js has enabled JavaScript developers to work on both frontend and backend, creating full-stack JavaScript applications. Its event-driven, non-blocking I/O model makes it particularly well-suited for I/O-intensive applications like web servers and APIs.\n\n    Express.js remains the most popular Node.js framework, providing a minimal and flexible foundation for web applications. Its middleware system allows for modular application architecture and easy integration of third-party services.\n\n    ### Database Technologies\n    SQL databases like PostgreSQL and MySQL continue to be reliable choices for applications requiring ACID transactions and complex queries. PostgreSQL's JSON support bridges the gap between relational and document databases.\n\n    NoSQL databases like MongoDB offer flexibility for applications with evolving schemas. Their document-based storage model aligns well with JavaScript objects, making them popular in Node.js applications.\n\n    Redis serves as an excellent caching layer and session store. Its in-memory storage provides extremely fast read/write operations, making it ideal for high-performance applications.\n\n    ### API Design and RESTful Services\n    RESTful API design has become the standard for web services. Following REST principles creates predictable, cacheable, and scalable APIs. Proper HTTP status codes, clear resource naming, and consistent response formats improve API usability.\n\n    GraphQL has emerged as an alternative to REST, offering more flexible data fetching. Clients can request exactly the data they need, reducing over-fetching and under-fetching problems common with REST APIs.\n\n    ## Chapter 3: Development Tools and Workflow\n\n    ### Version Control with Git\n    Git has become the de facto standard for version control in software development. Understanding branching strategies like Git Flow or GitHub Flow is crucial for team collaboration. Pull requests provide code review opportunities and maintain code quality.\n\n    ### Build Tools and Module Bundlers\n    Webpack has been the dominant module bundler, handling not just JavaScript but also CSS, images, and other assets. Its plugin system provides extensive customization options for complex build processes.\n\n    Vite has gained popularity as a faster alternative, leveraging native ES modules for development and Rollup for production builds. Its speed improvements significantly enhance developer experience.\n\n    ### Testing Strategies\n    Unit testing with frameworks like Jest ensures individual components work correctly. Integration tests verify that different parts of the application work together properly. End-to-end testing with tools like Cypress or Playwright validates complete user workflows.\n\n    Test-driven development (TDD) encourages writing tests before implementation, leading to better code design and higher test coverage. Continuous integration pipelines automatically run tests on every code change, catching issues early.\n\n    ## Chapter 4: Performance and Optimization\n\n    ### Frontend Performance\n    Code splitting allows applications to load only the necessary code for each page, reducing initial bundle sizes. Lazy loading of images and components improves perceived performance by loading content as needed.\n\n    Service workers enable offline functionality and background synchronization. They can cache resources and API responses, providing a native app-like experience even with poor network connectivity.\n\n    ### Backend Performance\n    Database optimization through proper indexing, query optimization, and connection pooling significantly impacts application performance. Monitoring slow queries and optimizing them is crucial for scalable applications.\n\n    Caching strategies at multiple levels (browser, CDN, application, database) reduce server load and improve response times. Redis or Memcached can cache frequently accessed data and computed results.\n\n    ## Chapter 5: Security Considerations\n\n    ### Authentication and Authorization\n    JSON Web Tokens (JWT) provide a stateless authentication mechanism suitable for distributed systems. Proper token management, including secure storage and refresh token strategies, is essential for security.\n\n    OAuth 2.0 enables secure third-party authentication, allowing users to log in with existing accounts from Google, Facebook, or other providers. This reduces password fatigue and improves user experience.\n\n    ### Data Protection\n    HTTPS encryption is mandatory for modern web applications. It protects data in transit and is required for many browser features like service workers and geolocation APIs.\n\n    Input validation and sanitization prevent injection attacks. Both client-side and server-side validation are necessary, as client-side validation can be bypassed.\n\n    Cross-Site Request Forgery (CSRF) protection and Content Security Policy (CSP) headers provide additional security layers against common web vulnerabilities.\n\n    ## Conclusion\n    Modern web development requires understanding a broad range of technologies and concepts. While the landscape continues to evolve rapidly, focusing on fundamental principles like performance, security, and user experience will serve developers well regardless of specific technology choices.\n\n    The key to success in web development is continuous learning and adaptation. New frameworks and tools emerge regularly, but understanding the underlying principles makes it easier to evaluate and adopt new technologies when appropriate.\n\n    Building maintainable, scalable, and secure web applications requires careful consideration of architecture, tooling, and best practices. By following established patterns and staying current with industry trends, developers can create applications that provide excellent user experiences while remaining maintainable and secure.",
+        "textType": "large",
+        "originalLength": 8993,
+        "originalTokens": 1512
+      },
+      "preprocessing": {
+        "cleanedText": "# Comprehensive Guide to Modern Web Development\n\n  ## Introduction\n  Web development has evolved significantly over the past decade. What started as simple HTML pages has transformed into complex, interactive applications that rival desktop software in functionality and user experience. This comprehensive guide will walk you through the modern web development landscape, covering everything from fundamental concepts to advanced techniques.\n\n  ## Chapter 1: Frontend Technologies\n\n  ### HTML5 and Semantic Markup\n  HTML5 introduced numerous semantic elements that make web pages more accessible and SEO-friendly. Elements like <header>, <nav>, <main>, <article>, <section>, and <footer> provide clear structure to web documents. These semantic elements help screen readers navigate content more effectively and give search engines better understanding of page structure.\n\n  The introduction of new input types in HTML5 has also improved user experience significantly. Input types like email, tel, date, and number provide better mobile keyboard experiences and built-in validation. The placeholder attribute offers helpful hints to users, while the required attribute ensures form validation without JavaScript.\n\n  ### CSS3 and Modern Styling\n  CSS3 brought revolutionary changes to web styling. Flexbox and CSS Grid have made complex layouts much easier to implement and maintain. Flexbox excels at one-dimensional layouts and component-level design, while CSS Grid handles two-dimensional layouts with ease.\n\n  CSS Custom Properties (CSS Variables) have introduced dynamic styling capabilities that were previously only possible with preprocessors. These variables can be manipulated with JavaScript, enabling dynamic theming and responsive design patterns.\n\n  Animation capabilities in CSS3 have reduced the need for JavaScript-based animations in many cases. CSS transitions and keyframe animations provide smooth, performant animations that are hardware-accelerated on most modern devices.\n\n  ### JavaScript and Modern Frameworks\n  JavaScript has undergone massive improvements with ES6+ features. Arrow functions, destructuring, template literals, and async/await have made JavaScript code more readable and maintainable. Modules have brought proper code organization to JavaScript applications.\n\n  React has revolutionized how we think about user interfaces. Its component-based architecture promotes reusability and maintainability. The virtual DOM concept provides excellent performance while keeping the programming model simple and predictable.\n\n  Vue.js offers a gentler learning curve while still providing powerful features. Its template syntax is familiar to developers coming from traditional HTML/CSS backgrounds, and its progressive adoption model makes it easy to integrate into existing projects.\n\n  Angular provides a complete framework solution with built-in routing, HTTP client, forms handling, and more. Its TypeScript-first approach brings strong typing to large-scale applications.\n\n  ## Chapter 2: Backend Technologies\n\n  ### Node.js and Server-Side JavaScript\n  Node.js has enabled JavaScript developers to work on both frontend and backend, creating full-stack JavaScript applications. Its event-driven, non-blocking I/O model makes it particularly well-suited for I/O-intensive applications like web servers and APIs.\n\n  Express.js remains the most popular Node.js framework, providing a minimal and flexible foundation for web applications. Its middleware system allows for modular application architecture and easy integration of third-party services.\n\n  ### Database Technologies\n  SQL databases like PostgreSQL and MySQL continue to be reliable choices for applications requiring ACID transactions and complex queries. PostgreSQL's JSON support bridges the gap between relational and document databases.\n\n  NoSQL databases like MongoDB offer flexibility for applications with evolving schemas. Their document-based storage model aligns well with JavaScript objects, making them popular in Node.js applications.\n\n  Redis serves as an excellent caching layer and session store. Its in-memory storage provides extremely fast read/write operations, making it ideal for high-performance applications.\n\n  ### API Design and RESTful Services\n  RESTful API design has become the standard for web services. Following REST principles creates predictable, cacheable, and scalable APIs. Proper HTTP status codes, clear resource naming, and consistent response formats improve API usability.\n\n  GraphQL has emerged as an alternative to REST, offering more flexible data fetching. Clients can request exactly the data they need, reducing over-fetching and under-fetching problems common with REST APIs.\n\n  ## Chapter 3: Development Tools and Workflow\n\n  ### Version Control with Git\n  Git has become the de facto standard for version control in software development. Understanding branching strategies like Git Flow or GitHub Flow is crucial for team collaboration. Pull requests provide code review opportunities and maintain code quality.\n\n  ### Build Tools and Module Bundlers\n  Webpack has been the dominant module bundler, handling not just JavaScript but also CSS, images, and other assets. Its plugin system provides extensive customization options for complex build processes.\n\n  Vite has gained popularity as a faster alternative, leveraging native ES modules for development and Rollup for production builds. Its speed improvements significantly enhance developer experience.\n\n  ### Testing Strategies\n  Unit testing with frameworks like Jest ensures individual components work correctly. Integration tests verify that different parts of the application work together properly. End-to-end testing with tools like Cypress or Playwright validates complete user workflows.\n\n  Test-driven development (TDD) encourages writing tests before implementation, leading to better code design and higher test coverage. Continuous integration pipelines automatically run tests on every code change, catching issues early.\n\n  ## Chapter 4: Performance and Optimization\n\n  ### Frontend Performance\n  Code splitting allows applications to load only the necessary code for each page, reducing initial bundle sizes. Lazy loading of images and components improves perceived performance by loading content as needed.\n\n  Service workers enable offline functionality and background synchronization. They can cache resources and API responses, providing a native app-like experience even with poor network connectivity.\n\n  ### Backend Performance\n  Database optimization through proper indexing, query optimization, and connection pooling significantly impacts application performance. Monitoring slow queries and optimizing them is crucial for scalable applications.\n\n  Caching strategies at multiple levels (browser, CDN, application, database) reduce server load and improve response times. Redis or Memcached can cache frequently accessed data and computed results.\n\n  ## Chapter 5: Security Considerations\n\n  ### Authentication and Authorization\n  JSON Web Tokens (JWT) provide a stateless authentication mechanism suitable for distributed systems. Proper token management, including secure storage and refresh token strategies, is essential for security.\n\n  OAuth 2.0 enables secure third-party authentication, allowing users to log in with existing accounts from Google, Facebook, or other providers. This reduces password fatigue and improves user experience.\n\n  ### Data Protection\n  HTTPS encryption is mandatory for modern web applications. It protects data in transit and is required for many browser features like service workers and geolocation APIs.\n\n  Input validation and sanitization prevent injection attacks. Both client-side and server-side validation are necessary, as client-side validation can be bypassed.\n\n  Cross-Site Request Forgery (CSRF) protection and Content Security Policy (CSP) headers provide additional security layers against common web vulnerabilities.\n\n  ## Conclusion\n  Modern web development requires understanding a broad range of technologies and concepts. While the landscape continues to evolve rapidly, focusing on fundamental principles like performance, security, and user experience will serve developers well regardless of specific technology choices.\n\n  The key to success in web development is continuous learning and adaptation. New frameworks and tools emerge regularly, but understanding the underlying principles makes it easier to evaluate and adopt new technologies when appropriate.\n\n  Building maintainable, scalable, and secure web applications requires careful consideration of architecture, tooling, and best practices. By following established patterns and staying current with industry trends, developers can create applications that provide excellent user experiences while remaining maintainable and secure.",
+        "cleanedLength": 8885,
+        "cleanedTokens": 1512,
+        "changes": [
+          "Length changed: 8993 → 8885"
+        ]
+      },
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "warnings": []
+      },
+      "chunking": {
+        "strategy": "token-aware",
+        "chunkCount": 9,
+        "chunks": [
+          {
+            "index": 0,
+            "text": "# Comprehensive Guide to Modern Web Development\n\n  ## Introduction\n  Web development has evolved significantly over the past decade. What started as simple HTML pages has transformed into complex, interactive applications that rival desktop software in functionality and user experience. This comprehensive guide will walk you through the modern web development landscape, covering everything from fundamental concepts to advanced techniques.\n\n  ## Chapter 1: Frontend Technologies\n\n  ### HTML5 and Semantic Markup\n  HTML5 introduced numerous semantic elements that make web pages more accessible and SEO-friendly. Elements like <header>, <nav>, <main>, <article>, <section>, and <footer> provide clear structure to web documents. These semantic elements help screen readers navigate content more effectively and give search engines better understanding of page structure.",
+            "tokens": 151,
+            "length": 872
+          },
+          {
+            "index": 1,
+            "text": "<header>, <nav>, <main>, <article>, <section>, and <footer> provide clear structure to web documents.  These semantic elements help screen readers navigate content more effectively and give search engines better understanding of page structure. The introduction of new input types in HTML5 has also improved user experience significantly. Input types like email, tel, date, and number provide better mobile keyboard experiences and built-in validation. The placeholder attribute offers helpful hints to users, while the required attribute ensures form validation without JavaScript.\n\n  ### CSS3 and Modern Styling\n  CSS3 brought revolutionary changes to web styling. Flexbox and CSS Grid have made complex layouts much easier to implement and maintain. Flexbox excels at one-dimensional layouts and component-level design, while CSS Grid handles two-dimensional layouts with ease.\n\n  CSS Custom Properties (CSS Variables) have introduced dynamic styling capabilities that were previously only possible with preprocessors. These variables can be manipulated with JavaScript, enabling dynamic theming and responsive design patterns.\n\n  Animation capabilities in CSS3 have reduced the need for JavaScript-based animations in many cases. CSS transitions and keyframe animations provide smooth, performant animations that are hardware-accelerated on most modern devices.",
+            "tokens": 241,
+            "length": 1365
+          },
+          {
+            "index": 2,
+            "text": "\n\n  Animation capabilities in CSS3 have reduced the need for JavaScript-based animations in many cases.  CSS transitions and keyframe animations provide smooth, performant animations that are hardware-accelerated on most modern devices. ### JavaScript and Modern Frameworks\n  JavaScript has undergone massive improvements with ES6+ features. Arrow functions, destructuring, template literals, and async/await have made JavaScript code more readable and maintainable. Modules have brought proper code organization to JavaScript applications.\n\n  React has revolutionized how we think about user interfaces. Its component-based architecture promotes reusability and maintainability. The virtual DOM concept provides excellent performance while keeping the programming model simple and predictable.\n\n  Vue.js offers a gentler learning curve while still providing powerful features. Its template syntax is familiar to developers coming from traditional HTML/CSS backgrounds, and its progressive adoption model makes it easy to integrate into existing projects.\n\n  Angular provides a complete framework solution with built-in routing, HTTP client, forms handling, and more. Its TypeScript-first approach brings strong typing to large-scale applications.\n\n  ## Chapter 2: Backend Technologies",
+            "tokens": 221,
+            "length": 1285
+          },
+          {
+            "index": 3,
+            "text": "\n\n  Angular provides a complete framework solution with built-in routing, HTTP client, forms handling, and more.  Its TypeScript-first approach brings strong typing to large-scale applications. ## Chapter 2: Backend Technologies ## Chapter 2: Backend Technologies\n\n  ### Node.js and Server-Side JavaScript\n  Node.js has enabled JavaScript developers to work on both frontend and backend, creating full-stack JavaScript applications. Its event-driven, non-blocking I/O model makes it particularly well-suited for I/O-intensive applications like web servers and APIs.\n\n  Express.js remains the most popular Node.js framework, providing a minimal and flexible foundation for web applications. Its middleware system allows for modular application architecture and easy integration of third-party services.\n\n  ### Database Technologies\n  SQL databases like PostgreSQL and MySQL continue to be reliable choices for applications requiring ACID transactions and complex queries. PostgreSQL's JSON support bridges the gap between relational and document databases.\n\n  NoSQL databases like MongoDB offer flexibility for applications with evolving schemas. Their document-based storage model aligns well with JavaScript objects, making them popular in Node.js applications.",
+            "tokens": 218,
+            "length": 1262
+          },
+          {
+            "index": 4,
+            "text": "\n\n  NoSQL databases like MongoDB offer flexibility for applications with evolving schemas.  Their document-based storage model aligns well with JavaScript objects, making them popular in Node. js applications. Redis serves as an excellent caching layer and session store. Its in-memory storage provides extremely fast read/write operations, making it ideal for high-performance applications.\n\n  ### API Design and RESTful Services\n  RESTful API design has become the standard for web services. Following REST principles creates predictable, cacheable, and scalable APIs. Proper HTTP status codes, clear resource naming, and consistent response formats improve API usability.\n\n  GraphQL has emerged as an alternative to REST, offering more flexible data fetching. Clients can request exactly the data they need, reducing over-fetching and under-fetching problems common with REST APIs.\n\n  ## Chapter 3: Development Tools and Workflow\n\n  ### Version Control with Git\n  Git has become the de facto standard for version control in software development. Understanding branching strategies like Git Flow or GitHub Flow is crucial for team collaboration. Pull requests provide code review opportunities and maintain code quality.",
+            "tokens": 217,
+            "length": 1222
+          },
+          {
+            "index": 5,
+            "text": " Understanding branching strategies like Git Flow or GitHub Flow is crucial for team collaboration.  Pull requests provide code review opportunities and maintain code quality. ### Build Tools and Module Bundlers\n  Webpack has been the dominant module bundler, handling not just JavaScript but also CSS, images, and other assets. Its plugin system provides extensive customization options for complex build processes.\n\n  Vite has gained popularity as a faster alternative, leveraging native ES modules for development and Rollup for production builds. Its speed improvements significantly enhance developer experience.\n\n  ### Testing Strategies\n  Unit testing with frameworks like Jest ensures individual components work correctly. Integration tests verify that different parts of the application work together properly. End-to-end testing with tools like Cypress or Playwright validates complete user workflows.\n\n  Test-driven development (TDD) encourages writing tests before implementation, leading to better code design and higher test coverage. Continuous integration pipelines automatically run tests on every code change, catching issues early.\n\n  ## Chapter 4: Performance and Optimization",
+            "tokens": 199,
+            "length": 1196
+          },
+          {
+            "index": 6,
+            "text": " Continuous integration pipelines automatically run tests on every code change, catching issues early. ## Chapter 4: Performance and Optimization ## Chapter 4: Performance and Optimization\n\n  ### Frontend Performance\n  Code splitting allows applications to load only the necessary code for each page, reducing initial bundle sizes. Lazy loading of images and components improves perceived performance by loading content as needed.\n\n  Service workers enable offline functionality and background synchronization. They can cache resources and API responses, providing a native app-like experience even with poor network connectivity.\n\n  ### Backend Performance\n  Database optimization through proper indexing, query optimization, and connection pooling significantly impacts application performance. Monitoring slow queries and optimizing them is crucial for scalable applications.\n\n  Caching strategies at multiple levels (browser, CDN, application, database) reduce server load and improve response times. Redis or Memcached can cache frequently accessed data and computed results.\n\n  ## Chapter 5: Security Considerations",
+            "tokens": 184,
+            "length": 1121
+          },
+          {
+            "index": 7,
+            "text": "Caching strategies at multiple levels (browser, CDN, application, database) reduce server load and improve response times.  Redis or Memcached can cache frequently accessed data and computed results. ## Chapter 5: Security Considerations ## Chapter 5: Security Considerations\n\n  ### Authentication and Authorization\n  JSON Web Tokens (JWT) provide a stateless authentication mechanism suitable for distributed systems. Proper token management, including secure storage and refresh token strategies, is essential for security.\n\n  OAuth 2.0 enables secure third-party authentication, allowing users to log in with existing accounts from Google, Facebook, or other providers. This reduces password fatigue and improves user experience.\n\n  ### Data Protection\n  HTTPS encryption is mandatory for modern web applications. It protects data in transit and is required for many browser features like service workers and geolocation APIs.\n\n  Input validation and sanitization prevent injection attacks. Both client-side and server-side validation are necessary, as client-side validation can be bypassed.\n\n  Cross-Site Request Forgery (CSRF) protection and Content Security Policy (CSP) headers provide additional security layers against common web vulnerabilities.",
+            "tokens": 227,
+            "length": 1256
+          },
+          {
+            "index": 8,
+            "text": "\n\n  Cross-Site Request Forgery (CSRF) protection and Content Security Policy (CSP) headers provide additional security layers against common web vulnerabilities. Cross-Site Request Forgery (CSRF) protection and Content Security Policy (CSP) headers provide additional security layers against common web vulnerabilities.\n\n  ## Conclusion\n  Modern web development requires understanding a broad range of technologies and concepts. While the landscape continues to evolve rapidly, focusing on fundamental principles like performance, security, and user experience will serve developers well regardless of specific technology choices.\n\n  The key to success in web development is continuous learning and adaptation. New frameworks and tools emerge regularly, but understanding the underlying principles makes it easier to evaluate and adopt new technologies when appropriate.\n\n  Building maintainable, scalable, and secure web applications requires careful consideration of architecture, tooling, and best practices. By following established patterns and staying current with industry trends, developers can create applications that provide excellent user experiences while remaining maintainable and secure.",
+            "tokens": 197,
+            "length": 1203
+          }
+        ],
+        "totalTokens": 1855,
+        "oversizedChunks": [],
+        "config": {
+          "maxTokens": 300,
+          "overlapPercent": 15,
+          "minTokens": 50
+        }
+      },
+      "embeddings": {
+        "dense": {
+          "model": "text-embedding-3-small",
+          "provider": "openai",
+          "dimensions": 1536,
+          "generationTimeMs": 520.5,
+          "embeddings": [
+            {
+              "chunkIndex": 0,
+              "vectorLength": 1536,
+              "sampleValues": [
+                -0.01046012993901968,
+                0.024731451645493507,
+                0.0005261775804683566,
+                0.03320338949561119,
+                0.042288895696401596
+              ]
+            },
+            {
+              "chunkIndex": 1,
+              "vectorLength": 1536,
+              "sampleValues": [
+                0.003303905250504613,
+                0.03710681200027466,
+                0.028909938409924507,
+                0.03818663954734802,
+                0.06611491739749908
+              ]
+            },
+            {
+              "chunkIndex": 2,
+              "vectorLength": 1536,
+              "sampleValues": [
+                -0.013985982164740562,
+                0.01901201158761978,
+                0.022992907091975212,
+                0.02606958895921707,
+                0.07919517904520035
+              ]
+            },
+            {
+              "chunkIndex": 3,
+              "vectorLength": 1536,
+              "sampleValues": [
+                -0.07683813571929932,
+                -0.012823831290006638,
+                0.016263093799352646,
+                0.00795329175889492,
+                0.07222449034452438
+              ]
+            },
+            {
+              "chunkIndex": 4,
+              "vectorLength": 1536,
+              "sampleValues": [
+                -0.01582018844783306,
+                0.03737477585673332,
+                0.0268279816955328,
+                0.011963525786995888,
+                0.07843755185604095
+              ]
+            },
+            {
+              "chunkIndex": 5,
+              "vectorLength": 1536,
+              "sampleValues": [
+                -0.003335481509566307,
+                0.03451524302363396,
+                0.046845514327287674,
+                0.021435154601931572,
+                0.03470567241311073
+              ]
+            },
+            {
+              "chunkIndex": 6,
+              "vectorLength": 1536,
+              "sampleValues": [
+                0.010291697457432747,
+                0.011534107849001884,
+                0.06298065185546875,
+                0.03201596066355705,
+                0.0393509604036808
+              ]
+            },
+            {
+              "chunkIndex": 7,
+              "vectorLength": 1536,
+              "sampleValues": [
+                -0.0116224130615592,
+                0.02632516622543335,
+                0.07511579245328903,
+                0.012327550910413265,
+                0.06002335995435715
+              ]
+            },
+            {
+              "chunkIndex": 8,
+              "vectorLength": 1536,
+              "sampleValues": [
+                -0.017525210976600647,
+                -0.014752930030226707,
+                0.08866412937641144,
+                0.028724247589707375,
+                0.06506921350955963
+              ]
+            }
+          ]
+        },
+        "sparse": {
+          "model": "pinecone-sparse-english-v0",
+          "provider": "pinecone",
+          "generationTimeMs": 520.5,
+          "embeddings": [
+            {
+              "chunkIndex": 0,
+              "indicesCount": 87,
+              "valuesCount": 87,
+              "sampleIndices": [
+                21141582,
+                48221463,
+                58671053,
+                131900689,
+                152217691,
+                177005927,
+                182014134,
+                242017537,
+                332723732,
+                481329573
+              ],
+              "sampleValues": [
+                0.36328125,
+                3.09375,
+                1.3242188,
+                0.1652832,
+                0.5,
+                1.0419922,
+                0.3137207,
+                2.2929688,
+                1.0009766,
+                3.4648438
+              ]
+            },
+            {
+              "chunkIndex": 1,
+              "indicesCount": 130,
+              "valuesCount": 130,
+              "sampleIndices": [
+                14784032,
+                43724027,
+                48221463,
+                58671053,
+                65572945,
+                131900689,
+                152217691,
+                182014134,
+                211040482,
+                239539473
+              ],
+              "sampleValues": [
+                1.4804688,
+                2.3105469,
+                4.4648438,
+                1.9667969,
+                2.0097656,
+                0.7763672,
+                0.6591797,
+                0.47705078,
+                0.98535156,
+                4.40625
+              ]
+            },
+            {
+              "chunkIndex": 2,
+              "indicesCount": 131,
+              "valuesCount": 131,
+              "sampleIndices": [
+                19522071,
+                43724027,
+                65439743,
+                70952882,
+                82883857,
+                108090961,
+                131900689,
+                149060006,
+                152217691,
+                176307731
+              ],
+              "sampleValues": [
+                0.7832031,
+                3.1699219,
+                1.1972656,
+                1.3681641,
+                0.79589844,
+                3.3691406,
+                0.8066406,
+                2.8300781,
+                0.4128418,
+                1.5859375
+              ]
+            },
+            {
+              "chunkIndex": 3,
+              "indicesCount": 120,
+              "valuesCount": 120,
+              "sampleIndices": [
+                3191576,
+                19522071,
+                65439743,
+                66354202,
+                97105711,
+                98601642,
+                131900689,
+                149060006,
+                152217691,
+                180848622
+              ],
+              "sampleValues": [
+                2.3945312,
+                1.1679688,
+                1.1884766,
+                0.61816406,
+                0.39135742,
+                1.4306641,
+                0.40649414,
+                3.2011719,
+                0.48168945,
+                1.5996094
+              ]
+            },
+            {
+              "chunkIndex": 4,
+              "indicesCount": 126,
+              "valuesCount": 126,
+              "sampleIndices": [
+                117848935,
+                126933960,
+                131900689,
+                152217691,
+                179413524,
+                264741300,
+                339478471,
+                345312046,
+                347010820,
+                374114094
+              ],
+              "sampleValues": [
+                0.11456299,
+                1.3544922,
+                0.53222656,
+                0.43530273,
+                1.3886719,
+                0.9316406,
+                0.97558594,
+                2.53125,
+                1.0410156,
+                1.8476562
+              ]
+            },
+            {
+              "chunkIndex": 5,
+              "indicesCount": 126,
+              "valuesCount": 126,
+              "sampleIndices": [
+                52788261,
+                98601642,
+                117848935,
+                126933960,
+                152217691,
+                164984899,
+                189262593,
+                221691567,
+                231591370,
+                256766001
+              ],
+              "sampleValues": [
+                0.5205078,
+                1.3339844,
+                0.21826172,
+                2.6523438,
+                0.60253906,
+                2.0878906,
+                0.83984375,
+                2.125,
+                2.4726562,
+                1.9296875
+              ]
+            },
+            {
+              "chunkIndex": 6,
+              "indicesCount": 111,
+              "valuesCount": 111,
+              "sampleIndices": [
+                75914091,
+                117848935,
+                152217691,
+                160273134,
+                221691567,
+                256766001,
+                260886495,
+                332723732,
+                336316205,
+                446656910
+              ],
+              "sampleValues": [
+                0.8125,
+                0.11218262,
+                0.49975586,
+                1.40625,
+                4.3320312,
+                3.8789062,
+                2.1269531,
+                1.4765625,
+                1.7148438,
+                2.5644531
+              ]
+            },
+            {
+              "chunkIndex": 7,
+              "indicesCount": 124,
+              "valuesCount": 124,
+              "sampleIndices": [
+                19522071,
+                21141582,
+                62396946,
+                75914091,
+                93074962,
+                117848935,
+                131900689,
+                136345932,
+                146955813,
+                152217691
+              ],
+              "sampleValues": [
+                1.5546875,
+                0.25805664,
+                2.3730469,
+                1.3271484,
+                2.5136719,
+                0.296875,
+                0.4338379,
+                1.7392578,
+                1.9667969,
+                0.5234375
+              ]
+            },
+            {
+              "chunkIndex": 8,
+              "indicesCount": 100,
+              "valuesCount": 100,
+              "sampleIndices": [
+                55762248,
+                93074962,
+                111228364,
+                126933960,
+                131900689,
+                136345932,
+                146955813,
+                152217691,
+                180848622,
+                201047864
+              ],
+              "sampleValues": [
+                1.5820312,
+                4.953125,
+                2.9863281,
+                1.1152344,
+                0.4140625,
+                2.8867188,
+                4.0078125,
+                0.32861328,
+                1.1533203,
+                1.3876953
+              ]
+            }
+          ]
+        }
+      },
+      "storage": {
+        "dupeId": "test_dupe_1757219342074",
+        "kbId": "test_kb_1757219342074",
+        "namespace": "global",
+        "denseIndex": "dupe-dense-openai-dev",
+        "sparseIndex": "dupe-sparse-dev",
+        "vectorIds": [],
+        "metadata": {
+          "title": "Test large text",
+          "fileType": "large"
+        },
+        "storageTimeMs": 441,
+        "success": true
+      },
+      "performance": {
+        "totalTimeMs": 3605,
+        "preprocessingTimeMs": 1,
+        "chunkingTimeMs": 12,
+        "embeddingTimeMs": 1041,
+        "storageTimeMs": 441
+      },
+      "verification": {
+        "canRetrieve": false,
+        "retrievedVectors": 0,
+        "sampleQueries": [
+          {
+            "query": "test query",
+            "results": 0,
+            "topScore": 0
+          },
+          {
+            "query": "web development",
+            "results": 0,
+            "topScore": 0
+          },
+          {
+            "query": "information",
+            "results": 0,
+            "topScore": 0
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -290,36 +290,39 @@ export default function ViewKB() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50/80 via-stone-50 to-yellow-50/60">
-      <div className="max-w-6xl mx-auto px-6 py-8">
+      <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <button
-            onClick={() => navigate('/kbmanager')}
-            className="flex items-center space-x-2 text-stone-600 hover:text-stone-900 transition-colors"
-          >
-            <FiArrowLeft className="w-4 h-4" />
-            <span className="text-sm font-medium">Back to Knowledge Bases</span>
-          </button>
+        <div className="flex items-center justify-between mb-12 mt-5">
+          <div>
+            <button
+              onClick={() => navigate('/kbmanager')}
+              className="flex items-center gap-2 text-stone-600 hover:text-stone-900 transition-colors text-sm font-medium mb-3"
+            >
+              <FiArrowLeft className="w-4 h-4" />
+              <span>Back to My Dupe</span>
+            </button>
+            <h1 className="text-3xl font-light text-stone-900 tracking-tight">{kb?.name || 'Loading...'}</h1>
+          </div>
 
           {kb && (
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center gap-4">
               <button
                 onClick={() => navigate(`/kb/${id}/add-content`, { state: { kb } })}
-                className="flex items-center space-x-2 px-4 py-2 bg-stone-800 text-white rounded-lg hover:bg-stone-900 transition-colors text-sm font-medium"
+                className="flex items-center gap-2 px-4 py-2 bg-stone-800 hover:bg-stone-700 text-white rounded-2xl transition-colors text-sm font-medium"
               >
                 <FiDownload className="w-4 h-4" />
                 <span>Add Content</span>
               </button>
               <button
                 onClick={() => setShowShareModal(true)}
-                className="flex items-center space-x-2 px-3 py-2 text-stone-700 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
+                className="flex items-center gap-2 px-4 py-2 bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-2xl transition-colors text-sm font-medium"
               >
                 <FiShare2 className="w-4 h-4" />
                 <span>Share</span>
               </button>
               <button
                 onClick={handleDeleteKB}
-                className="flex items-center space-x-2 px-3 py-2 text-stone-600 border border-stone-300 rounded-lg hover:bg-stone-50 transition-colors text-sm font-medium"
+                className="flex items-center gap-2 px-4 py-2 bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-2xl transition-colors text-sm font-medium"
               >
                 <FiTrash2 className="w-4 h-4" />
                 <span>Delete</span>
@@ -328,81 +331,25 @@ export default function ViewKB() {
           )}
         </div>
 
-        {/* Knowledge Base Header */}
-        <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl p-6 mb-6">
-          <div className="flex items-start">
-            <div className="flex-1">
-              <div className="flex items-center space-x-3 mb-2">
-                {editingKBTitle ? (
-                  <div className="flex items-center space-x-2 flex-1">
-                    <input
-                      type="text"
-                      value={editedKBTitle}
-                      onChange={(e) => setEditedKBTitle(e.target.value)}
-                      className="text-2xl font-medium text-stone-900 bg-transparent border-b-2 border-stone-300 focus:border-stone-800 focus:outline-none flex-1"
-                      autoFocus
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') saveKBTitle()
-                        if (e.key === 'Escape') cancelKBTitleEdit()
-                      }}
-                    />
-                    <button
-                      onClick={saveKBTitle}
-                      disabled={kbUpdating}
-                      className="p-1 text-green-600 hover:text-green-800 disabled:opacity-50"
-                    >
-                      {kbUpdating ? (
-                        <div className="w-4 h-4 border-2 border-green-600 border-t-transparent rounded-full animate-spin"></div>
-                      ) : (
-                        <FiCheck className="w-4 h-4" />
-                      )}
-                    </button>
-                    <button
-                      onClick={cancelKBTitleEdit}
-                      className="p-1 text-stone-500 hover:text-stone-700"
-                    >
-                      <FiXCircle className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center space-x-2">
-                    <h1 className="text-2xl font-medium text-stone-900">{kb.name}</h1>
-                    <button
-                      onClick={startEditingKBTitle}
-                      className="p-1 text-stone-400 hover:text-stone-600 transition-colors"
-                    >
-                      <FiEdit2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {kb.description && <p className="text-stone-600 mb-4">{kb.description}</p>}
-
-              <div className="flex items-center space-x-6 text-sm text-stone-500">
-                <div className="flex items-center space-x-2">
-                  <FiFileText className="w-4 h-4" />
-                  <span>{knowledgeItems.length} items</span>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <FiCalendar className="w-4 h-4" />
-                  <span>
-                    Updated {new Date(kb.updated_at || kb.created_at).toLocaleDateString()}
-                  </span>
-                </div>
-              </div>
-            </div>
+        {/* Content Stats */}
+        <div className="mb-6">
+          <div className="flex items-center gap-4 text-sm text-stone-500">
+            <span>{knowledgeItems.length} items</span>
+            <span>•</span>
+            <span>Updated {new Date(kb?.updated_at || kb?.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
           </div>
         </div>
 
+
         {/* Content Section */}
-        <div className="bg-white/80 backdrop-blur border border-stone-200/60 rounded-xl">
-          <div className="p-6 border-b border-stone-200/50">
+        <div className="bg-white/90 backdrop-blur-sm rounded-xl border border-stone-800">
+          <div className="p-4 border-b border-stone-200/50">
             <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <h3 className="font-medium text-stone-900 text-base">Content Library</h3>
+              <div>
+                <h3 className="text-lg font-medium text-stone-900">Content Library</h3>
+                <p className="text-stone-600 text-sm mt-1">Manage and organize your knowledge content</p>
               </div>
-              <div className="flex items-center space-x-3">
+              <div className="flex items-center gap-3">
                 <div className="relative">
                   <FiSearch className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-stone-400" />
                   <input
@@ -410,26 +357,19 @@ export default function ViewKB() {
                     placeholder="Search content..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 pr-4 py-2 text-sm border border-stone-300 rounded-lg focus:ring-2 focus:ring-stone-800 focus:border-transparent"
+                    className="pl-10 pr-4 py-2 text-sm border border-stone-300 rounded-xl focus:ring-2 focus:ring-stone-800 focus:border-transparent bg-stone-50"
                   />
                 </div>
-                {/* <button
-                  onClick={() => navigate(`/kb/${id}/add-content`)}
-                  className="flex items-center space-x-2 px-3 py-2 rounded-lg transition-colors text-sm font-medium text-white bg-stone-800 hover:bg-stone-900"
-                >
-                  <FiDownload className="w-4 h-4" />
-                  <span>Add Content</span>
-                </button> */}
               </div>
             </div>
           </div>
-          <div className="p-6">
+          <div className="max-h-[32rem] overflow-y-auto">
             {filteredItems.length > 0 ? (
-              <div className="space-y-3">
+              <div className="space-y-2 p-4">
                 {filteredItems.map((item) => (
                   <div
                     key={item.id}
-                    className={`p-4 border border-stone-200/60 rounded-lg transition-colors ${
+                    className={`p-3 border border-stone-200/60 rounded-lg transition-colors ${
                       editingItem === item.id ? 'bg-stone-50' : 'hover:bg-stone-50/40'
                     }`}
                   >
@@ -437,7 +377,6 @@ export default function ViewKB() {
                       // Edit mode
                       <div className="space-y-4">
                         <div className="flex items-center space-x-3">
-                          <span className="text-lg">{getSourceTypeIcon(item.source_type)}</span>
                           <div className="flex-1">
                             <input
                               type="text"
@@ -489,7 +428,6 @@ export default function ViewKB() {
                         onClick={() => handleViewContent(item)}
                       >
                         <div className="flex items-center space-x-3">
-                          <span className="text-lg">{getSourceTypeIcon(item.source_type)}</span>
                           <div>
                             <p className="font-medium text-stone-900 text-sm">
                               {item.title || 'Untitled Content'}
@@ -501,8 +439,8 @@ export default function ViewKB() {
                                 ` • ${Math.round(item.raw_text.length / 100) * 100} chars`}
                             </p>
                             {item.raw_text && (
-                              <p className="text-xs text-stone-400 mt-1 truncate max-w-md">
-                                {item.raw_text.substring(0, 120)}...
+                              <p className="text-xs text-stone-400 mt-1 line-clamp-3 max-w-2xl">
+                                {item.raw_text.substring(0, 300)}...
                               </p>
                             )}
                           </div>
@@ -542,24 +480,27 @@ export default function ViewKB() {
                 ))}
               </div>
             ) : knowledgeItems.length === 0 ? (
-              <div className="text-center py-12">
-                <div className="w-16 h-16 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-                  <FiFileText className="w-8 h-8 text-stone-400" />
+              <div className="text-center py-12 p-4">
+                <div className="w-12 h-12 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-3">
+                  <FiFileText className="w-6 h-6 text-stone-400" />
                 </div>
-                <p className="text-stone-500 mb-4">No content in this knowledge base yet.</p>
+                <h3 className="text-base font-medium text-stone-900 mb-1">No content yet</h3>
+                <p className="text-stone-500 text-sm mb-4">Start building your knowledge base by adding content</p>
                 <button
                   onClick={() => navigate(`/kb/${id}/add-content`, { state: { kb } })}
-                  className="px-4 py-2 text-white rounded-lg text-sm font-medium transition-colors bg-stone-800 hover:bg-stone-900"
+                  className="inline-flex items-center gap-2 px-3 py-2 bg-stone-800 hover:bg-stone-700 text-white rounded-xl transition-colors text-sm font-medium"
                 >
+                  <FiDownload size={12} />
                   Add Your First Content
                 </button>
               </div>
             ) : (
-              <div className="text-center py-12">
-                <div className="w-16 h-16 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-                  <FiSearch className="w-8 h-8 text-stone-400" />
+              <div className="text-center py-12 p-4">
+                <div className="w-12 h-12 bg-stone-100 rounded-xl flex items-center justify-center mx-auto mb-3">
+                  <FiSearch className="w-6 h-6 text-stone-400" />
                 </div>
-                <p className="text-stone-500 mb-4">No content matches your search.</p>
+                <h3 className="text-base font-medium text-stone-900 mb-1">No matches found</h3>
+                <p className="text-stone-500 text-sm mb-4">Try adjusting your search terms</p>
                 <button
                   onClick={() => setSearchTerm('')}
                   className="text-sm text-stone-700 hover:text-stone-900 font-medium"
@@ -575,7 +516,7 @@ export default function ViewKB() {
       {/* Content Modal - with inline editing capability */}
       {showContentModal && selectedItem && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col">
+          <div className="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-4xl w-full max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between p-6 border-b border-stone-200">
               <div className="flex items-center space-x-3">
                 <span className="text-xl">{getSourceTypeIcon(selectedItem.source_type)}</span>
@@ -667,19 +608,19 @@ export default function ViewKB() {
               </div>
             </div>
 
-            <div className="flex items-center justify-end space-x-3 p-6 border-t border-stone-200">
+            <div className="flex items-center justify-end gap-3 p-6 border-t border-stone-200">
               {editingInModal ? (
                 <>
                   <button
                     onClick={cancelModalEdit}
-                    className="px-4 py-2 text-stone-600 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
+                    className="px-4 py-2 text-stone-600 border border-stone-300 rounded-xl hover:bg-stone-100 transition-colors text-sm font-medium"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={saveModalEdit}
                     disabled={itemUpdating}
-                    className="px-4 py-2 text-white rounded-lg transition-colors text-sm font-medium bg-stone-800 hover:bg-stone-900 disabled:opacity-50"
+                    className="px-4 py-2 text-white rounded-xl transition-colors text-sm font-medium bg-stone-800 hover:bg-stone-700 disabled:opacity-50"
                   >
                     {itemUpdating ? 'Saving...' : 'Save Changes'}
                   </button>
@@ -688,7 +629,7 @@ export default function ViewKB() {
                 <>
                   <button
                     onClick={closeContentModal}
-                    className="px-4 py-2 text-stone-600 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
+                    className="px-4 py-2 text-stone-600 border border-stone-300 rounded-xl hover:bg-stone-100 transition-colors text-sm font-medium"
                   >
                     Close
                   </button>
@@ -696,19 +637,19 @@ export default function ViewKB() {
                     onClick={() => {
                       navigator.clipboard.writeText(selectedItem.raw_text || '')
                     }}
-                    className="px-4 py-2 text-stone-600 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
+                    className="px-4 py-2 text-stone-600 border border-stone-300 rounded-xl hover:bg-stone-100 transition-colors text-sm font-medium"
                   >
                     Copy Content
                   </button>
                   <button
                     onClick={() => handleDeleteItem(selectedItem)}
-                    className="px-4 py-2 text-red-600 border border-red-300 rounded-lg hover:bg-red-50 transition-colors text-sm font-medium"
+                    className="px-4 py-2 text-red-600 border border-red-300 rounded-xl hover:bg-red-50 transition-colors text-sm font-medium"
                   >
                     Delete
                   </button>
                   <button
                     onClick={startModalEdit}
-                    className="px-4 py-2 text-white rounded-lg transition-colors text-sm font-medium bg-stone-800 hover:bg-stone-900"
+                    className="px-4 py-2 text-white rounded-xl transition-colors text-sm font-medium bg-stone-800 hover:bg-stone-700"
                   >
                     Edit Content
                   </button>
@@ -729,7 +670,7 @@ export default function ViewKB() {
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && itemToDelete && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full">
+          <div className="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-md w-full">
             <div className="p-6">
               <div className="flex items-center space-x-3 mb-4">
                 <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
@@ -766,17 +707,17 @@ export default function ViewKB() {
                 </div>
               )}
 
-              <div className="flex items-center justify-end space-x-3">
+              <div className="flex items-center justify-end gap-3">
                 <button
                   onClick={cancelDeleteItem}
-                  className="px-4 py-2 text-stone-600 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
+                  className="px-4 py-2 text-stone-600 border border-stone-300 rounded-xl hover:bg-stone-100 transition-colors text-sm font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={confirmDeleteItem}
                   disabled={isDeleting}
-                  className="px-4 py-2 text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors text-sm font-medium flex items-center space-x-2"
+                  className="px-4 py-2 text-white bg-red-600 rounded-xl hover:bg-red-700 disabled:opacity-50 transition-colors text-sm font-medium flex items-center gap-2"
                 >
                   {isDeleting ? (
                     <>
@@ -799,7 +740,7 @@ export default function ViewKB() {
       {/* KB Delete Confirmation Modal */}
       {showDeleteKBConfirm && kb && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full">
+          <div className="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-md w-full">
             <div className="p-6">
               <div className="flex items-center space-x-3 mb-4">
                 <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
@@ -832,17 +773,17 @@ export default function ViewKB() {
                 </div>
               )}
 
-              <div className="flex items-center justify-end space-x-3">
+              <div className="flex items-center justify-end gap-3">
                 <button
                   onClick={cancelDeleteKB}
-                  className="px-4 py-2 text-stone-600 border border-stone-300 rounded-lg hover:bg-stone-100 transition-colors text-sm font-medium"
+                  className="px-4 py-2 text-stone-600 border border-stone-300 rounded-xl hover:bg-stone-100 transition-colors text-sm font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={confirmDeleteKB}
                   disabled={kbLoading}
-                  className="px-4 py-2 text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors text-sm font-medium flex items-center space-x-2"
+                  className="px-4 py-2 text-white bg-red-600 rounded-xl hover:bg-red-700 disabled:opacity-50 transition-colors text-sm font-medium flex items-center gap-2"
                 >
                   {kbLoading ? (
                     <>

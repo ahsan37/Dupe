@@ -8,7 +8,7 @@
  * - Handles Gmail-specific patterns and structure
  */
 
-import { estimateTokenCount, chunkText, preprocessText } from './text-processing';
+import { countTokens, chunkText, preprocessText } from './text-processing';
 import type { GmailEmail, ExtractedEmailContent } from '@/lib/types/gmail';
 
 /**
@@ -201,7 +201,7 @@ export async function processGmailThread(thread: GmailThread): Promise<Processed
   
   // Preprocess using existing utility
   const cleanContent = preprocessText(content, true); // preserve structure
-  const totalTokens = estimateTokenCount(cleanContent);
+  const totalTokens = countTokens(cleanContent);
 
   // Create base metadata
   const metadata = {
@@ -300,11 +300,11 @@ async function chunkByEmailBoundaries(thread: GmailThread): Promise<string[]> {
 /**
  * Validate Gmail thread for processing
  */
-export function validateGmailThread(thread: GmailThread): {
+export async function validateGmailThread(thread: GmailThread): Promise<{
   valid: boolean;
   errors: string[];
   warnings: string[];
-} {
+}> {
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -327,7 +327,7 @@ export function validateGmailThread(thread: GmailThread): {
   // Estimate total content size
   if (thread.emails) {
     const totalContent = thread.emails.map(e => extractEmailText(e).text).join('\n');
-    const tokens = estimateTokenCount(totalContent);
+    const tokens = countTokens(totalContent);
     
     if (tokens > 10000) {
       warnings.push(`Large thread content (${tokens} tokens) - will use chunking`);
@@ -373,7 +373,7 @@ export async function batchProcessGmailThreads(
       try {
         // Validate if not skipped
         if (!options.skipValidation) {
-          const validation = validateGmailThread(thread);
+          const validation = await validateGmailThread(thread);
           if (!validation.valid) {
             throw new Error(`Validation failed: ${validation.errors.join(', ')}`);
           }

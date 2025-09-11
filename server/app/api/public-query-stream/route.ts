@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/clients/supabase';
 import { verifyPassword } from '@/lib/utils/sharing';
-import { pineconeService } from '@/lib/services/vectorstore/pinecone-service';
+import { pineconeQuery } from '@/lib/services/vectorstore/pinecone-query';
 import { OpenAIService } from '@/lib/services/openai-service';
-import { corsHeaders } from '@/lib/api/cors';
 import crypto from 'crypto';
 import type { QueryResponse } from '@/lib/types/pinecone';
 
@@ -214,7 +213,7 @@ export async function POST(req: NextRequest) {
     }];
 
 
-    const searchResults: QueryResponse = await pineconeService.queryKnowledgeBases(
+    const searchResults: QueryResponse = await pineconeQuery.queryKnowledgeBases(
       dupeKBPairs,
       question,
     );

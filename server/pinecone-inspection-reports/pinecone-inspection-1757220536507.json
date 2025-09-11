@@ -1,0 +1,350 @@
+{
+  "timestamp": "2025-09-07T04:48:56.505Z",
+  "configuration": {
+    "namespace": "global",
+    "denseIndex": "dupe-dense-openai-dev",
+    "sparseIndex": "dupe-sparse-dev"
+  },
+  "denseIndexStats": {
+    "totalVectors": 80,
+    "sampleVectors": [
+      {
+        "id": "vec_292286ef-f523-4d2e-b5a0-4f0d716516b9",
+        "metadata": {
+          "chunkIndex": 3,
+          "createdAt": "2025-09-07T04:29:02.262Z",
+          "dupeId": "test_dupe_1757219342074",
+          "fileType": "large",
+          "kbId": "test_kb_1757219342074",
+          "text": "\n\n  Angular provides a complete framework solution with built-in routing, HTTP client, forms handling, and more.  Its TypeScript-first approach brings strong typing to large-scale applications. ## Chapter 2: Backend Technologies ## Chapter 2: Backend Technologies\n\n  ### Node.js and Server-Side JavaScript\n  Node.js has enabled JavaScript developers to work on both frontend and backend, creating full-stack JavaScript applications. Its event-driven, non-blocking I/O model makes it particularly well-suited for I/O-intensive applications like web servers and APIs.\n\n  Express.js remains the most popular Node.js framework, providing a minimal and flexible foundation for web applications. Its middleware system allows for modular application architecture and easy integration of third-party services.\n\n  ### Database Technologies\n  SQL databases like PostgreSQL and MySQL continue to be reliable choices for applications requiring ACID transactions and complex queries. PostgreSQL's JSON support bridges the gap between relational and document databases.\n\n  NoSQL databases like MongoDB offer flexibility for applications with evolving schemas. Their document-based storage model aligns well with JavaScript objects, making them popular in Node.js applications.",
+          "title": "Test large text",
+          "totalChunks": 9
+        },
+        "textPreview": "\n\n  Angular provides a complete framework solution with built-in routing, HTTP client, forms handling, and more.  Its TypeScript-first approach brings..."
+      },
+      {
+        "id": "vec_b429d8ef-5ba7-402c-b2d9-c2cf09f3fba0",
+        "metadata": {
+          "chunkIndex": 0,
+          "createdAt": "2025-09-07T04:29:02.262Z",
+          "dupeId": "test_dupe_1757219342074",
+          "fileType": "large",
+          "kbId": "test_kb_1757219342074",
+          "text": "# Comprehensive Guide to Modern Web Development\n\n  ## Introduction\n  Web development has evolved significantly over the past decade. What started as simple HTML pages has transformed into complex, interactive applications that rival desktop software in functionality and user experience. This comprehensive guide will walk you through the modern web development landscape, covering everything from fundamental concepts to advanced techniques.\n\n  ## Chapter 1: Frontend Technologies\n\n  ### HTML5 and Semantic Markup\n  HTML5 introduced numerous semantic elements that make web pages more accessible and SEO-friendly. Elements like <header>, <nav>, <main>, <article>, <section>, and <footer> provide clear structure to web documents. These semantic elements help screen readers navigate content more effectively and give search engines better understanding of page structure.",
+          "title": "Test large text",
+          "totalChunks": 9
+        },
+        "textPreview": "# Comprehensive Guide to Modern Web Development\n\n  ## Introduction\n  Web development has evolved significantly over the past decade. What started as s..."
+      },
+      {
+        "id": "vec_384fdcbd-e355-4ec6-a773-e7f5cc1e4cb7",
+        "metadata": {
+          "chunkIndex": 4,
+          "createdAt": "2025-09-07T04:29:02.262Z",
+          "dupeId": "test_dupe_1757219342074",
+          "fileType": "large",
+          "kbId": "test_kb_1757219342074",
+          "text": "\n\n  NoSQL databases like MongoDB offer flexibility for applications with evolving schemas.  Their document-based storage model aligns well with JavaScript objects, making them popular in Node. js applications. Redis serves as an excellent caching layer and session store. Its in-memory storage provides extremely fast read/write operations, making it ideal for high-performance applications.\n\n  ### API Design and RESTful Services\n  RESTful API design has become the standard for web services. Following REST principles creates predictable, cacheable, and scalable APIs. Proper HTTP status codes, clear resource naming, and consistent response formats improve API usability.\n\n  GraphQL has emerged as an alternative to REST, offering more flexible data fetching. Clients can request exactly the data they need, reducing over-fetching and under-fetching problems common with REST APIs.\n\n  ## Chapter 3: Development Tools and Workflow\n\n  ### Version Control with Git\n  Git has become the de facto standard for version control in software development. Understanding branching strategies like Git Flow or GitHub Flow is crucial for team collaboration. Pull requests provide code review opportunities and maintain code quality.",
+          "title": "Test large text",
+          "totalChunks": 9
+        },
+        "textPreview": "\n\n  NoSQL databases like MongoDB offer flexibility for applications with evolving schemas.  Their document-based storage model aligns well with JavaSc..."
+      },
+      {
+        "id": "vec_842588cb-5c5c-4f73-ab50-04461ca78192",
+        "metadata": {
+          "chunkIndex": 2,
+          "createdAt": "2025-09-07T04:29:02.262Z",
+          "dupeId": "test_dupe_1757219342074",
+          "fileType": "large",
+          "kbId": "test_kb_1757219342074",
+          "text": "\n\n  Animation capabilities in CSS3 have reduced the need for JavaScript-based animations in many cases.  CSS transitions and keyframe animations provide smooth, performant animations that are hardware-accelerated on most modern devices. ### JavaScript and Modern Frameworks\n  JavaScript has undergone massive improvements with ES6+ features. Arrow functions, destructuring, template literals, and async/await have made JavaScript code more readable and maintainable. Modules have brought proper code organization to JavaScript applications.\n\n  React has revolutionized how we think about user interfaces. Its component-based architecture promotes reusability and maintainability. The virtual DOM concept provides excellent performance while keeping the programming model simple and predictable.\n\n  Vue.js offers a gentler learning curve while still providing powerful features. Its template syntax is familiar to developers coming from traditional HTML/CSS backgrounds, and its progressive adoption model makes it easy to integrate into existing projects.\n\n  Angular provides a complete framework solution with built-in routing, HTTP client, forms handling, and more. Its TypeScript-first approach brings strong typing to large-scale applications.\n\n  ## Chapter 2: Backend Technologies",
+          "title": "Test large text",
+          "totalChunks": 9
+        },
+        "textPreview": "\n\n  Animation capabilities in CSS3 have reduced the need for JavaScript-based animations in many cases.  CSS transitions and keyframe animations provi..."
+      },
+      {
+        "id": "vec_8024c878-1508-4bc1-b71e-c2db16ba7f2d",
+        "metadata": {
+          "chunkIndex": 8,
+          "createdAt": "2025-09-07T04:29:02.262Z",
+          "dupeId": "test_dupe_1757219342074",
+          "fileType": "large",
+          "kbId": "test_kb_1757219342074",
+          "text": "\n\n  Cross-Site Request Forgery (CSRF) protection and Content Security Policy (CSP) headers provide additional security layers against common web vulnerabilities. Cross-Site Request Forgery (CSRF) protection and Content Security Policy (CSP) headers provide additional security layers against common web vulnerabilities.\n\n  ## Conclusion\n  Modern web development requires understanding a broad range of technologies and concepts. While the landscape continues to evolve rapidly, focusing on fundamental principles like performance, security, and user experience will serve developers well regardless of specific technology choices.\n\n  The key to success in web development is continuous learning and adaptation. New frameworks and tools emerge regularly, but understanding the underlying principles makes it easier to evaluate and adopt new technologies when appropriate.\n\n  Building maintainable, scalable, and secure web applications requires careful consideration of architecture, tooling, and best practices. By following established patterns and staying current with industry trends, developers can create applications that provide excellent user experiences while remaining maintainable and secure.",
+          "title": "Test large text",
+          "totalChunks": 9
+        },
+        "textPreview": "\n\n  Cross-Site Request Forgery (CSRF) protection and Content Security Policy (CSP) headers provide additional security layers against common web vulne..."
+      },
+      {
+        "id": "vec_e1f3ce3f-305d-478e-a7b6-757cb2313c34",
+        "metadata": {
+          "chunkIndex": 11,
+          "createdAt": "2025-09-07T04:40:46.150Z",
+          "dupeId": "test_dupe_1757220045839",
+          "fileType": "large",
+          "kbId": "test_kb_1757220045839",
+          "text": "circulation, the incentive can transition entirely to transaction fees and be completely inflation\nfree.\nThe incentive may help encourage nodes to stay honest. If a greedy attacker is able to\nassemble more CPU power than all the honest nodes, he would have to choose between using it\nto defraud people by stealing back his payments, or using it to generate new coins. He ought to\nfind it more profitable to play by the rules, such rules that favour him with more new coins than\neveryone else combined, than to undermine the system and the validity of his own wealth.\n7. Reclaiming Disk Space\nOnce the latest transaction in a coin is buried under enough blocks, the spent transactions before\nit can be discarded to save disk space. To facilitate this without breaking the block's hash,\ntransactions are hashed in a Merkle Tree [7][2][5], with only the root included in the block's hash.\nOld blocks can then be compacted by stubbing off branches of the tree. The interior hashes do\nnot need to be stored.",
+          "title": "Test large text",
+          "totalChunks": 23
+        },
+        "textPreview": "circulation, the incentive can transition entirely to transaction fees and be completely inflation\nfree.\nThe incentive may help encourage nodes to sta..."
+      },
+      {
+        "id": "vec_f245ba77-6893-405b-bf87-68e86e493ce5",
+        "metadata": {
+          "chunkIndex": 6,
+          "createdAt": "2025-09-07T04:29:02.262Z",
+          "dupeId": "test_dupe_1757219342074",
+          "fileType": "large",
+          "kbId": "test_kb_1757219342074",
+          "text": " Continuous integration pipelines automatically run tests on every code change, catching issues early. ## Chapter 4: Performance and Optimization ## Chapter 4: Performance and Optimization\n\n  ### Frontend Performance\n  Code splitting allows applications to load only the necessary code for each page, reducing initial bundle sizes. Lazy loading of images and components improves perceived performance by loading content as needed.\n\n  Service workers enable offline functionality and background synchronization. They can cache resources and API responses, providing a native app-like experience even with poor network connectivity.\n\n  ### Backend Performance\n  Database optimization through proper indexing, query optimization, and connection pooling significantly impacts application performance. Monitoring slow queries and optimizing them is crucial for scalable applications.\n\n  Caching strategies at multiple levels (browser, CDN, application, database) reduce server load and improve response times. Redis or Memcached can cache frequently accessed data and computed results.\n\n  ## Chapter 5: Security Considerations",
+          "title": "Test large text",
+          "totalChunks": 9
+        },
+        "textPreview": " Continuous integration pipelines automatically run tests on every code change, catching issues early. ## Chapter 4: Performance and Optimization ## C..."
+      },
+      {
+        "id": "vec_e08c960f-499c-40e1-a170-0e77083e648a",
+        "metadata": {
+          "chunkIndex": 12,
+          "createdAt": "2025-09-07T04:40:46.150Z",
+          "dupeId": "test_dupe_1757220045839",
+          "fileType": "large",
+          "kbId": "test_kb_1757220045839",
+          "text": "Old blocks can then be compacted by stubbing off branches of the tree. The interior hashes do\nnot need to be stored.\nA block header with no transactions would be about 80 bytes. If we suppose blocks are\ngenerated every 10 minutes, 80 bytes * 6 * 24 * 365 = 4.2MB per year. With computer systems\ntypically selling with 2GB of RAM as of 2008, and Moore's Law predicting current growth of\n1.2GB per year, storage should not be a problem even if the block headers must be kept in\nmemory.\n4\nBlock Block\nBlock Header (Block Hash)\nPrev Hash Nonce\nHash01\nHash0 Hash1 Hash2 Hash3\nHash23\nRoot Hash\nHash01\nHash2\nTx3\nHash23\nBlock Header (Block Hash)\nRoot Hash\nTransactions Hashed in a Merkle Tree After Pruning Tx0-2 from the Block\nPrev Hash Nonce\nHash3\nTx0 Tx1 Tx2 Tx3\n8. Simplified Payment Verification\nIt is possible to verify payments without running a full network node. A user only needs to keep\na copy of the block headers of the longest proof-of-work chain, which he can get by querying",
+          "title": "Test large text",
+          "totalChunks": 23
+        },
+        "textPreview": "Old blocks can then be compacted by stubbing off branches of the tree. The interior hashes do\nnot need to be stored.\nA block header with no transactio..."
+      },
+      {
+        "id": "vec_8a9a6a65-e492-40ee-b6b9-f4c7249c7fa1",
+        "metadata": {
+          "chunkIndex": 6,
+          "createdAt": "2025-09-07T04:33:50.773Z",
+          "dupeId": "test_dupe_1757219630322",
+          "fileType": "large",
+          "kbId": "test_kb_1757219630322",
+          "text": " As later blocks are chained after it, the work to change the block\nwould include redoing all the blocks after it. without redoing the work. As later blocks are chained after it, the work to change the block\nwould include redoing all the blocks after it.\nThe proof-of-work also solves the problem of determining representation in majority decision\nmaking. If the majority were based on one-IP-address-one-vote, it could be subverted by anyone\nable to allocate many IPs. Proof-of-work is essentially one-CPU-one-vote. The majority\ndecision is represented by the longest chain, which has the greatest proof-of-work effort invested\nin it. If a majority of CPU power is controlled by honest nodes, the honest chain will grow the\nfastest and outpace any competing chains. To modify a past block, an attacker would have to\nredo the proof-of-work of the block and all blocks after it and then catch up with and surpass the\nwork of the honest nodes. We will show later that the probability of a slower attacker catching up\ndiminishes exponentially as subsequent blocks are added.\nTo compensate for increasing hardware speed and varying interest in running nodes over time,\nthe proof-of-work difficulty is determined by a moving average targeting an average number of",
+          "title": "Test large text",
+          "totalChunks": 39
+        },
+        "textPreview": " As later blocks are chained after it, the work to change the block\nwould include redoing all the blocks after it. without redoing the work. As later ..."
+      },
+      {
+        "id": "vec_aa13546b-6829-41f8-9785-25f8b7382140",
+        "metadata": {
+          "chunkIndex": 8,
+          "createdAt": "2025-09-07T04:40:46.150Z",
+          "dupeId": "test_dupe_1757220045839",
+          "fileType": "large",
+          "kbId": "test_kb_1757220045839",
+          "text": "diminishes exponentially as subsequent blocks are added.\nTo compensate for increasing hardware speed and varying interest in running nodes over time,\nthe proof-of-work difficulty is determined by a moving average targeting an average number of\nblocks per hour. If they're generated too fast, the difficulty increases.\n5. Network\nThe steps to run the network are as follows:\n1) New transactions are broadcast to all nodes.\n2) Each node collects new transactions into a block.\n3) Each node works on finding a difficult proof-of-work for its block.\n4) When a node finds a proof-of-work, it broadcasts the block to all nodes.\n5) Nodes accept the block only if all transactions in it are valid and not already spent.\n6) Nodes express their acceptance of the block by working on creating the next block in the\nchain, using the hash of the accepted block as the previous hash.\nNodes always consider the longest chain to be the correct one and will keep working on",
+          "title": "Test large text",
+          "totalChunks": 23
+        },
+        "textPreview": "diminishes exponentially as subsequent blocks are added.\nTo compensate for increasing hardware speed and varying interest in running nodes over time,\n..."
+      },
+      {
+        "id": "vec_328f9b3a-1253-4c42-9271-64eaa2802e58",
+        "metadata": {
+          "chunkIndex": 3,
+          "createdAt": "2025-09-07T04:40:46.150Z",
+          "dupeId": "test_dupe_1757220045839",
+          "fileType": "large",
+          "kbId": "test_kb_1757220045839",
+          "text": "from fraud, and routine escrow mechanisms could easily be implemented to protect buyers. In\nthis paper, we propose a solution to the double-spending problem using a peer-to-peer distributed\ntimestamp server to generate computational proof of the chronological order of transactions. The\nsystem is secure as long as honest nodes collectively control more CPU power than any\ncooperating group of attacker nodes.\n1\n2. Transactions\nWe define an electronic coin as a chain of digital signatures. Each owner transfers the coin to the\nnext by digitally signing a hash of the previous transaction and the public key of the next owner\nand adding these to the end of the coin. A payee can verify the signatures to verify the chain of\nownership.\nThe problem of course is the payee can't verify that one of the owners did not double-spend\nthe coin. A common solution is to introduce a trusted central authority, or mint, that checks every\ntransaction for double spending. After each transaction, the coin must be returned to the mint to",
+          "title": "Test large text",
+          "totalChunks": 23
+        },
+        "textPreview": "from fraud, and routine escrow mechanisms could easily be implemented to protect buyers. In\nthis paper, we propose a solution to the double-spending p..."
+      },
+      {
+        "id": "vec_d1045c5a-a3be-40a6-b259-be11ab8370d1",
+        "metadata": {
+          "chunkIndex": 11,
+          "createdAt": "2025-09-07T04:33:50.773Z",
+          "dupeId": "test_dupe_1757219630322",
+          "fileType": "large",
+          "kbId": "test_kb_1757219630322",
+          "text": " 2MB per year.   With computer systems\ntypically selling with 2GB of RAM as of 2008, and Moore's Law predicting current growth of\n1. even memory. even memory. Hash Hash01 Transactions the 8.",
+          "title": "Test large text",
+          "totalChunks": 39
+        },
+        "textPreview": " 2MB per year.   With computer systems\ntypically selling with 2GB of RAM as of 2008, and Moore's Law predicting current growth of\n1. even memory. even..."
+      },
+      {
+        "id": "vec_fbf4db58-6c94-46ec-b432-a09695a9b270",
+        "metadata": {
+          "chunkIndex": 1,
+          "createdAt": "2025-09-07T04:40:46.150Z",
+          "dupeId": "test_dupe_1757220045839",
+          "fileType": "large",
+          "kbId": "test_kb_1757220045839",
+          "text": "attack the network, they'll generate the longest chain and outpace attackers. The\nnetwork itself requires minimal structure. Messages are broadcast on a best effort\nbasis, and nodes can leave and rejoin the network at will, accepting the longest\nproof-of-work chain as proof of what happened while they were gone.\n1. Introduction\nCommerce on the Internet has come to rely almost exclusively on financial institutions serving as\ntrusted third parties to process electronic payments. While the system works well enough for\nmost transactions, it still suffers from the inherent weaknesses of the trust based model.\nCompletely non-reversible transactions are not really possible, since financial institutions cannot\navoid mediating disputes. The cost of mediation increases transaction costs, limiting the\nminimum practical transaction size and cutting off the possibility for small casual transactions,",
+          "title": "Test large text",
+          "totalChunks": 23
+        },
+        "textPreview": "attack the network, they'll generate the longest chain and outpace attackers. The\nnetwork itself requires minimal structure. Messages are broadcast on..."
+      },
+      {
+        "id": "vec_42e1f5b1-d3a5-4155-9066-995e1a0cf552",
+        "metadata": {
+          "chunkIndex": 9,
+          "createdAt": "2025-09-07T04:33:50.773Z",
+          "dupeId": "test_dupe_1757219630322",
+          "fileType": "large",
+          "kbId": "test_kb_1757219630322",
+          "text": "\nThe incentive can also be funded with transaction fees. If the output value of a transaction is\nless than its input value, the difference is a transaction fee that is added to the incentive value of less than its input value, the difference is a transaction fee that is added to the incentive value of\nthe block containing the transaction. Once a predetermined number of coins have entered\ncirculation, the incentive can transition entirely to transaction fees and be completely inflation\nfree.\nThe incentive may help encourage nodes to stay honest. If a greedy attacker is able to\nassemble more CPU power than all the honest nodes, he would have to choose between using it\nto defraud people by stealing back his payments, or using it to generate new coins. He ought to\nfind it more profitable to play by the rules, such rules that favour him with more new coins than\neveryone else combined, than to undermine the system and the validity of his own wealth.\n7. Reclaiming Disk Space\nOnce the latest transaction in a coin is buried under enough blocks, the spent transactions before\nit can be discarded to save disk space. To facilitate this without breaking the block's hash,\ntransactions are hashed in a Merkle Tree [7][2][5], with only the root included in the block's hash.\nOld blocks can then be compacted by stubbing off branches of the tree. The interior hashes do\nnot need to be stored.",
+          "title": "Test large text",
+          "totalChunks": 39
+        },
+        "textPreview": "\nThe incentive can also be funded with transaction fees. If the output value of a transaction is\nless than its input value, the difference is a transa..."
+      },
+      {
+        "id": "vec_e92ef760-642b-40f6-af27-c661fa073c46",
+        "metadata": {
+          "chunkIndex": 7,
+          "createdAt": "2025-09-07T04:40:46.150Z",
+          "dupeId": "test_dupe_1757220045839",
+          "fileType": "large",
+          "kbId": "test_kb_1757220045839",
+          "text": "without redoing the work. As later blocks are chained after it, the work to change the block\nwould include redoing all the blocks after it.\nThe proof-of-work also solves the problem of determining representation in majority decision\nmaking. If the majority were based on one-IP-address-one-vote, it could be subverted by anyone\nable to allocate many IPs. Proof-of-work is essentially one-CPU-one-vote. The majority\ndecision is represented by the longest chain, which has the greatest proof-of-work effort invested\nin it. If a majority of CPU power is controlled by honest nodes, the honest chain will grow the\nfastest and outpace any competing chains. To modify a past block, an attacker would have to\nredo the proof-of-work of the block and all blocks after it and then catch up with and surpass the\nwork of the honest nodes. We will show later that the probability of a slower attacker catching up\ndiminishes exponentially as subsequent blocks are added.\nTo compensate for increasing hardware speed and varying interest in running nodes over time,",
+          "title": "Test large text",
+          "totalChunks": 23
+        },
+        "textPreview": "without redoing the work. As later blocks are chained after it, the work to change the block\nwould include redoing all the blocks after it.\nThe proof-..."
+      },
+      {
+        "id": "vec_9261c878-4db6-4417-9f7c-f827e04162df",
+        "metadata": {
+          "chunkIndex": 2,
+          "createdAt": "2025-09-07T04:33:50.773Z",
+          "dupeId": "test_dupe_1757219630322",
+          "fileType": "large",
+          "kbId": "test_kb_1757219630322",
+          "text": " Merchants must\nbe wary of their customers, hassling them for more information than they would otherwise need. \nA certain percentage of fraud is accepted as unavoidable. These costs and payment uncertainties A certain percentage of fraud is accepted as unavoidable. These costs and payment uncertainties\ncan be avoided in person by using physical currency, but no mechanism exists to make payments\nover a communications channel without a trusted party.\nWhat is needed is an electronic payment system based on cryptographic proof instead of trust,\nallowing any two willing parties to transact directly with each other without the need for a trusted\nthird party. Transactions that are computationally impractical to reverse would protect sellers\nfrom fraud, and routine escrow mechanisms could easily be implemented to protect buyers. In\nthis paper, we propose a solution to the double-spending problem using a peer-to-peer distributed\ntimestamp server to generate computational proof of the chronological order of transactions. The\nsystem is secure as long as honest nodes collectively control more CPU power than any\ncooperating group of attacker nodes.\n1\n2. Transactions\nWe define an electronic coin as a chain of digital signatures. Each owner transfers the coin to the\nnext by digitally signing a hash of the previous transaction and the public key of the next owner",
+          "title": "Test large text",
+          "totalChunks": 39
+        },
+        "textPreview": " Merchants must\nbe wary of their customers, hassling them for more information than they would otherwise need. \nA certain percentage of fraud is accep..."
+      },
+      {
+        "id": "vec_1b6c4f84-b101-4650-a536-4ef690a3ea80",
+        "metadata": {
+          "chunkIndex": 10,
+          "createdAt": "2025-09-07T04:33:50.773Z",
+          "dupeId": "test_dupe_1757219630322",
+          "fileType": "large",
+          "kbId": "test_kb_1757219630322",
+          "text": "\nOld blocks can then be compacted by stubbing off branches of the tree.  The interior hashes do\nnot need to be stored. Old blocks can then be compacted by stubbing off branches of the tree.  The interior hashes do\nnot need to be stored. \nA block header with no transactions would be about 80 bytes.  If we suppose blocks are\ngenerated every 10 minutes, 80 bytes * 6 * 24 * 365 = 4. 2MB per year.  With computer systems\ntypically selling with 2GB of RAM as of 2008, and Moore's Law predicting current growth of\n1.",
+          "title": "Test large text",
+          "totalChunks": 39
+        },
+        "textPreview": "\nOld blocks can then be compacted by stubbing off branches of the tree.  The interior hashes do\nnot need to be stored. Old blocks can then be compacte..."
+      },
+      {
+        "id": "vec_1254d30f-bf8d-4a34-92d5-24f0dc91bb35",
+        "metadata": {
+          "chunkIndex": 0,
+          "createdAt": "2025-09-07T04:33:45.831Z",
+          "dupeId": "test_dupe_1757219625473",
+          "fileType": "short",
+          "kbId": "test_kb_1757219625473",
+          "text": "This is a short text sample for testing the ingestion pipeline. \n  It should be processed as a single chunk due to its small size.\n  The system should handle this efficiently without any chunking.",
+          "title": "Test short text",
+          "totalChunks": 1
+        },
+        "textPreview": "This is a short text sample for testing the ingestion pipeline. \n  It should be processed as a single chunk due to its small size.\n  The system should..."
+      },
+      {
+        "id": "vec_8fd76492-d3d2-476b-878f-d2faf83d97d3",
+        "metadata": {
+          "chunkIndex": 7,
+          "createdAt": "2025-09-07T04:29:02.262Z",
+          "dupeId": "test_dupe_1757219342074",
+          "fileType": "large",
+          "kbId": "test_kb_1757219342074",
+          "text": "Caching strategies at multiple levels (browser, CDN, application, database) reduce server load and improve response times.  Redis or Memcached can cache frequently accessed data and computed results. ## Chapter 5: Security Considerations ## Chapter 5: Security Considerations\n\n  ### Authentication and Authorization\n  JSON Web Tokens (JWT) provide a stateless authentication mechanism suitable for distributed systems. Proper token management, including secure storage and refresh token strategies, is essential for security.\n\n  OAuth 2.0 enables secure third-party authentication, allowing users to log in with existing accounts from Google, Facebook, or other providers. This reduces password fatigue and improves user experience.\n\n  ### Data Protection\n  HTTPS encryption is mandatory for modern web applications. It protects data in transit and is required for many browser features like service workers and geolocation APIs.\n\n  Input validation and sanitization prevent injection attacks. Both client-side and server-side validation are necessary, as client-side validation can be bypassed.\n\n  Cross-Site Request Forgery (CSRF) protection and Content Security Policy (CSP) headers provide additional security layers against common web vulnerabilities.",
+          "title": "Test large text",
+          "totalChunks": 9
+        },
+        "textPreview": "Caching strategies at multiple levels (browser, CDN, application, database) reduce server load and improve response times.  Redis or Memcached can cac..."
+      },
+      {
+        "id": "vec_1cad4740-8dc1-4ec6-9f7f-a1c07f09123d",
+        "metadata": {
+          "chunkIndex": 0,
+          "createdAt": "2025-09-07T04:28:55.479Z",
+          "dupeId": "test_dupe_1757219334762",
+          "fileType": "short",
+          "kbId": "test_kb_1757219334762",
+          "text": "This is a short text sample for testing the ingestion pipeline. \n  It should be processed as a single chunk due to its small size.\n  The system should handle this efficiently without any chunking.",
+          "title": "Test short text",
+          "totalChunks": 1
+        },
+        "textPreview": "This is a short text sample for testing the ingestion pipeline. \n  It should be processed as a single chunk due to its small size.\n  The system should..."
+      }
+    ]
+  },
+  "sparseIndexStats": {
+    "totalVectors": 2017,
+    "sampleVectors": []
+  },
+  "dupeAnalysis": {
+    "uniqueDupes": [
+      "test_dupe_1757219342074",
+      "test_dupe_1757220045839",
+      "test_dupe_1757219630322",
+      "test_dupe_1757219625473",
+      "test_dupe_1757219334762"
+    ],
+    "uniqueKBs": [
+      "test_kb_1757219342074",
+      "test_kb_1757220045839",
+      "test_kb_1757219630322",
+      "test_kb_1757219625473",
+      "test_kb_1757219334762"
+    ],
+    "dupeKBCombinations": [
+      {
+        "dupeId": "test_dupe_1757219342074",
+        "kbIds": [
+          "test_kb_1757219342074"
+        ],
+        "vectorCount": 7
+      },
+      {
+        "dupeId": "test_dupe_1757220045839",
+        "kbIds": [
+          "test_kb_1757220045839"
+        ],
+        "vectorCount": 6
+      },
+      {
+        "dupeId": "test_dupe_1757219630322",
+        "kbIds": [
+          "test_kb_1757219630322"
+        ],
+        "vectorCount": 5
+      },
+      {
+        "dupeId": "test_dupe_1757219625473",
+        "kbIds": [
+          "test_kb_1757219625473"
+        ],
+        "vectorCount": 1
+      },
+      {
+        "dupeId": "test_dupe_1757219334762",
+        "kbIds": [
+          "test_kb_1757219334762"
+        ],
+        "vectorCount": 1
+      }
+    ]
+  }
+}

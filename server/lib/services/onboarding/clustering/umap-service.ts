@@ -225,14 +225,7 @@ export class UMAPService {
     return config;
   }
 
-  /**
-   * Get optimal UMAP configuration for given data characteristics
-   * @deprecated Use getOptimalClusteringConfig or getOptimalVisualizationConfig instead
-   */
-  getOptimalConfig(dataSize: number, dataType: string): UMAPConfig {
-    console.warn('getOptimalConfig is deprecated. Use getOptimalClusteringConfig or getOptimalVisualizationConfig instead.');
-    return this.getOptimalClusteringConfig(dataSize, dataType);
-  }
+
 
   /**
    * Validate UMAP configuration

@@ -122,15 +122,7 @@ export default function KBContentReview({kbs, onRejectItem, onMoveItem, onCreate
               Review and organize the content in each knowledge base
             </p>
             <div className="flex items-center justify-center gap-4 mb-4">
-              {/* <div className="inline-flex items-center gap-2 px-3 py-1 bg-stone-600/20 rounded-full border border-stone-600/30">
-                <div
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{ backgroundColor: '#62add1' }}
-                ></div>
-                <span className="text-stone-600 text-sm">
-                  KB {currentKBIndex + 1} of {kbs.length}
-                </span>
-              </div> */}
+    
             </div>
           </div>
 

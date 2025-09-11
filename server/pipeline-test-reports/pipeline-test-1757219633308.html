@@ -1,0 +1,1126 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Ingestion Pipeline Test Report</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 8px 8px 0 0; }
+        .header h1 { margin: 0; font-size: 2.5em; }
+        .header p { margin: 10px 0 0 0; opacity: 0.9; }
+        .content { padding: 30px; }
+        .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .summary-card { background: #f8f9fa; padding: 20px; border-radius: 8px; border-left: 4px solid #007bff; }
+        .summary-card h3 { margin: 0 0 10px 0; color: #333; }
+        .summary-card .value { font-size: 2em; font-weight: bold; color: #007bff; }
+        .test-result { margin-bottom: 40px; border: 1px solid #e9ecef; border-radius: 8px; overflow: hidden; }
+        .test-header { background: #f8f9fa; padding: 20px; border-bottom: 1px solid #e9ecef; }
+        .test-header h2 { margin: 0; color: #333; }
+        .test-body { padding: 20px; }
+        .section { margin-bottom: 25px; }
+        .section h3 { color: #495057; border-bottom: 2px solid #e9ecef; padding-bottom: 5px; }
+        .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; }
+        .metric { background: #f8f9fa; padding: 15px; border-radius: 6px; text-align: center; }
+        .metric .label { font-size: 0.9em; color: #6c757d; margin-bottom: 5px; }
+        .metric .value { font-size: 1.4em; font-weight: bold; color: #333; }
+        .chunk-list { max-height: 300px; overflow-y: auto; border: 1px solid #e9ecef; border-radius: 4px; }
+        .chunk-item { padding: 10px; border-bottom: 1px solid #f1f3f4; }
+        .chunk-item:last-child { border-bottom: none; }
+        .chunk-meta { font-size: 0.9em; color: #6c757d; margin-bottom: 5px; }
+        .chunk-text { font-family: 'Monaco', 'Menlo', monospace; font-size: 0.85em; background: #f8f9fa; padding: 8px; border-radius: 4px; }
+        .success { color: #28a745; }
+        .error { color: #dc3545; }
+        .warning { color: #ffc107; }
+        .code { font-family: 'Monaco', 'Menlo', monospace; background: #f8f9fa; padding: 2px 4px; border-radius: 3px; }
+        .download-btn { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin: 10px 0; }
+        .download-btn:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Text Ingestion Pipeline Test Report</h1>
+            <p>Generated on 9/6/2025, 9:33:53 PM</p>
+            <button class="download-btn" onclick="downloadPDF()">📄 Download PDF Report</button>
+        </div>
+        
+        <div class="content">
+            <div class="summary">
+                <div class="summary-card">
+                    <h3>Total Tests</h3>
+                    <div class="value">3</div>
+                </div>
+                <div class="summary-card">
+                    <h3>Successful</h3>
+                    <div class="value success">3</div>
+                </div>
+                <div class="summary-card">
+                    <h3>Failed</h3>
+                    <div class="value error">0</div>
+                </div>
+                <div class="summary-card">
+                    <h3>Success Rate</h3>
+                    <div class="value">100%</div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>🔧 Configuration</h3>
+                <div class="metrics">
+                    <div class="metric">
+                        <div class="label">Dense Model</div>
+                        <div class="value code">text-embedding-3-small</div>
+                    </div>
+                    <div class="metric">
+                        <div class="label">Sparse Model</div>
+                        <div class="value code">pinecone-sparse-english-v0</div>
+                    </div>
+                    <div class="metric">
+                        <div class="label">Max Chunk Tokens</div>
+                        <div class="value">300</div>
+                    </div>
+                    <div class="metric">
+                        <div class="label">Overlap %</div>
+                        <div class="value">15%</div>
+                    </div>
+                </div>
+            </div>
+
+            
+                <div class="test-result">
+                    <div class="test-header">
+                        <h2>📝 SHORT Text Test <span class="success">✅</span></h2>
+                    </div>
+                    <div class="test-body">
+                        <div class="section">
+                            <h3>📊 Input Analysis</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Characters</div>
+                                    <div class="value">200</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Tokens</div>
+                                    <div class="value">40</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Type</div>
+                                    <div class="value code">short</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <h3>🧹 Preprocessing</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Changes Made</div>
+                                    <div class="value">1</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Final Length</div>
+                                    <div class="value">196</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Final Tokens</div>
+                                    <div class="value">40</div>
+                                </div>
+                            </div>
+                            
+                                <p><strong>Changes:</strong> Length changed: 200 → 196</p>
+                            
+                        </div>
+
+                        <div class="section">
+                            <h3>✅ Validation</h3>
+                            <p class="success">
+                                ✅ PASSED
+                            </p>
+                            
+                            
+                        </div>
+
+                        <div class="section">
+                            <h3>📄 Chunking Results</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Total Chunks</div>
+                                    <div class="value">1</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Avg Tokens/Chunk</div>
+                                    <div class="value">40</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Oversized Chunks</div>
+                                    <div class="value success">0</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Processing Time</div>
+                                    <div class="value">0ms</div>
+                                </div>
+                            </div>
+                            
+                            <h4>Chunk Details:</h4>
+                            <div class="chunk-list">
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 1: 40 tokens, 196 characters
+                                        </div>
+                                        <div class="chunk-text">This is a short text sample for testing the ingestion pipeline. 
+  It should be processed as a single chunk due to its small size.
+  The system should handle this efficiently without any chunking.</div>
+                                    </div>
+                                
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <h3>🧠 Embeddings</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Dense Model</div>
+                                    <div class="value code">text-embedding-3-small</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Dense Dimensions</div>
+                                    <div class="value">1536</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Sparse Model</div>
+                                    <div class="value code">pinecone-sparse-english-v0</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Generation Time</div>
+                                    <div class="value">265ms</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <h3>💾 Pinecone Storage</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Status</div>
+                                    <div class="value success">
+                                        ✅ SUCCESS
+                                    </div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Dense Index</div>
+                                    <div class="value code">dupe-dense-openai-dev</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Sparse Index</div>
+                                    <div class="value code">dupe-sparse-dev</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Namespace</div>
+                                    <div class="value code">global</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Vectors Stored</div>
+                                    <div class="value">1</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Storage Time</div>
+                                    <div class="value">1173ms</div>
+                                </div>
+                            </div>
+                            
+                        </div>
+
+                        <div class="section">
+                            <h3>🔍 Verification</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Can Retrieve</div>
+                                    <div class="value success">
+                                        ✅ YES
+                                    </div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Retrieved Vectors</div>
+                                    <div class="value">1</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Sample Queries</div>
+                                    <div class="value">3</div>
+                                </div>
+                            </div>
+                            
+                                <h4>Query Results:</h4>
+                                <ul>
+                                    
+                                        <li><strong>"test query"</strong>: 1 results (top score: 0.2621)</li>
+                                    
+                                        <li><strong>"sample text"</strong>: 1 results (top score: 0.4822)</li>
+                                    
+                                        <li><strong>"information"</strong>: 1 results (top score: 0.1198)</li>
+                                    
+                                </ul>
+                            
+                        </div>
+
+                        <div class="section">
+                            <h3>⚡ Performance Summary</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Total Time</div>
+                                    <div class="value">2375ms</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Preprocessing</div>
+                                    <div class="value">0ms</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Chunking</div>
+                                    <div class="value">0ms</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Embeddings</div>
+                                    <div class="value">265ms</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Storage</div>
+                                    <div class="value">1173ms</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            
+                <div class="test-result">
+                    <div class="test-header">
+                        <h2>📝 MEDIUM Text Test <span class="success">✅</span></h2>
+                    </div>
+                    <div class="test-body">
+                        <div class="section">
+                            <h3>📊 Input Analysis</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Characters</div>
+                                    <div class="value">1,568</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Tokens</div>
+                                    <div class="value">301</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Type</div>
+                                    <div class="value code">medium</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <h3>🧹 Preprocessing</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Changes Made</div>
+                                    <div class="value">1</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Final Length</div>
+                                    <div class="value">1,530</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Final Tokens</div>
+                                    <div class="value">301</div>
+                                </div>
+                            </div>
+                            
+                                <p><strong>Changes:</strong> Length changed: 1568 → 1530</p>
+                            
+                        </div>
+
+                        <div class="section">
+                            <h3>✅ Validation</h3>
+                            <p class="success">
+                                ✅ PASSED
+                            </p>
+                            
+                            
+                        </div>
+
+                        <div class="section">
+                            <h3>📄 Chunking Results</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Total Chunks</div>
+                                    <div class="value">2</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Avg Tokens/Chunk</div>
+                                    <div class="value">166</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Oversized Chunks</div>
+                                    <div class="value success">0</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Processing Time</div>
+                                    <div class="value">5ms</div>
+                                </div>
+                            </div>
+                            
+                            <h4>Chunk Details:</h4>
+                            <div class="chunk-list">
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 1: 157 tokens, 816 characters
+                                        </div>
+                                        <div class="chunk-text"># Product Requirements Document: AI-Powered Email Assistant
+
+  ## Overview
+  We are building an intelligent email assistant that helps users manage their inbox more efficiently. The system will use na...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 2: 174 tokens, 887 characters
+                                        </div>
+                                        <div class="chunk-text"> **Meeting Extraction**: Extract meeting details and automatically create calendar events
+  5. **Follow-up Reminders**: Set intelligent reminders for emails that need follow-up ## Technical Architectu...</div>
+                                    </div>
+                                
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <h3>🧠 Embeddings</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Dense Model</div>
+                                    <div class="value code">text-embedding-3-small</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Dense Dimensions</div>
+                                    <div class="value">1536</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Sparse Model</div>
+                                    <div class="value code">pinecone-sparse-english-v0</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Generation Time</div>
+                                    <div class="value">1036ms</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <h3>💾 Pinecone Storage</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Status</div>
+                                    <div class="value success">
+                                        ✅ SUCCESS
+                                    </div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Dense Index</div>
+                                    <div class="value code">dupe-dense-openai-dev</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Sparse Index</div>
+                                    <div class="value code">dupe-sparse-dev</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Namespace</div>
+                                    <div class="value code">global</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Vectors Stored</div>
+                                    <div class="value">2</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Storage Time</div>
+                                    <div class="value">298ms</div>
+                                </div>
+                            </div>
+                            
+                        </div>
+
+                        <div class="section">
+                            <h3>🔍 Verification</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Can Retrieve</div>
+                                    <div class="value success">
+                                        ✅ YES
+                                    </div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Retrieved Vectors</div>
+                                    <div class="value">2</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Sample Queries</div>
+                                    <div class="value">3</div>
+                                </div>
+                            </div>
+                            
+                                <h4>Query Results:</h4>
+                                <ul>
+                                    
+                                        <li><strong>"test query"</strong>: 2 results (top score: 0.1503)</li>
+                                    
+                                        <li><strong>"sample text"</strong>: 2 results (top score: 0.2749)</li>
+                                    
+                                        <li><strong>"information"</strong>: 2 results (top score: 0.2180)</li>
+                                    
+                                </ul>
+                            
+                        </div>
+
+                        <div class="section">
+                            <h3>⚡ Performance Summary</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Total Time</div>
+                                    <div class="value">2296ms</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Preprocessing</div>
+                                    <div class="value">1ms</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Chunking</div>
+                                    <div class="value">5ms</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Embeddings</div>
+                                    <div class="value">1036ms</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Storage</div>
+                                    <div class="value">298ms</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            
+                <div class="test-result">
+                    <div class="test-header">
+                        <h2>📝 LARGE Text Test <span class="success">✅</span></h2>
+                    </div>
+                    <div class="test-body">
+                        <div class="section">
+                            <h3>📊 Input Analysis</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Characters</div>
+                                    <div class="value">20,104</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Tokens</div>
+                                    <div class="value">4,666</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Type</div>
+                                    <div class="value code">large</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <h3>🧹 Preprocessing</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Changes Made</div>
+                                    <div class="value">0</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Final Length</div>
+                                    <div class="value">20,104</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Final Tokens</div>
+                                    <div class="value">4,666</div>
+                                </div>
+                            </div>
+                            
+                        </div>
+
+                        <div class="section">
+                            <h3>✅ Validation</h3>
+                            <p class="success">
+                                ✅ PASSED
+                            </p>
+                            
+                            
+                        </div>
+
+                        <div class="section">
+                            <h3>📄 Chunking Results</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Total Chunks</div>
+                                    <div class="value">39</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Avg Tokens/Chunk</div>
+                                    <div class="value">135</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Oversized Chunks</div>
+                                    <div class="value success">0</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Processing Time</div>
+                                    <div class="value">51ms</div>
+                                </div>
+                            </div>
+                            
+                            <h4>Chunk Details:</h4>
+                            <div class="chunk-list">
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 1: 240 tokens, 1159 characters
+                                        </div>
+                                        <div class="chunk-text">Bitcoin: A Peer-to-Peer Electronic Cash System
+Satoshi Nakamoto
+satoshin@gmx.com
+www.bitcoin.org
+Abstract. A purely peer-to-peer version of electronic cash would allow online
+payments to be sent direc...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 2: 249 tokens, 1365 characters
+                                        </div>
+                                        <div class="chunk-text"> The
+network itself requires minimal structure. Messages are broadcast on a best effort
+basis, and nodes can leave and rejoin the network at will, accepting the longest network itself requires minimal...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 3: 254 tokens, 1369 characters
+                                        </div>
+                                        <div class="chunk-text"> Merchants must
+be wary of their customers, hassling them for more information than they would otherwise need. 
+A certain percentage of fraud is accepted as unavoidable. These costs and payment uncert...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 4: 287 tokens, 1370 characters
+                                        </div>
+                                        <div class="chunk-text"> Transactions
+We define an electronic coin as a chain of digital signatures. Each owner transfers the coin to the
+next by digitally signing a hash of the previous transaction and the public key of the...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 5: 288 tokens, 1193 characters
+                                        </div>
+                                        <div class="chunk-text">be aware of all transactions. In the mint based model, the mint was aware of all transactions and
+decided which arrived first. To accomplish this without a trusted party, transactions must be
+publicly...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 6: 278 tokens, 1116 characters
+                                        </div>
+                                        <div class="chunk-text">Public Key
+Owner 0's
+Signature
+Hash
+Transaction
+Owner 2's
+Public Key
+Owner 1's
+Signature
+Hash
+Verify
+Transaction
+Owner 3's
+Public Key
+Owner 2's
+Signature
+Hash
+Verify
+Owner 2's
+Private Key
+Owner 1's
+Pr...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 7: 260 tokens, 1258 characters
+                                        </div>
+                                        <div class="chunk-text"> As later blocks are chained after it, the work to change the block
+would include redoing all the blocks after it. without redoing the work. As later blocks are chained after it, the work to change th...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 8: 282 tokens, 1370 characters
+                                        </div>
+                                        <div class="chunk-text">To compensate for increasing hardware speed and varying interest in running nodes over time,
+the proof-of-work difficulty is determined by a moving average targeting an average number of the proof-of-...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 9: 272 tokens, 1268 characters
+                                        </div>
+                                        <div class="chunk-text">The tie will be broken when the next proofof-work is found and one branch becomes longer; the nodes that were working on the other branch will then switch to the longer one.
+3
+Block
+Prev Hash Nonce
+Tx...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 10: 289 tokens, 1393 characters
+                                        </div>
+                                        <div class="chunk-text">
+The incentive can also be funded with transaction fees. If the output value of a transaction is
+less than its input value, the difference is a transaction fee that is added to the incentive value of ...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 11: 136 tokens, 512 characters
+                                        </div>
+                                        <div class="chunk-text">
+Old blocks can then be compacted by stubbing off branches of the tree.  The interior hashes do
+not need to be stored. Old blocks can then be compacted by stubbing off branches of the tree.  The inter...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 12: 50 tokens, 190 characters
+                                        </div>
+                                        <div class="chunk-text"> 2MB per year.   With computer systems
+typically selling with 2GB of RAM as of 2008, and Moore's Law predicting current growth of
+1. even memory. even memory. Hash Hash01 Transactions the 8.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 13: 20 tokens, 82 characters
+                                        </div>
+                                        <div class="chunk-text">Hash Hash01 Transactions the 8. payments node. payments node. of he he linking in.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 14: 227 tokens, 1147 characters
+                                        </div>
+                                        <div class="chunk-text">of he he linking in. for for linking the transaction to the block it's timestamped in. He can't check the transaction for
+himself, but by linking it to a place in the chain, he can see that a network ...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 15: 298 tokens, 1307 characters
+                                        </div>
+                                        <div class="chunk-text">
+9. Combining and Splitting Value
+Although it would be possible to handle coins individually, it would be unwieldy to make a 9. Combining and Splitting Value
+Although it would be possible to handle co...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 16: 264 tokens, 1375 characters
+                                        </div>
+                                        <div class="chunk-text"> Privacy
+The traditional banking model achieves a level of privacy by limiting access to information to the
+parties involved and the trusted third party. The necessity to announce all transactions pub...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 17: 298 tokens, 1406 characters
+                                        </div>
+                                        <div class="chunk-text">
+11.  Calculations
+We consider the scenario of an attacker trying to generate an alternate chain faster than the honest
+chain. Even if this is accomplished, it does not throw the system open to arbitr...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 18: 256 tokens, 1122 characters
+                                        </div>
+                                        <div class="chunk-text">p = probability an honest node finds the next block
+q = probability the attacker finds the next block
+qz = probability the attacker will ever catch up from z blocks behind
+qz={
+1 if p≤q
+q/ p
+z
+if p...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 19: 157 tokens, 776 characters
+                                        </div>
+                                        <div class="chunk-text"> The receiver will be alerted when that happens, but the
+sender hopes it will be too late. The receiver generates a new key pair and gives the public key to the sender shortly before sender hopes it w...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 20: 47 tokens, 196 characters
+                                        </div>
+                                        <div class="chunk-text"> 
+The recipient waits until the transaction has been added to a block and z blocks have been
+linked after it. the the will p up of could k k! the the will p up of could k k! if the distribution...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 21: 12 tokens, 30 characters
+                                        </div>
+                                        <div class="chunk-text">if the distribution... k! k! </div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 22: 441 tokens, 830 characters
+                                        </div>
+                                        <div class="chunk-text">∑
+k=0
+∞
+
+k
+e
+−
+k! 
+⋅{
+q/ p
+z−k 
+if k≤z
+1 if kz}
+Rearranging to avoid summing the infinite tail of the distribution... 
+1−∑
+k=0
+z
+
+k
+e
+−
+k! 
+1−q/ p
+z−k 
+
+Converting to C code... 
+#includ...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 23: 45 tokens, 58 characters
+                                        </div>
+                                        <div class="chunk-text"> 0000012
+q=0.  3
+z=0 P=1.  0000000
+z=5 P=0. P=0. P=0. P=0.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 24: 16 tokens, 19 characters
+                                        </div>
+                                        <div class="chunk-text">P=0. P=0. P=0. P=0.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 25: 24 tokens, 29 characters
+                                        </div>
+                                        <div class="chunk-text">P=0. P=0. P=0. P=0. P=0. P=0.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 26: 16 tokens, 19 characters
+                                        </div>
+                                        <div class="chunk-text">P=0. P=0. P=0. P=0.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 27: 14 tokens, 16 characters
+                                        </div>
+                                        <div class="chunk-text">P=0. 0. 0. 1%...</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 28: 13 tokens, 16 characters
+                                        </div>
+                                        <div class="chunk-text">1%... 0. 0. q=0.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 29: 16 tokens, 19 characters
+                                        </div>
+                                        <div class="chunk-text">q=0. q=0. q=0. q=0.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 30: 16 tokens, 19 characters
+                                        </div>
+                                        <div class="chunk-text">q=0. q=0. q=0. q=0.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 31: 16 tokens, 19 characters
+                                        </div>
+                                        <div class="chunk-text">q=0. q=0. q=0. q=0.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 32: 15 tokens, 18 characters
+                                        </div>
+                                        <div class="chunk-text">q=0. q=0. q=0. 12.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 33: 114 tokens, 187 characters
+                                        </div>
+                                        <div class="chunk-text">12. Conclusion Conclusion z=45 P=0. 0000024
+z=50 P=0. 0000006
+Solving for P less than 0. 1%... 
+P < 0. 001
+q=0. 10 z=5
+q=0. 15 z=8
+q=0. 20 z=11
+q=0. 25 z=15
+q=0. 30 z=24
+q=0. 35 z=41
+q=0.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 34: 54 tokens, 69 characters
+                                        </div>
+                                        <div class="chunk-text"> 20 z=11
+q=0.  25 z=15
+q=0.  30 z=24
+q=0.  35 z=41
+q=0. q=0. q=0. 12.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 35: 14 tokens, 69 characters
+                                        </div>
+                                        <div class="chunk-text">12. transactions trust. transactions trust. made but double-spending.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 36: 18 tokens, 93 characters
+                                        </div>
+                                        <div class="chunk-text">made but double-spending. using quickly honest power. using quickly honest power. simplicity.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 37: 11 tokens, 60 characters
+                                        </div>
+                                        <div class="chunk-text">simplicity. coordination. coordination. messages need basis.</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 38: 15 tokens, 59 characters
+                                        </div>
+                                        <div class="chunk-text">messages need basis. will, while gone. will, while gone. of</div>
+                                    </div>
+                                
+                                    <div class="chunk-item">
+                                        <div class="chunk-meta">
+                                            Chunk 39: 51 tokens, 275 characters
+                                        </div>
+                                        <div class="chunk-text">of happened while they were gone. They vote with their CPU power, expressing their acceptance of
+valid blocks by working on extending them and rejecting invalid blocks by refusing to work on
+them. Any...</div>
+                                    </div>
+                                
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <h3>🧠 Embeddings</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Dense Model</div>
+                                    <div class="value code">text-embedding-3-small</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Dense Dimensions</div>
+                                    <div class="value">1536</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Sparse Model</div>
+                                    <div class="value code">pinecone-sparse-english-v0</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Generation Time</div>
+                                    <div class="value">377ms</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <h3>💾 Pinecone Storage</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Status</div>
+                                    <div class="value success">
+                                        ✅ SUCCESS
+                                    </div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Dense Index</div>
+                                    <div class="value code">dupe-dense-openai-dev</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Sparse Index</div>
+                                    <div class="value code">dupe-sparse-dev</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Namespace</div>
+                                    <div class="value code">global</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Vectors Stored</div>
+                                    <div class="value">39</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Storage Time</div>
+                                    <div class="value">866ms</div>
+                                </div>
+                            </div>
+                            
+                        </div>
+
+                        <div class="section">
+                            <h3>🔍 Verification</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Can Retrieve</div>
+                                    <div class="value success">
+                                        ✅ YES
+                                    </div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Retrieved Vectors</div>
+                                    <div class="value">5</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Sample Queries</div>
+                                    <div class="value">3</div>
+                                </div>
+                            </div>
+                            
+                                <h4>Query Results:</h4>
+                                <ul>
+                                    
+                                        <li><strong>"test query"</strong>: 5 results (top score: 0.2864)</li>
+                                    
+                                        <li><strong>"web development"</strong>: 5 results (top score: 0.2535)</li>
+                                    
+                                        <li><strong>"information"</strong>: 5 results (top score: 0.2955)</li>
+                                    
+                                </ul>
+                            
+                        </div>
+
+                        <div class="section">
+                            <h3>⚡ Performance Summary</h3>
+                            <div class="metrics">
+                                <div class="metric">
+                                    <div class="label">Total Time</div>
+                                    <div class="value">3409ms</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Preprocessing</div>
+                                    <div class="value">3ms</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Chunking</div>
+                                    <div class="value">51ms</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Embeddings</div>
+                                    <div class="value">377ms</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="label">Storage</div>
+                                    <div class="value">866ms</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            
+            html2canvas(document.body, {
+                scale: 0.8,
+                useCORS: true,
+                allowTaint: true
+            }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                
+                const imgWidth = 210;
+                const pageHeight = 295;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let heightLeft = imgHeight;
+                
+                let position = 0;
+                
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+                
+                while (heightLeft >= 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+                
+                pdf.save('pipeline-test-report-' + new Date().getTime() + '.pdf');
+            });
+        }
+    </script>
+</body>
+</html>
+    

@@ -163,14 +163,28 @@ export async function POST(req: NextRequest) {
       if (!cookieValid) {
         if (!password) {
           return NextResponse.json(
-            { requires_password: true, error: 'Password required' },
+            { 
+              requires_password: true, 
+              error: 'Password required',
+              dupeInfo: {
+                display_name: matchingDupe.display_name as string,
+                avatar_url: (matchingDupe.avatar_url as string) || null,
+              }
+            },
             { status: 401, headers: cors }
           );
         }
         const valid = await verifyPassword(password, matchingLink.password_hash);
         if (!valid) {
           return NextResponse.json(
-            { requires_password: true, error: 'Invalid password' },
+            { 
+              requires_password: true, 
+              error: 'Invalid password',
+              dupeInfo: {
+                display_name: matchingDupe.display_name as string,
+                avatar_url: (matchingDupe.avatar_url as string) || null,
+              }
+            },
             { status: 401, headers: cors }
           );
         }

@@ -3,21 +3,21 @@ export const PINECONE_CONFIG = {
   
   environments: {
     development: {
-      dense: 'dupe-dense-dev',
+      dense: 'dupe-dense-openai-dev',
       sparse: 'dupe-sparse-dev'
     },
     production: {
-      dense: 'dupe-dense-prod', 
+      dense: 'dupe-dense-openai-prod', 
       sparse: 'dupe-sparse-prod'
     }
   },
 
   namespace: 'global',
   denseEmbedding: {
-    provider: 'voyage' as const,
-    model: 'voyage-3-large',
-    dimension: 1024, 
-    maxTokens: 32000, 
+    provider: 'openai' as const,
+    model: 'text-embedding-3-small',
+    dimension: 1536, 
+    maxTokens: 8191, 
   },
 
   sparseEmbedding: {
@@ -39,10 +39,10 @@ export const PINECONE_CONFIG = {
   },
 
   chunking: {
-    maxChunkTokens: 280, // Target 256-300 tokens per chunk
+    maxChunkTokens: 300, // Target 256-300 tokens per chunk
     overlapPercent: 15, // 10-20% overlap 
     minChunkTokens: 50, // Minimum viable chunk size
-    preserveStructure: true, // Keep emails, slack threads, H2 sections intact
+    preserveStructure: true, 
   },
 
   search: {

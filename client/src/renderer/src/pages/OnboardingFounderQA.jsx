@@ -128,7 +128,7 @@ const FounderMessage = memo(({ avatar, name, message, delay = 0, onComplete }) =
       setIsTyping(true)
 
       startTypingTimer = setTimeout(() => {
-        const charDelayMs = 50
+        const charDelayMs = 25
         const step = (ts) => {
           if (!startTime) startTime = ts
           const elapsed = ts - startTime

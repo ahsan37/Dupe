@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useUserProfile } from '../hooks/useUserProfile'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
@@ -10,6 +11,7 @@ import SpacesPanel from '../components/SpacesPanel'
 import ShareDupeModal from '../components/ShareDupeModal'
 
 export default function Dashboard() {
+  const navigate = useNavigate()
   const { user } = useAuth()
   const { profile } = useUserProfile()
   const { myKBs } = useKnowledgeBases()
@@ -42,7 +44,6 @@ export default function Dashboard() {
   const handleLinkSave = async () => {
     setIsUpdating(true)
     try {
-      // TODO: Save the custom link when backend supports it
       setIsEditingLink(false)
     } catch (err) {
       console.error('Failed to update link:', err)
@@ -90,15 +91,11 @@ export default function Dashboard() {
             <p className="text-stone-600 mt-1">the building blocks of your Dupe</p>
           </div>
           <button
-            onClick={() => {
-              // TODO: Add content functionality will be implemented later
-            }}
-            className="flex items-center space-x-3 px-4 py-2.5 border border-stone-800 text-stone-800 hover:bg-stone-50 font-medium text-sm rounded-lg transition-colors"
+            onClick={() => navigate('/create-kb')}
+            className="px-4 py-2 bg-stone-800 text-stone-50 font-medium text-sm rounded-lg hover:bg-stone-900 transition-colors flex items-center gap-2"
           >
-            <div className="w-4 h-4 rounded-full bg-stone-800 text-white flex items-center justify-center">
-              <FiPlus size={10} />
-            </div>
-            <span>Add Content to Dupe</span>
+            <FiPlus size={16} />
+            Create Knowledge Base
           </button>
         </div>
 
@@ -287,4 +284,4 @@ export default function Dashboard() {
       <ShareDupeModal isOpen={showShareModal} onClose={() => setShowShareModal(false)} />
     </div>
   )
-} 
+}

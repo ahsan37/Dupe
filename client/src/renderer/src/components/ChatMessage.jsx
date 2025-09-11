@@ -10,7 +10,7 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
   const { user } = useAuth()
   const { profile } = useUserProfile()
   const { dupe } = useDupe()
-  const { type, content, citations, timestamp, respondingKB, respondingKBs } = message
+  const { type, content, citations, timestamp, respondingKB, respondingKBs, dupeId, dupeName } = message
 
   // State for expanded citation (only one citation ID can be expanded at a time)
   const [expandedCitation, setExpandedCitation] = useState(null)
@@ -32,40 +32,73 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
     return [...new Set(citationNumbers)].sort((a, b) => a - b) // Remove duplicates and sort
   }
 
-  // Get contributing dupes based on citations or fallback to selected KBs
+  // For per-dupe messages, use the specific dupe info
   const getContributingDupes = () => {
-    // Handle backward compatibility - convert old respondingKB to array format
-    let allRespondingKBs = []
-
-    if (respondingKBs && Array.isArray(respondingKBs)) {
-      allRespondingKBs = respondingKBs
-    } else if (respondingKB) {
-      // Backward compatibility for old messages
-      allRespondingKBs = [respondingKB]
-    } else {
-      // Fallback to current selection for very old messages
-      allRespondingKBs = selectedKBs
-        .map((kbId) => availableKBs.find((kb) => kb.id === kbId))
-        .filter(Boolean)
+    if (dupeId && dupeName) {
+      // This is a per-dupe message, create a single contributing dupe
+      // Check if this is the user's own dupe by looking in availableKBs
+      const ownKB = availableKBs.find(kb => kb.is_own)
+      const isDupeOwn = ownKB && (
+        dupeId === 'my-dupe' || 
+        dupeName.includes('My Dupe') ||
+        dupeId === ownKB.owner_user_id ||
+        dupeName === ownKB.owner_display_name
+      )
+      
+      // Find the actual KB data to get the avatar URL
+      let avatarUrl = null
+      if (isDupeOwn) {
+        // For own dupe, use dupe avatar (same as DupeSelector)
+        avatarUrl = dupe?.avatar_url || profile?.avatar_url || null
+        console.log('Own dupe avatar lookup:', { 
+          dupeId, 
+          dupeName, 
+          ownKB: ownKB,
+          isDupeOwn,
+          dupeAvatar: dupe?.avatar_url, 
+          profileAvatar: profile?.avatar_url, 
+          finalAvatar: avatarUrl 
+        })
+      } else {
+        // Find matching KB for this dupe to get avatar
+        const matchingKB = availableKBs.find(kb => 
+          !kb.is_own && (kb.owner_display_name === dupeName || kb.owner_user_id === dupeId)
+        )
+        avatarUrl = matchingKB?.owner_avatar_url || null
+      }
+      
+      return [{
+        id: dupeId,
+        name: dupeName,
+        is_own: isDupeOwn,
+        owner_display_name: isDupeOwn ? null : dupeName,
+        owner_avatar_url: avatarUrl
+      }]
     }
 
-    // If no citations, return all responding KBs
-    if (!citations || citations.length === 0) {
-      return allRespondingKBs
-    }
-
-    // TODO: In the future, we could analyze citation metadata to determine
-    // which specific KBs contributed to each citation. For now, we'll show
-    // all selected KBs since the query was sent to all of them.
-    return allRespondingKBs
+    // Fallback for non-per-dupe messages
+    return respondingKBs || []
   }
 
   const contributingDupes = getContributingDupes()
 
-  // Group contributing dupes by owner for display
+  // Simplified owner info for per-dupe messages
   const getUniqueOwners = () => {
-    const ownerMap = new Map()
+    if (dupeId && dupeName) {
+      // For per-dupe messages, create a single owner
+      const isDupeOwn = dupeId === 'my-dupe' || dupeName.includes('My Dupe')
+      const contributingDupe = contributingDupes[0] // We know there's only one
+      
+      return [{
+        isOwn: isDupeOwn,
+        displayName: isDupeOwn ? (dupe?.display_name || profile?.display_name || 'My Dupe') : dupeName,
+        avatarUrl: contributingDupe?.owner_avatar_url || null,
+        kbs: contributingDupes
+      }]
+    }
 
+    // Fallback for non-per-dupe messages
+    const ownerMap = new Map()
     contributingDupes.forEach((kb) => {
       let ownerKey, ownerInfo
 
@@ -73,11 +106,7 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
         ownerKey = 'current_user'
         ownerInfo = {
           isOwn: true,
-          displayName:
-            dupe?.display_name ||
-            profile?.display_name ||
-            user?.user_metadata?.display_name ||
-            'My Dupe',
+          displayName: dupe?.display_name || profile?.display_name || 'My Dupe',
           avatarUrl: profile?.avatar_url || null,
           kbs: []
         }
@@ -335,50 +364,17 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
 
   if (type === 'assistant') {
     const getDupeName = () => {
-      if (uniqueOwners.length === 0) return 'Assistant'
-
-      if (uniqueOwners.length === 1) {
-        const owner = uniqueOwners[0]
-        return owner.displayName
+      // For per-dupe messages, use the specific dupe name
+      if (dupeName) {
+        return dupeName
       }
 
-      // Multiple owners - show actual names
-      const ownKBCount = uniqueOwners.filter((owner) => owner.isOwn).length
-      const otherOwners = uniqueOwners.filter((owner) => !owner.isOwn)
-
-      if (ownKBCount > 0 && otherOwners.length === 0) {
-        return 'My Dupe'
-      } else if (ownKBCount === 0 && otherOwners.length > 0) {
-        if (otherOwners.length === 1) {
-          return otherOwners[0].displayName
-        } else {
-          // Extract names, remove " Dupe" suffix if present, and join
-          const names = otherOwners.map((owner) => {
-            const name = owner.displayName
-            return name.endsWith(' Dupe') ? name.slice(0, -5) : name
-          })
-
-          if (names.length <= 3) {
-            return `${names.join(', ')} Dupe`
-          } else {
-            return `${names.slice(0, 2).join(', ')} +${names.length - 2} Dupe`
-          }
-        }
-      } else {
-        // Mix of own and others
-        const otherNames = otherOwners.map((owner) => {
-          const name = owner.displayName
-          return name.endsWith(' Dupe') ? name.slice(0, -5) : name
-        })
-
-        if (otherNames.length === 0) {
-          return 'My Dupe'
-        } else if (otherNames.length <= 2) {
-          return `My & ${otherNames.join(', ')} Dupe`
-        } else {
-          return `My, ${otherNames.slice(0, 1).join(', ')} +${otherNames.length - 1} Dupes`
-        }
+      // Fallback
+      if (uniqueOwners.length > 0) {
+        return uniqueOwners[0].displayName
       }
+
+      return 'Assistant'
     }
 
     return (
@@ -573,6 +569,8 @@ ChatMessage.propTypes = {
     citations: PropTypes.array,
     isStreaming: PropTypes.bool,
     timestamp: PropTypes.instanceOf(Date).isRequired,
+    dupeId: PropTypes.string, // New: specific dupe ID for parallel processing
+    dupeName: PropTypes.string, // New: specific dupe name for parallel processing
     respondingKB: PropTypes.shape({
       id: PropTypes.string,
       name: PropTypes.string,

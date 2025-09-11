@@ -8,6 +8,7 @@ export * from './ai-models';
 
 // Query types
 export * from './query'; 
+export * from './query-service';
 
 // Sharing types
 export * from './sharing';
