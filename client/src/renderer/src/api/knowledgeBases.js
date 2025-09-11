@@ -33,7 +33,6 @@ class KnowledgeBasesAPI {
       const authToken = await this.getAuthToken()
       const apiUrl = `${API_BASE_URL}/knowledge-bases`
 
-      console.log(`Fetching knowledge bases from: ${apiUrl}`)
 
       const response = await fetch(apiUrl, {
         method: 'GET',
@@ -43,7 +42,6 @@ class KnowledgeBasesAPI {
         }
       })
 
-      console.log(`Response status from ${apiUrl}: ${response.status}`)
 
       if (!response.ok) {
         let errorData = {
@@ -62,9 +60,6 @@ class KnowledgeBasesAPI {
       }
 
       const result = await response.json()
-      console.log(`Successfully fetched ${result.knowledge_bases?.length || 0} knowledge bases`)
-      console.log('First KB from API response:', result.knowledge_bases?.[0])
-      console.log('Fields in first KB:', Object.keys(result.knowledge_bases?.[0] || {}))
 
       return result.knowledge_bases || []
     } catch (error) {
@@ -124,7 +119,6 @@ class KnowledgeBasesAPI {
       }
 
       const result = await response.json()
-      console.log(`Successfully created knowledge base: ${result.knowledge_base?.name}`)
 
       return result.knowledge_base
     } catch (error) {
@@ -178,7 +172,6 @@ class KnowledgeBasesAPI {
       }
 
       const result = await response.json()
-      console.log(`Successfully updated knowledge base: ${result.knowledge_base?.name}`)
 
       return result.knowledge_base
     } catch (error) {
@@ -229,7 +222,6 @@ class KnowledgeBasesAPI {
         throw new Error(errorData.error || `Request failed with status: ${response.status}`)
       }
 
-      console.log(`Successfully deleted knowledge base: ${kbId}`)
     } catch (error) {
       console.error('Error deleting knowledge base:', error)
       if (error instanceof Error) {
@@ -279,7 +271,6 @@ class KnowledgeBasesAPI {
       }
 
       const result = await response.json()
-      console.log(`Successfully fetched knowledge base details`)
 
       return result.knowledge_base
     } catch (error) {
@@ -331,7 +322,6 @@ class KnowledgeBasesAPI {
       }
 
       const result = await response.json()
-      console.log(`Successfully fetched KB sharing info for ${result.shared_with?.length || 0} users`)
 
       return result
     } catch (error) {

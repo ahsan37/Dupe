@@ -45,6 +45,8 @@ export default function Ask() {
   const [streamingMessageId, setStreamingMessageId] = useState(null)
   const [lastResponseId, setLastResponseId] = useState(null)
   const [dupeMessages, setDupeMessages] = useState(new Map()) // Track per-dupe messages
+  const [globalCitations, setGlobalCitations] = useState([]) // Store citations from metadata
+  const citationsRef = useRef([]) // Non-stale holder for latest citations
 
   const messagesContainerRef = useRef(null)
 
@@ -84,23 +86,15 @@ export default function Ask() {
 
 
 
-  const updateMessage = useCallback((messageId, updates) => {
-    setMessages((prev) => prev.map((msg) => (msg.id === messageId ? { ...msg, ...updates } : msg)))
-  }, [])
+  // const updateMessage = useCallback((messageId, updates) => {
+  //   setMessages((prev) => prev.map((msg) => (msg.id === messageId ? { ...msg, ...updates } : msg)))
+  // }, [])
 
-  // Auto-select user's own dupe when KBs load
   useEffect(() => {
-    console.log('Auto-select check:', { 
-      kbLoading, 
-      kbCount: knowledgeBases.length, 
-      selectedDupesCount: selectedDupes.length,
-      hasOwnKBs: knowledgeBases.some((kb) => kb.is_own)
-    })
-    
+
     if (!kbLoading && knowledgeBases.length > 0 && selectedDupes.length === 0) {
       const hasOwnKBs = knowledgeBases.some((kb) => kb.is_own)
       if (hasOwnKBs) {
-        console.log('Auto-selecting my-dupe')
         setSelectedDupes(['my-dupe'])
       } else if (knowledgeBases.length > 0) {
         const firstKB = knowledgeBases[0]
@@ -133,8 +127,10 @@ export default function Ask() {
     setMessages((prev) => [...prev, userMessage])
     setQuery('')
 
-    // Clear previous dupe messages for new query
+    // Clear previous dupe messages and citations for new query
     setDupeMessages(new Map())
+    setGlobalCitations([])
+    citationsRef.current = []
     
     const respondingKBsInfo = selectedKBs
       .map((kbId) => {
@@ -152,7 +148,7 @@ export default function Ask() {
       .filter(Boolean)
 
     try {
-      console.log(`Streaming question: "${currentQuery}" to KBs:`, selectedKBs)
+      console.log(`Streaming question: "${currentQuery}" to KBs:`)
 
       await pineconeAPI.queryStreaming(
         selectedKBs,
@@ -160,13 +156,13 @@ export default function Ask() {
         (chunk) => {
           switch (chunk.type) {
             case 'metadata':
-              // Store overall citations but don't create message yet - wait for per-dupe responses
-              console.log('Received metadata:', chunk.metadata)
+              // Store overall citations for use in dupe messages
+              setGlobalCitations(chunk.citations || [])
+              citationsRef.current = chunk.citations || []
               break
 
             case 'chunk':
               // Handle per-dupe streaming chunks
-              console.log('Received chunk:', { dupeId: chunk.dupeId, dupeName: chunk.dupeName, content: chunk.content?.substring(0, 50) + '...' })
               if (chunk.dupeId && chunk.dupeName && chunk.content) {
                 setDupeMessages((prev) => {
                   const newMap = new Map(prev)
@@ -182,6 +178,11 @@ export default function Ask() {
                       chunk.dupeName
                     )
                     
+                    // Add per-dupe citations using ref to avoid stale state
+                    dupeMessage.citations = (citationsRef.current || []).filter(c => {
+                      const raw = c?.pineconeData || {}
+                      return raw?.source?.dupeId === chunk.dupeId
+                    })
                     newMap.set(chunk.dupeId, dupeMessage)
                   }
                   
@@ -191,7 +192,13 @@ export default function Ask() {
                     const newContent = (dupeMessage.content || '') + chunk.content
                     const updatedMessage = {
                       ...dupeMessage,
-                      content: newContent
+                      content: newContent,
+                      citations: (dupeMessage.citations && dupeMessage.citations.length > 0)
+                        ? dupeMessage.citations
+                        : (citationsRef.current || []).filter(c => {
+                            const raw = c?.pineconeData || {}
+                            return raw?.source?.dupeId === chunk.dupeId
+                          }) // Ensure per-dupe citations are used during streaming
                     }
                     newMap.set(chunk.dupeId, updatedMessage)
                     
@@ -219,7 +226,6 @@ export default function Ask() {
 
             case 'dupe_complete':
               // Mark specific dupe as complete
-              console.log('Dupe completed:', { dupeId: chunk.dupeId, dupeName: chunk.dupeName, contentLength: chunk.content?.length })
               if (chunk.dupeId) {
                 setDupeMessages((prev) => {
                   const newMap = new Map(prev)
@@ -230,6 +236,12 @@ export default function Ask() {
                       ...dupeMessage,
                       content: chunk.content || dupeMessage.content, // Use complete content if provided
                       isStreaming: false,
+                      // Prefer per-dupe citations if provided on this chunk, else keep existing or use ref
+                      citations: (chunk.citations && chunk.citations.length > 0)
+                        ? chunk.citations
+                        : (dupeMessage.citations && dupeMessage.citations.length > 0
+                            ? dupeMessage.citations
+                            : citationsRef.current),
                       ...(chunk.metadata && {
                         tokensUsed: chunk.metadata.tokens_used,
                         generationTime: chunk.metadata.generation_time_ms,
@@ -293,7 +305,6 @@ export default function Ask() {
               if (chunk.metadata?.response_id) {
                 setLastResponseId(chunk.metadata.response_id)
               }
-              console.log('All dupes completed:', chunk.metadata)
               break
 
             case 'done':
@@ -397,7 +408,7 @@ export default function Ask() {
             className="flex-1 min-h-0 px-8 pb-20 overflow-hidden"
           >
             <div className="w-full max-w-3xl mx-auto h-full">
-              <div ref={messagesContainerRef} className="h-full overflow-y-auto space-y-4 scrollbar-hide overscroll-contain">
+              <div ref={messagesContainerRef} className="h-full overflow-y-auto space-y-4 scrollbar-hide overscroll-contain mt-5">
                 {messages.map((message) => (
                   <ChatMessage
                     key={message.id}

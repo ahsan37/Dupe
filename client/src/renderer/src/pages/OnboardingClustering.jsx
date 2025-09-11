@@ -12,9 +12,9 @@ const MOCK_CLUSTERING_RESULTS = {
   clusters: [
     {
       id: 1,
-      name: 'Project Apollo - Revenue Analysis & Forecasting',
+      name: 'Energy Trading and Financial Transactions Management',
       summary:
-        'MRR/ARR trends, pipeline-to-revenue conversion, cohort behavior, and forecast adjustments for Project Apollo.',
+        'Regulatory and financial issues in energy trading, including support for the Feinstein Amendment to address regulatory gaps in electronic trading of energy and metals futures. Key discussions involve managing in-the-money and terminated positions with counterparties, particularly in gas and power markets, and the need for data validation and prioritization of counterparties for settlement. Additional topics include outstanding trades with Deutsche Bank, futures positions, and membership transfers within exchanges.',
       items: [
         {
           id: 'item1',
@@ -45,9 +45,9 @@ const MOCK_CLUSTERING_RESULTS = {
     },
     {
       id: 2,
-      name: 'Budget vs Actuals & Variance Drivers',
+      name: 'Gas and Financial Contract Management Expertise',
       summary:
-        'Budget adherence, variance explanations by function, and run-rate analysis for Project Helios.',
+        'Financial contract management and termination discussions, confirmation reviews with capital markets associate Mark Quaglia, and internal contract review processes are key topics. Additional subjects include personal scheduling conflicts, such as a doctors appointment, and training sessions on bankruptcy for the gas and power commercial group. Networking and job interview skills, as well as commercial handling of company departures, are also addressed.',
       items: [
         {
           id: 'item6',
@@ -78,9 +78,9 @@ const MOCK_CLUSTERING_RESULTS = {
     },
     {
       id: 3,
-      name: 'Project Apollo - Cash Flow & Working Capital',
+      name: 'Corporate Contract Termination and ISDA Management',
       summary:
-        'Cash runway, burn rate, collections, AP aging, DSO/DPO trends, and 13-week cash forecasts.',
+        'This focuses on the management of corporate contract terminations, including ISDA agreements, with attention to termination processes, status updates, and documentation accuracy. It covers entities like Citibank and explores issues such as termination timing and implications, particularly in the context of bankruptcy.',
       items: [
         {
           id: 'item11',
@@ -111,9 +111,9 @@ const MOCK_CLUSTERING_RESULTS = {
     },
     {
       id: 4,
-      name: 'Unit Economics & Pricing',
+      name: 'Utility Company Demand Letter Management',
       summary:
-        'Gross margin by SKU, CAC/LTV, payback periods, and pricing experiment impacts by segment.',
+        'Demand letters are being prepared and sent to address non-payment issues for various commodities and financial book counterparties, with a focus on collecting outstanding invoices or moving defaulting parties to terminated status. Coordination with key personnel, such as Brian Russo and Sara Shackleton, is ongoing to ensure all commodities are covered and default interest payments are pursued. Specific cases, like Nevada Power Company, are under review to verify payment status and address discrepancies.',
       items: [
         {
           id: 'item16',
@@ -144,9 +144,9 @@ const MOCK_CLUSTERING_RESULTS = {
     },
     {
       id: 5,
-      name: 'Executive & Board Reporting',
+      name: 'Restructuring and Financial Challenges',
       summary:
-        'Monthly KPI packs, board deck metrics, narrative, and scenario analysis for leadership.',
+        'Undergoing significant management restructuring following Ken Lays resignation, with Stephen Cooper appointed as interim CEO to lead the companys reorganization efforts. The company is also transitioning its stock to Over-the-Counter trading under the symbol ENRNQ after being delisted from the NYSE. Additionally, Enron is addressing IRS qualification requirements for employee plans and is the subject of a Texas Bar CLE course examining legal issues related to its collapse.',
       items: [
         {
           id: 'item21',
@@ -177,9 +177,9 @@ const MOCK_CLUSTERING_RESULTS = {
     },
     {
       id: 6,
-      name: 'Compliance, Audit & Rev Rec',
+      name: 'Financial Trade Settlement and Methodology',
       summary:
-        'SOX controls, audit PBC requests, policy updates, and revenue recognition (ASC 606).',
+        'Settlement processes for financial trades involving entities like U.S. Brick and Goldman Sachs are being addressed, with specific focus on calculating settlement amounts and confirming trade details. Key activities include drafting follow-up letters, verifying live financial deals, and coordinating intercompany trade settlements, with contact points established for involved parties.',
       items: [
         {
           id: 'item26',
@@ -208,6 +208,7 @@ const MOCK_CLUSTERING_RESULTS = {
         }
       ]
     }
+
   ],
   stats: {
     totalItems: 30,

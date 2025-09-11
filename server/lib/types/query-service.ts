@@ -57,6 +57,14 @@ export interface StreamMetadata {
   citations_found: number;
   search_time_ms: number;
   response_id?: string;
+  // Sequential processing fields
+  sequencePosition?: number;
+  totalDupes?: number;
+  successfulDupes?: number;
+  failedDupes?: number;
+  processingTimeMs?: number;
+  processingMode?: 'sequential';
+  conversationHistoryLength?: number;
 }
 
 /**
