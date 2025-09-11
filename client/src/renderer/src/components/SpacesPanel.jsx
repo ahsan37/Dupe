@@ -22,7 +22,7 @@ export default function SpacesPanel() {
       <div>
         <div className="w-full bg-white border border-stone-800" style={{ borderWidth: '1px' }}>
           <div className="px-6 py-4 border-b border-stone-800">
-            <h2 className="text-lg font-medium text-stone-900">Spaces</h2>
+            <h2 className="text-lg font-medium text-stone-900">Knowledge Bases</h2>
           </div>
           <div className="px-6 py-8 text-center">
             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-stone-800 mx-auto"></div>

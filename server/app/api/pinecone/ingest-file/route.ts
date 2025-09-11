@@ -6,6 +6,10 @@ import { createKnowledgeItemWithStatus, updateKnowledgeItemStatus, updateKnowled
 import { pineconeService } from '@/lib/services/vectorstore/pinecone-service';
 import { handleApiError } from '@/lib/utils/api-error-handling';
 import { corsHeaders, handleOptionsRequest } from '@/lib/api/cors';
+import pdfParse from 'pdf-parse/lib/pdf-parse';
+import type { PDFParseResult } from '@/lib/types/pdf-parse';
+
+export const runtime = 'nodejs';
 
 interface PineconeFileIngestionResult {
     kb_id: string;
@@ -238,19 +242,10 @@ async function processInBackground(
  */
 async function extractTextFromPDF(file: File): Promise<string> {
     try {
-        // For now, return a placeholder - you'll need to install pdf-parse or similar
-        // npm install pdf-parse
-        // import pdf from 'pdf-parse';
-        
         const arrayBuffer = await file.arrayBuffer();
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const buffer = Buffer.from(arrayBuffer);
-        
-        // TODO: Implement PDF parsing
-        // const data = await pdf(buffer);
-        // return data.text;
-        
-        throw new Error('PDF parsing not yet implemented. Install pdf-parse package and uncomment the code.');
+        const data = await pdfParse(buffer);
+        return data.text || '';
     } catch (error) {
         throw new Error(`Failed to extract text from PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
