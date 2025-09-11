@@ -114,123 +114,123 @@ class ClusteringAPI {
    * @param {Object} results - Raw clustering results
    * @returns {Object} Formatted data for visualization
    */
-  // formatForVisualization(results) {
-  //   if (!results || !results.clusters) {
-  //     return { clusters: [], items: [], stats: {} }
-  //   }
+  formatForVisualization(results) {
+    if (!results || !results.clusters) {
+      return { clusters: [], items: [], stats: {} }
+    }
 
-  //   // Extract all items with their cluster assignments
-  //   const items = []
-  //   const clusterColors = [
-  //     '#3B82F6',
-  //     '#10B981',
-  //     '#F59E0B',
-  //     '#EF4444',
-  //     '#8B5CF6',
-  //     '#06B6D4',
-  //     '#84CC16',
-  //     '#F97316'
-  //   ]
+    // Extract all items with their cluster assignments
+    const items = []
+    const clusterColors = [
+      '#3B82F6',
+      '#10B981',
+      '#F59E0B',
+      '#EF4444',
+      '#8B5CF6',
+      '#06B6D4',
+      '#84CC16',
+      '#F97316'
+    ]
 
-  //   results.clusters.forEach((cluster, index) => {
-  //     const color = clusterColors[index % clusterColors.length]
+    results.clusters.forEach((cluster, index) => {
+      const color = clusterColors[index % clusterColors.length]
 
-  //     cluster.items.forEach((item) => {
-  //       items.push({
-  //         id: item.id,
-  //         title: item.title,
-  //         preview: item.preview,
-  //         source: item.source,
-  //         coordinates: item.coordinates,
-  //         clusterId: cluster.id,
-  //         clusterName: cluster.name,
-  //         clusterColor: color,
-  //         confidence: item.confidence
-  //       })
-  //     })
-  //   })
+      cluster.items.forEach((item) => {
+        items.push({
+          id: item.id,
+          title: item.title,
+          preview: item.preview,
+          source: item.source,
+          coordinates: item.coordinates,
+          clusterId: cluster.id,
+          clusterName: cluster.name,
+          clusterColor: color,
+          confidence: item.confidence
+        })
+      })
+    })
 
-  //   return {
-  //     clusters: results.clusters.map((cluster, index) => ({
-  //       ...cluster,
-  //       color: clusterColors[index % clusterColors.length]
-  //     })),
-  //     items,
-  //     stats: {
-  //       totalItems: results.totalItems,
-  //       totalClusters: results.totalClusters,
-  //       noisePoints: results.noisePoints,
-  //       accuracy: results.accuracy,
-  //       processingTime: results.processingTime
-  //     }
-  //   }
-  // }
+    return {
+      clusters: results.clusters.map((cluster, index) => ({
+        ...cluster,
+        color: clusterColors[index % clusterColors.length]
+      })),
+      items,
+      stats: {
+        totalItems: results.totalItems,
+        totalClusters: results.totalClusters,
+        noisePoints: results.noisePoints,
+        accuracy: results.accuracy,
+        processingTime: results.processingTime
+      }
+    }
+  }
 
-  // /**
-  //  * Run clustering analysis with real-time streaming updates
-  //  * @param {Object} request - Clustering request
-  //  * @param {Function} onUpdate - Callback for real-time updates
-  //  * @returns {Promise<Object>} Clustering results
-  //  */
-  // async runClusteringStream(request, onUpdate) {
-  //   try {
-  //     const authToken = await this.getAuthToken()
-  //     const apiUrl = `${API_BASE_URL}/clustering/stream`
+  /**
+   * Run clustering analysis with real-time streaming updates
+   * @param {Object} request - Clustering request
+   * @param {Function} onUpdate - Callback for real-time updates
+   * @returns {Promise<Object>} Clustering results
+   */
+  async runClusteringStream(request, onUpdate) {
+    try {
+      const authToken = await this.getAuthToken()
+      const apiUrl = `${API_BASE_URL}/clustering/stream`
 
-  //     console.log(`Running streaming clustering for source: ${request.source}`)
+      console.log(`Running streaming clustering for source: ${request.source}`)
 
-  //     const response = await fetch(apiUrl, {
-  //       method: 'POST',
-  //       headers: {
-  //         'Content-Type': 'application/json',
-  //         Authorization: `Bearer ${authToken}`
-  //       },
-  //       body: JSON.stringify(request)
-  //     })
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
+        body: JSON.stringify(request)
+      })
 
-  //     if (!response.ok) {
-  //       throw new Error(`Stream request failed with status: ${response.status}`)
-  //     }
+      if (!response.ok) {
+        throw new Error(`Stream request failed with status: ${response.status}`)
+      }
 
-  //     const reader = response.body.getReader()
-  //     const decoder = new TextDecoder()
-  //     let buffer = ''
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
 
-  //     while (true) {
-  //       const { done, value } = await reader.read()
+      while (true) {
+        const { done, value } = await reader.read()
         
-  //       if (done) break
+        if (done) break
 
-  //       buffer += decoder.decode(value, { stream: true })
-  //       const lines = buffer.split('\n')
-  //       buffer = lines.pop() || '' // Keep incomplete line in buffer
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() || '' // Keep incomplete line in buffer
 
-  //       for (const line of lines) {
-  //         if (line.startsWith('data: ')) {
-  //           try {
-  //             const data = JSON.parse(line.slice(6))
-  //             onUpdate(data)
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const data = JSON.parse(line.slice(6))
+              onUpdate(data)
               
-  //             // Return final result when complete
-  //             if (data.type === 'complete') {
-  //               return data.result
-  //             }
+              // Return final result when complete
+              if (data.type === 'complete') {
+                return data.result
+              }
               
-  //             // Throw error if failed
-  //             if (data.type === 'error') {
-  //               throw new Error(data.error)
-  //             }
-  //           } catch (parseError) {
-  //             console.error('Failed to parse streaming data:', parseError)
-  //           }
-  //         }
-  //       }
-  //     }
-  //   } catch (error) {
-  //     console.error('Streaming clustering error:', error)
-  //     throw error
-  //   }
-  // }
+              // Throw error if failed
+              if (data.type === 'error') {
+                throw new Error(data.error)
+              }
+            } catch (parseError) {
+              console.error('Failed to parse streaming data:', parseError)
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Streaming clustering error:', error)
+      throw error
+    }
+  }
 
   
   

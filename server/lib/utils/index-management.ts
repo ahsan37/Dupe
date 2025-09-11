@@ -104,6 +104,10 @@ class IndexManager {
             region: PINECONE_CONFIG.index.region,
           },
         },
+        // Enable metadata filtering for dupeId and kbId
+        metadataConfig: {
+          indexed: ['dupeId', 'kbId', 'fileName', 'fileType']
+        },
         waitUntilReady: true,
       });
 
@@ -159,6 +163,10 @@ class IndexManager {
             cloud: PINECONE_CONFIG.index.cloud,
             region: PINECONE_CONFIG.index.region,
           },
+        },
+        // Enable metadata filtering for dupeId and kbId
+        metadataConfig: {
+          indexed: ['dupeId', 'kbId', 'fileName', 'fileType']
         },
         waitUntilReady: true,
       });

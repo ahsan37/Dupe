@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { FiArrowRight, FiUser, FiCamera, FiX } from 'react-icons/fi'
+import { FiArrowRight, FiUser, FiCamera, FiX, FiChevronDown, FiChevronRight, FiChevronUp } from 'react-icons/fi'
 import { useAuth } from '../hooks/useAuth'
 import { useKnowledgeBases } from '../hooks/useKnowledgeBases'
 import { useUserProfile } from '../hooks/useUserProfile'
@@ -13,43 +13,43 @@ import ChatMessage from '../components/ChatMessage'
 const DEMO_AREAS = [
   {
     id: 'revenue-analysis',
-    title: 'Revenue Analysis & Forecasting',
-    description: 'MRR/ARR trends, pipeline conversion, cohort behavior, and forecast adjustments',
+    title: 'Energy Trading and Financial Transactions Management',
+    description: 'The focus is on regulatory and financial issues in energy trading, including support for the Feinstein Amendment to address regulatory gaps in electronic trading of energy and metals futures. Key discussions involve managing in-the-money and terminated positions with counterparties, particularly in gas and power markets, and the need for data validation and prioritization of counterparties for settlement. Additional topics include outstanding trades with Deutsche Bank, futures positions, and membership transfers within exchanges.',
     itemCount: 64,
     color: '#62add1'
   },
   {
     id: 'budget-variance',
-    title: 'Budget vs Actuals & Variance Drivers',
-    description: 'Budget adherence, variance explanations by function, and run-rate analysis',
+    title: 'Gas and Financial Contract Management Expertise',
+    description: 'Financial contract management and termination discussions, confirmation reviews with capital markets associate Mark Quaglia, and internal contract review processes are key topics. Additional subjects include personal scheduling conflicts, such as a doctors appointment, and training sessions on bankruptcy for the gas and power commercial group. Networking and job interview skills, as well as commercial handling of company departures, are also addressed.',
     itemCount: 34,
     color: '#f59e0b'
   },
   {
     id: 'cash-flow',
-    title: 'Cash Flow & Working Capital',
-    description: 'Cash runway, burn rate, collections, AP aging, DSO/DPO trends',
+    title: 'Corporate Contract Termination and ISDA Management',
+    description: 'This focuses on the management of corporate contract terminations, including ISDA agreements, with attention to termination processes, status updates, and documentation accuracy. It covers entities like Citibank and explores issues such as termination timing and implications, particularly in the context of bankruptcy.',
     itemCount: 42,
     color: '#10b981'
   },
   {
     id: 'unit-economics',
-    title: 'Unit Economics & Pricing',
-    description: 'Gross margin by SKU, CAC/LTV, payback periods, and pricing experiments',
+    title: 'Utility Company Demand Letter Management',
+    description: 'Demand letters are being prepared and sent to address non-payment issues for various commodities and financial book counterparties, with a focus on collecting outstanding invoices or moving defaulting parties to terminated status. Coordination with key personnel, such as Brian Russo and Sara Shackleton, is ongoing to ensure all commodities are covered and default interest payments are pursued. Specific cases, like Nevada Power Company, are under review to verify payment status and address discrepancies.',
     itemCount: 15,
     color: '#8b5cf6'
   },
   {
     id: 'executive-reporting',
-    title: 'Executive & Board Reporting',
-    description: 'Monthly KPI packs, board deck metrics, narrative, and scenario analysis',
+    title: 'Restructuring and Financial Challenges',
+    description: 'Undergoing significant management restructuring following Ken Lays resignation, with Stephen Cooper appointed as interim CEO to lead the companys reorganization efforts. The company is also transitioning its stock to Over-the-Counter trading under the symbol ENRNQ after being delisted from the NYSE. Additionally, Enron is addressing IRS qualification requirements for employee plans and is the subject of a Texas Bar CLE course examining legal issues related to its collapse.',
     itemCount: 10,
     color: '#ef4444'
   },
   {
     id: 'compliance-audit',
-    title: 'Compliance, Audit & Rev Rec',
-    description: 'SOX controls, audit PBC requests, policy updates, and revenue recognition',
+    title: 'Financial Trade Settlement and Methodology',
+    description: 'Settlement processes for financial trades involving entities like U.S. Brick and Goldman Sachs are being addressed, with specific focus on calculating settlement amounts and confirming trade details. Key activities include drafting follow-up letters, verifying live financial deals, and coordinating intercompany trade settlements, with contact points established for involved parties.',
     itemCount: 14,
     color: '#06b6d4'
   }
@@ -57,10 +57,9 @@ const DEMO_AREAS = [
 
 // Fallback question suggestions if no generated questions available
 const FALLBACK_QUESTIONS = [
-  "How do I typically analyze revenue trends?",
-  "What's my approach to budget variance analysis?",
-  "How do I handle cash flow forecasting?",
-  "What are my key metrics for board reporting?"
+  "How did you prioritize counterparties for settlement in the EGM liquidation process, especially for in-the-money positions with terminated financial masters?",
+  "What steps do you follow to internally approve the auction process for financial trading contracts, and how do you coordinate with the creditors' committee and bankruptcy lawyers?",
+  "How do you coordinate the verification of live financial deals with entities like Goldman Sachs to ensure accurate settlement amounts?",
 ]
 
 const createUserMessage = (content) => ({
@@ -99,6 +98,22 @@ export default function OnboardingDupePreview() {
   // Areas of focus state
   const [areasOfFocus, setAreasOfFocus] = useState([])
   const [areasLoading, setAreasLoading] = useState(true)
+  const [expandedAreas, setExpandedAreas] = useState({})
+  
+  // Combined conversational summary of KBs
+  const combinedSummary = useMemo(() => {
+    if (areasLoading || !areasOfFocus || areasOfFocus.length === 0) return ''
+    const total = areasOfFocus.length
+    const sorted = [...areasOfFocus].sort((a, b) => (b.itemCount || 0) - (a.itemCount || 0))
+    const top = sorted.slice(0, 3).map((a) => a.title)
+    const formatList = (arr) => {
+      if (arr.length === 1) return arr[0]
+      if (arr.length === 2) return `${arr[0]} and ${arr[1]}`
+      return `${arr[0]}, ${arr[1]}, and ${arr[2]}`
+    }
+    const examples = formatList(top)
+    return `I grouped your work into ${total} knowledge bases — like ${examples}. I can help you explore them, answer follow-ups, and connect the dots.`
+  }, [areasLoading, areasOfFocus])
   
   // Ask interface state
   const [query, setQuery] = useState('')
@@ -110,6 +125,7 @@ export default function OnboardingDupePreview() {
   const [isLeftPanelCollapsed, setIsLeftPanelCollapsed] = useState(false)
   const [isLeftPanelHovered, setIsLeftPanelHovered] = useState(false)
   const [suggestedQuestions, setSuggestedQuestions] = useState(FALLBACK_QUESTIONS)
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   
   // Personalization flow state
   const [showPersonalization, setShowPersonalization] = useState(false)
@@ -435,8 +451,14 @@ export default function OnboardingDupePreview() {
             Meet your Dupe, <span style={{ color: '#62add1' }}>{getFirstName()}</span>
           </h1>
           <p className="text-stone-600 text-lg font-light leading-relaxed">
-            Here's what your Dupe learned about you.
+            Here's what your Dupe learned about you:
           </p>
+          {!areasLoading && combinedSummary && (
+           <p className="text-stone-600 text-base font-light leading-relaxed mt-2 italic">
+           &ldquo;{combinedSummary}&rdquo;
+         </p>
+         
+          )}
         </div>
 
         {/* Areas of Focus */}
@@ -444,7 +466,7 @@ export default function OnboardingDupePreview() {
           {/* <h2 className="text-lg font-medium text-stone-700 mb-4">General areas you're knowledgeable about:</h2> */}
           
           {/* Fixed height scrollable container */}
-          <div className="flex-1 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 400px)' }}>
+          <div className="flex-1 overflow-y-auto pb-28">
             {areasLoading ? (
               <div className="space-y-4">
                 {[1, 2, 3, 4].map(i => (
@@ -467,12 +489,24 @@ export default function OnboardingDupePreview() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05, duration: 0.3 }}
-                    className="py-2"
+                    className="py-2 -ml-1"
                   >
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-medium text-stone-700">{area.title}</h3>
-                    </div>
-                    <p className="text-xs text-stone-600 mt-1">{area.description}</p>
+                    <button
+                      onClick={() => setExpandedAreas((prev) => ({ ...prev, [area.id]: !prev[area.id] }))}
+                      aria-expanded={!!expandedAreas[area.id]}
+                      aria-label={expandedAreas[area.id] ? 'Collapse summary' : 'Expand summary'}
+                      className="w-full text-left flex items-start group"
+                    >
+                      <div className="flex-shrink-0 text-stone-800 group-hover:text-stone-800 mt-1">
+                        {expandedAreas[area.id] ? <FiChevronDown size={14} /> : <FiChevronRight size={14} />}
+                      </div>
+                      <div className="ml-1">
+                        <h3 className="text-md font-medium text-stone-700">{area.title}</h3>
+                        {expandedAreas[area.id] && (
+                          <p className="text-sm text-stone-600 mt-1">{area.description}</p>
+                        )}
+                      </div>
+                    </button>
                   </motion.div>
                 ))}
               </div>
@@ -480,55 +514,50 @@ export default function OnboardingDupePreview() {
           </div>
         </div>
 
-        <div className="mt-10 flex items-center justify-center">
-          <p className="text-sm font-medium text-stone-600 ">
-            Something off? No worries, you can edit this later!
-          </p>
-        </div>
+        {/* Bottom actions pinned */}
+        {!hasClickedContinue && (
+          <div className="absolute left-8 right-8 bottom-8">
+            <div className="mb-3 flex items-center justify-center">
+              <p className="text-sm font-medium text-stone-600 ">
+                Something off? No worries, you can edit this later!
+              </p>
+            </div>
 
-          {/* Buttons Section */}
-          {!hasClickedContinue && (
-            <div className="mt-3">
-              {!personalizationComplete ? (
-                /* Single button when not personalized */
+            {!personalizationComplete ? (
+              <button
+                onClick={handleContinue}
+                className="w-full inline-flex items-center justify-center gap-2 px-2 py-3 bg-stone-700 text-white hover:bg-stone-800 rounded-3xl transition-all duration-200 text-base font-medium"
+              >
+                Personalize Dupe
+              </button>
+            ) : (
+              <div className="flex gap-3">
                 <button
-                  onClick={handleContinue}
-                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-stone-700 text-white hover:bg-stone-800 rounded-3xl transition-all duration-200 text-sm font-medium"
-                  // style={{ color: '#62add1' }}
+                  onClick={handlePersonalizeDupe}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 border-2 border-stone-700 hover:bg-stone-800 hover:text-white rounded-3xl transition-all duration-200 text-base font-medium"
                 >
                   Personalize Dupe
-                  {/* <FiArrowRight size={16} /> */}
                 </button>
-              ) : (
-                /* Two buttons side by side after personalization */
-                <div className="flex gap-3">
-                  <button
-                    onClick={handlePersonalizeDupe}
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 border-2 border-stone-700 hover:bg-stone-800 hover:text-white rounded-3xl transition-all duration-200 text-sm font-medium"
-                  >
-                    Personalize Dupe
-                    {/* <FiArrowRight size={14} /> */}
-                  </button>
 
-                  <button
-                    onClick={handleTalkToDupe}
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 bg-stone-700 hover:bg-stone-800 text-white rounded-3xl transition-all duration-200 text-sm font-medium"
-                  >
-                    Talk to your Dupe
-                    <FiArrowRight size={14} />
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+                <button
+                  onClick={handleTalkToDupe}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3.5 bg-stone-700 hover:bg-stone-800 text-white rounded-3xl transition-all duration-200 text-base font-medium"
+                >
+                  Talk to your Dupe
+                  <FiArrowRight size={16} />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
       </div>
 
             {/* Right Panel - Ask Interface */}
       <div className={`flex-1 min-h-0 p-8 flex flex-col relative transition-all duration-500 ${!hasClickedContinue ? 'blur-sm pointer-events-none' : ''}`}>
         {/* Ask Header with Selector (matching Ask page layout) */}
         <div className="sticky top-0 z-10 bg-gradient-to-b from-[#f9f7f0] to-transparent pt-10 pb-4">
-          <div className="flex items-center justify-center gap-6 mb-8 mt-8">
+          <div className="flex items-center justify-center gap-6 mb-4 mt-1">
             <h1 className="text-5xl font-extralight tracking-tight bg-gradient-to-r from-stone-700 via-amber-900 to-stone-700 bg-clip-text text-transparent">
               Ask
             </h1>
@@ -588,11 +617,11 @@ export default function OnboardingDupePreview() {
           </div>
         )}
 
-        {/* Suggested Questions */}
+        {/* Suggested Questions - Show at top when no messages */}
         {messages.length === 0 && (
           <div className="mb-6 flex justify-center flex-1">
             <div className="w-full max-w-2xl flex flex-col">
-              <h3 className="text-sm font-medium text-stone-700 mb-3">Try these questions:</h3>
+              <h3 className="text-sm font-medium text-stone-700 mb-3">Try suggested questions like:</h3>
               <div className="overflow-y-auto flex-1" style={{ maxHeight: 'calc(100vh - 500px)' }}>
                 <div className="grid grid-cols-1 gap-2 p-2">
                   {suggestedQuestions.map((question, index) => (
@@ -643,6 +672,56 @@ export default function OnboardingDupePreview() {
               placeholder="Ask a follow-up question..."
               showSuggestions={false}
             />
+          </div>
+        )}
+
+        {/* Suggested Questions Dropdown - Show at bottom when there are messages */}
+        {messages.length > 0 && (
+          <div className="mt-4 flex justify-center">
+            <div className="w-full max-w-2xl">
+              {/* Dropdown Toggle Button */}
+              <button
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className="w-full flex items-center justify-center gap-2 p-3 bg-white/20 hover:bg-white/30 border border-stone-200/50 rounded-3xl transition-all duration-200 text-sm font-medium text-stone-700 hover:text-stone-900"
+              >
+                <span>Try other suggested questions like:</span>
+                {isDropdownOpen ? (
+                  <FiChevronUp size={16} />
+                ) : (
+                  <FiChevronDown size={16} />
+                )}
+              </button>
+
+              {/* Dropdown Content */}
+              {isDropdownOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10, height: 0 }}
+                  animate={{ opacity: 1, y: 0, height: 'auto' }}
+                  exit={{ opacity: 0, y: -10, height: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="mt-2 border border-stone-200/50 rounded-3xl bg-white/10 backdrop-blur-sm overflow-hidden"
+                >
+                  <div className="p-2 space-y-1">
+                    {suggestedQuestions.map((question, index) => (
+                      <motion.button
+                        key={`dropdown-${index}`}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.05, duration: 0.2 }}
+                        onClick={() => {
+                          handleQuestionClick(question)
+                          setIsDropdownOpen(false) // Close dropdown after selection
+                        }}
+                        disabled={isStreaming}
+                        className="w-full text-left p-3 hover:bg-white/30 hover:border-stone-300 rounded-3xl border border-transparent transition-all duration-200 text-sm text-stone-700 hover:text-stone-900 disabled:opacity-50 cursor-pointer"
+                      >
+                        {question}
+                      </motion.button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </div>
           </div>
         )}
 

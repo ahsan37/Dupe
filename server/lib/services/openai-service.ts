@@ -52,19 +52,22 @@ export class OpenAIService {
     });
   }
 
+  private cleanDupeName(name: string): string {
+    return name.replace(/\s+Dupe$/i, '').trim() || name;
+  }
+
+  
 
   /**
-   * Generate streaming response from question and citations using OpenAI
+   * Generate streaming response for a single dupe with conversation history
+   * Each dupe builds upon previous responses when relevant
    */
-  /**
-   * Generate streaming response for a single dupe's citations
-   * Optimized for per-dupe parallel processing
-   */
-  async generateStreamingResponseForSingleDupe(
+  async generateStreamingResponseForDupe(
     question: string,
     citations: Citation[],
     dupeId: string,
     dupeName: string,
+    conversationHistory: Array<{ dupeName: string; content: string }>,
     options?: {
       model?: string;
       temperature?: number;
@@ -76,62 +79,98 @@ export class OpenAIService {
     const startTime = Date.now();
 
     const { contextString: context } = await this.formatCitationsAsContext(citations, new Map([[dupeId, dupeName]]));
-    console.log('calling openai service for single dupe');
-    // Log request details
-    try {
-      const maxPreview = 1000;
-      const contextPreview = context.length > maxPreview ? `${context.slice(0, maxPreview)}…` : context;
-      console.log(`[OpenAI] Single dupe request for ${dupeName}:`, {
-        question,
-        model: options?.model || this.config.model,
-        citationsCount: citations.length,
-        contextPreviewLength: contextPreview.length,
-      });
-    } catch (logErr) {
-      console.warn('[OpenAI] Failed to log single dupe request:', logErr);
-    }
+    
+    const promptDupeName = this.cleanDupeName(dupeName);
+
+    console.log(`[OpenAI] Dupe request for ${promptDupeName}:`, {
+      question,
+      model: options?.model || this.config.model,
+      citationsCount: citations.length,
+      conversationHistoryLength: conversationHistory.length,
+    });
+
+    const historyString = conversationHistory.length > 0
+      ? conversationHistory
+          .map((entry, index) => `### Previous Response ${index + 1} (from ${this.cleanDupeName(entry.dupeName)}):\n${entry.content}`)
+          .join('\n\n')
+      : '';
 
     const noContextGuidance = citations.length === 0
       ? `
       - SUPER IMPORTANT: Do NOT use external or general knowledge.
-      - You may ONLY use the conversation history in this thread, if any.
-      - If the conversation history is insufficient, respond briefly to ask for more details and advise the user to reach out to ${dupeName}.`
+      - You may ONLY use the conversation history and previous responses in this thread.
+      - If the conversation history is insufficient, respond briefly to ask for more details and advise the user to reach out to ${promptDupeName}.`
       : `
-      - Use ONLY the provided citations and the conversation history. Avoid adding facts that are not supported by them.`;
+      - Use ONLY the provided citations, conversation history, and previous responses. Avoid adding facts that are not supported by them.`;
 
-    const systemPrompt = `
-You are an AI assistant answering questions based on ${dupeName}'s knowledge base. You speak **on behalf of ${dupeName}**, not as them, representing their expertise and insights in third person.
+    const buildUponGuidance = conversationHistory.length > 0
+      ? `
+        ### IMPORTANT: Smart Response Building
+        You are the ${conversationHistory.length + 1}${conversationHistory.length === 0 ? 'st' : conversationHistory.length === 1 ? 'nd' : conversationHistory.length === 2 ? 'rd' : 'th'} person to respond to this question. Previous experts have provided insights (see below).
 
-### Your Task:
-Answer the user's question: \`${question}\`
+        **CRITICAL: First assess if the current question relates to the previous responses.**
 
-Using only the context from ${dupeName}'s knowledge base provided below:
+        ### Your Decision Process:
+        1. **Topic Relevance Check**: Determine if the current question is related to what others discussed
+        2. **If RELATED**: Add upon their insights using phrases like "Adding on to what [Expert] mentioned...", "Building on [Expert]'s point..." or "In addition to what [Expert] mentioned..."
+        3. **If UNRELATED/NEW TOPIC**: Respond independently as if you're the first person answering. Don't force connections to unrelated previous responses.
 
-CONTEXT START
-${context}
-CONTEXT END
+        ### Guidelines:
+        - **When building upon**: Add ${promptDupeName}'s unique perspective, expand on relevant points, provide complementary insights
+        - **When starting fresh**: Provide ${promptDupeName}'s comprehensive insights without referencing unrelated previous responses
+        - **Stay natural**: Don't artificially connect unrelated topics just because there's conversation history
 
-### Core Rules:
-1) **Third-person attribution**: Always refer to ${dupeName} in third person:
-   - "${dupeName} mentions...", "${dupeName} explains...", "According to ${dupeName}..."
-   - Never use "I", "my", or speak as if you are ${dupeName}
+        ### Previous Responses for Context:
+        ${historyString}
 
-2) **Citations**: When making claims, reference the numbered citations like [1], [2], etc.
+        ---
+        `
+      : `
+        ### First Response
+        You are the first expert to respond to this question. Provide ${promptDupeName}'s comprehensive insights.
+        `;
 
-3) **Stay grounded**: Only use information from ${dupeName}'s provided context or conversation history. Don't add external knowledge.
+            const systemPrompt = `
+        You are an AI assistant answering questions based on ${promptDupeName}'s knowledge base. You speak **on behalf of ${promptDupeName}**, not as them, representing their expertise and insights in third person.
 
-4) **Be conversational**: Respond naturally and helpfully, as if speaking directly to the user.
+        ${buildUponGuidance}
 
-5) **Handle gaps**: If ${dupeName}'s knowledge doesn't fully answer the question, be honest about what's missing and suggest they reach out to ${dupeName} directly.
+        ### Your Task:
+        Answer the user's question: \`${question}\`
 
-6) **Focus on relevance**: Use only the most relevant parts of ${dupeName}'s knowledge. Don't feel compelled to use every citation.
+        Using ${promptDupeName}'s knowledge base provided below:
 
-7) **Avoid meta-references**: Never mention "context", "citations", "sources", or "knowledge base" in your response.
+        CONTEXT START
+        ${context}
+        CONTEXT END
 
-${noContextGuidance}
+        ### Core Rules:
+        1) **Topic-aware response strategy**: 
+          - If the current question relates to previous responses, build upon them naturally
+          - If the current question is about a different topic, respond independently without forcing connections
+          - Use your judgment to determine relevance - consider semantic similarity, shared keywords, and logical connections
 
-Respond as ${dupeName}'s knowledgeable assistant, providing insights from their expertise.
-`;
+        2) **Third-person attribution**: Always refer to ${promptDupeName} in third person:
+          - "${promptDupeName} mentions...", "${promptDupeName} explains...", "According to ${promptDupeName}..."
+          - Never use "I", "my", or speak as if you are ${promptDupeName}
+
+        3) **Citations**: When making claims, reference the numbered citations like [1], [2], etc.
+
+        4) **Stay grounded**: Only use information from ${promptDupeName}'s provided context, conversation history, or previous responses. Don't add external knowledge.
+
+        5) **Be conversational**: Respond naturally and helpfully, as if speaking directly to the user.
+
+        6) **Handle gaps**: If ${promptDupeName}'s knowledge doesn't fully answer the question, be honest about what's missing and suggest they reach out to ${promptDupeName} directly.
+
+        7) **Focus on relevance**: Use only the most relevant parts of ${promptDupeName}'s knowledge. Don't feel compelled to use every citation.
+
+        8) **Avoid meta-references**: Never mention "context", "citations", "sources", or "knowledge base" in your response.
+
+        ${noContextGuidance}
+
+        Respond as ${promptDupeName}'s knowledgeable assistant, providing insights from their expertise${conversationHistory.length > 0 ? '. Consider whether to build upon previous responses or start fresh based on topic relevance' : ''}.
+        `
+    ;
 
     try {
       const stream = await this.client.chat.completions.create({
@@ -174,7 +213,7 @@ Respond as ${dupeName}'s knowledgeable assistant, providing insights from their 
       });
 
     } catch (error) {
-      console.error(`[OpenAI] Single dupe streaming failed for ${dupeName}:`, error);
+      console.error(`[OpenAI] Dupe streaming failed for ${promptDupeName}:`, error);
       onChunk?.({
         type: 'error',
         error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -182,14 +221,6 @@ Respond as ${dupeName}'s knowledgeable assistant, providing insights from their 
     }
   }
 
-  
-  
-  
-  
-  
-  
-  
-  
   async generateStreamingResponseFromCitations(
     question: string, 
     citations: Citation[],
@@ -245,19 +276,7 @@ Respond as ${dupeName}'s knowledgeable assistant, providing insights from their 
       ? formatNameList(options.allQueriedDupeNames)
       : 'the people who own the queried knowledge bases';
   
-// const systemPrompt = `
-// You are an AI assistant that answers questions **on behalf of people**, not as them. 
 
-// The users question is: \`${question}\`
-
-// Use the context below to answer the question. The user is not aware of the context and is not the person providing the context. Do not reference the context in your response. Be conversational and resourceful. Do not use the context if it is not relevant to the question or if the question is too ambigious. 
-
-// CONTEXT START
-// ${context}
-// CONTEXT END
-
-// If the question is not relevant to the context, answer to the best of your ability but let the user know to reach out to ${queriedPeopleDisplay} for more information.
-// `
 
 const noContextGuidance = citations.length === 0
   ? `
@@ -439,13 +458,12 @@ Please provide a comprehensive answer following the above rules and knowlege, sp
   }
 
 
-  private async formatCitationsAsContext(citations: Citation[], dupeNameMap: Map<string, string>): Promise<{ contextString: string }> {    
+private async formatCitationsAsContext(citations: Citation[], dupeNameMap: Map<string, string>): Promise<{ contextString: string }> {    
     const contextString = citations
       .map((citation, index) => {
         const dupeId = citation.source?.dupeId;
         const rawDupeName = dupeId ? dupeNameMap.get(dupeId) || 'Unknown User' : 'Unknown User';
-        // Strip "Dupe" suffix from display names for cleaner attribution
-        const dupeName = rawDupeName.replace(/\s+Dupe$/i, '').trim() || rawDupeName;
+        const dupeName = this.cleanDupeName(rawDupeName);
         
         return `[${dupeName}] (${index + 1}):
     ${citation.text.trim()}`;

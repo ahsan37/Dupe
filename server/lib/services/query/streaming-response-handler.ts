@@ -36,10 +36,13 @@ export class StreamingResponseHandler {
     this.openaiService = new OpenAIService();
   }
 
+
+
   /**
-   * Create a streaming response with parallel per-dupe processing
+   * Create a streaming response with per-dupe processing
+   * Each dupe builds upon the previous responses in order
    */
-  createParallelDupeStream(queryData: ProcessedQueryData): ReadableStream {
+  createDupeStream(queryData: ProcessedQueryData): ReadableStream {
     const {
       question,
       searchResults,
@@ -82,7 +85,7 @@ export class StreamingResponseHandler {
           if (!searchResults.dupeResults || searchResults.dupeResults.length === 0) {
             sendChunk(controller, encoder, {
               type: 'error',
-              error: 'No dupe results available for parallel processing'
+              error: 'No dupe results available for processing'
             });
             controller.close();
             return;
@@ -101,22 +104,39 @@ export class StreamingResponseHandler {
             return;
           }
 
-          // Process each dupe in parallel
-          const dupeProcessingPromises = validDupes.map(async (dupeResult) => {
+          // Track conversation history for building upon previous responses
+          const conversationHistory: Array<{ dupeName: string; content: string }> = [];
+          const processedDupes: Array<{
+            dupeId: string;
+            dupeName: string;
+            response: string;
+            success: boolean;
+            error?: string;
+          }> = [];
+
+          // Process each dupe sequentially
+          for (let i = 0; i < validDupes.length; i++) {
+            const dupeResult = validDupes[i];
             const dupeName = dupeNameMap.get(dupeResult.dupeId) || dupeResult.dupeId;
             
             try {
-              // Stream each dupe's response
+              console.log(`[StreamingHandler] Processing dupe ${i + 1}/${validDupes.length}: ${dupeName}`);
+              if (conversationHistory.length > 0) {
+                console.log(`[StreamingHandler] ${dupeName} will consider ${conversationHistory.length} previous response(s) for topic relevance`);
+              }
+              
+              // Stream this dupe's response
               let dupeResponse = '';
               
-              await openaiService.generateStreamingResponseForSingleDupe(
+              await openaiService.generateStreamingResponseForDupe(
                 question,
                 dupeResult.citations,
                 dupeResult.dupeId,
                 dupeName,
+                conversationHistory, // Pass conversation history
                 {
                   model: 'gpt-4o',
-                  maxTokens: 800, // Smaller per dupe
+                  maxTokens: 800, // Smaller per dupe since we're building incrementally
                   temperature: 0.4,
                   previousResponseId: previousResponseId
                 },
@@ -125,24 +145,33 @@ export class StreamingResponseHandler {
                   try {
                     if (chunk.type === 'chunk' && chunk.content) {
                       dupeResponse += chunk.content;
-                      // Stream chunk with dupe attribution
+                      // Stream chunk with dupe attribution and sequence info
                       sendChunk(controller, encoder, {
                         type: 'chunk',
                         content: chunk.content,
                         metadata: {
                           dupeId: dupeResult.dupeId,
                           dupeName: dupeName,
+                          sequencePosition: i + 1,
+                          totalDupes: validDupes.length,
                           ...chunk.metadata
                         }
                       });
                     } else if (chunk.type === 'complete') {
-                      // Send completion for this dupe
+                      // Send completion for this dupe, include this dupe's citations
                       sendChunk(controller, encoder, {
                         type: 'dupe_complete',
                         content: dupeResponse,
+                        citations: dupeResult.citations.map(c => ({
+                          text: c.text,
+                          source: c.source,
+                          score: c.score || 0
+                        })),
                         metadata: {
                           dupeId: dupeResult.dupeId,
                           dupeName: dupeName,
+                          sequencePosition: i + 1,
+                          totalDupes: validDupes.length,
                           citationsCount: dupeResult.citations.length,
                           ...chunk.metadata
                         }
@@ -154,12 +183,22 @@ export class StreamingResponseHandler {
                 }
               );
 
-              return {
+              // Add this response to conversation history for next dupe
+              if (dupeResponse.trim()) {
+                conversationHistory.push({
+                  dupeName: dupeName,
+                  content: dupeResponse.trim()
+                });
+              }
+
+              processedDupes.push({
                 dupeId: dupeResult.dupeId,
                 dupeName: dupeName,
                 response: dupeResponse,
                 success: true
-              };
+              });
+
+              console.log(`[StreamingHandler] Completed dupe ${i + 1}/${validDupes.length}: ${dupeName}`);
 
             } catch (error) {
               console.error(`[StreamingHandler] Dupe ${dupeResult.dupeId} processing failed:`, error);
@@ -170,25 +209,25 @@ export class StreamingResponseHandler {
                 error: `Failed to process ${dupeName}: ${error instanceof Error ? error.message : 'Unknown error'}`,
                 metadata: {
                   dupeId: dupeResult.dupeId,
-                  dupeName: dupeName
+                  dupeName: dupeName,
+                  sequencePosition: i + 1,
+                  totalDupes: validDupes.length
                 }
               });
 
-              return {
+              processedDupes.push({
                 dupeId: dupeResult.dupeId,
                 dupeName: dupeName,
-                error: error instanceof Error ? error.message : 'Unknown error',
-                success: false
-              };
+                response: '',
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error'
+              });
             }
-          });
+          }
 
-          // Wait for all dupes to complete
-          const dupeResults = await Promise.allSettled(dupeProcessingPromises);
-          
-          // Send final completion
-          const successfulDupes = dupeResults.filter(r => r.status === 'fulfilled' && r.value.success);
-          const failedDupes = dupeResults.filter(r => r.status === 'rejected' || (r.status === 'fulfilled' && !r.value.success));
+          // Send final completion with summary
+          const successfulDupes = processedDupes.filter(d => d.success);
+          const failedDupes = processedDupes.filter(d => !d.success);
 
           sendChunk(controller, encoder, {
             type: 'complete',
@@ -196,12 +235,14 @@ export class StreamingResponseHandler {
               totalDupes: validDupes.length,
               successfulDupes: successfulDupes.length,
               failedDupes: failedDupes.length,
-              processingTimeMs: Date.now() - startTime
+              processingTimeMs: Date.now() - startTime,
+              processingMode: 'sequential',
+              conversationHistoryLength: conversationHistory.length
             }
           });
 
         } catch (error) {
-          console.error('[StreamingHandler] Parallel processing failed:', error);
+          console.error('[StreamingHandler] Stream processing failed:', error);
           sendChunk(controller, encoder, {
             type: 'error',
             error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -213,134 +254,7 @@ export class StreamingResponseHandler {
     });
   }
 
-  
-  
-  
-  
-  
-  /**
-   * Create a streaming response for query results
-   */
-  // createQueryStream(queryData: ProcessedQueryData): ReadableStream {
-  //   const {
-  //     question,
-  //     searchResults,
-  //     dupeNameMap,
-  //     dupeKBPairs,
-  //     accessibleKBs,
-  //     kbIds,
-  //     previousResponseId,
-  //     startTime
-  //   } = queryData;
 
-  //   // Store reference to class methods
-  //   const sendChunk = this.sendChunk.bind(this);
-  //   const openaiService = this.openaiService;
-
-  //   return new ReadableStream({
-  //     async start(controller) {
-  //       const encoder = new TextEncoder();
-
-  //       try {
-  //         // Send initial metadata with citations
-  //         const initialMetadata: StreamMetadata = {
-  //           kb_count: kbIds.length,
-  //           accessible_kb_count: accessibleKBs.length,
-  //           dupes_queried: dupeKBPairs.length,
-  //           citations_found: searchResults.citations.length,
-  //           search_time_ms: Date.now() - startTime
-  //         };
-
-  //         sendChunk(controller, encoder, {
-  //           type: 'metadata',
-  //           citations: searchResults.citations.map(citation => ({
-  //             text: citation.text,
-  //             source: citation.source,
-  //             score: citation.score || 0
-  //           })),
-  //           metadata: initialMetadata
-  //         });
-
-  //         // Generate AI response with streaming
-  //         let finalCitations = searchResults.citations;
-
-  //         await openaiService.generateStreamingResponseFromCitations(
-  //           question,
-  //           searchResults.citations,
-  //           dupeNameMap,
-  //           {
-  //             model: 'gpt-4o',
-  //             allQueriedDupeNames: Array.from(dupeNameMap.values()),
-  //             maxTokens: 1000,
-  //             temperature: 0.4,
-  //             previousResponseId: previousResponseId
-  //           },
-  //           // Stream callback
-  //           (chunk: OpenAIStreamChunk) => {
-  //             try {
-  //               if (chunk.type === 'complete' && chunk.correctedCitations) {
-  //                 finalCitations = chunk.correctedCitations;
-                  
-  //                 // Send metadata event with corrected citations
-  //                 const updatedMetadata: StreamMetadata = {
-  //                   ...initialMetadata,
-  //                   citations_found: finalCitations.length,
-  //                   response_id: chunk.metadata?.response_id
-  //                 };
-
-  //                 sendChunk(controller, encoder, {
-  //                   type: 'metadata',
-  //                   citations: finalCitations.map(citation => ({
-  //                     text: citation.text,
-  //                     source: citation.source,
-  //                     score: citation.score || 0
-  //                   })),
-  //                   metadata: updatedMetadata
-  //                 });
-                  
-  //                 // Send completion without correctedCitations
-  //                 sendChunk(controller, encoder, {
-  //                   type: chunk.type,
-  //                   content: chunk.content,
-  //                   error: chunk.error
-  //                 });
-  //               } else {
-  //                 sendChunk(controller, encoder, {
-  //                   type: chunk.type,
-  //                   content: chunk.content,
-  //                   error: chunk.error
-  //                 });
-  //               }
-  //             } catch (error) {
-  //               console.error('[Streaming Handler] Error encoding chunk:', error);
-  //             }
-  //           }
-  //         );
-
-  //         // Send done event
-  //         sendChunk(controller, encoder, { type: 'done' });
-  //         controller.close();
-
-  //       } catch (error) {
-  //         console.error('[Streaming Handler] Stream error:', error);
-          
-  //         sendChunk(controller, encoder, {
-  //           type: 'error',
-  //           error: error instanceof Error ? error.message : 'Unknown error occurred'
-  //         });
-  //         controller.close();
-  //       }
-  //     },
-
-  //     cancel() {
-  //       console.log('[Streaming Handler] Stream cancelled by client');
-  //     }
-  //   });
-  // }
-
-  /**
-   * Send a chunk to the stream controller
-   */
   private sendChunk(
     controller: ReadableStreamDefaultController,
     encoder: TextEncoder,

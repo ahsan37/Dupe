@@ -83,7 +83,6 @@ export class QueryService {
         question
       );
 
-      console.log(`[Query Service] Search completed: ${searchResults.citations.length} citations found`);
 
       const processedData: ProcessedQueryData = {
         userId: user.id,

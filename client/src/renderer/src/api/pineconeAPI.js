@@ -103,7 +103,6 @@ class PineconeAPI {
       const authToken = await this.getAuthToken()
 
       const apiUrl = `${API_BASE_URL}/query-kbs-stream`
-      console.log(`Starting real streaming query to ${kbIds.length} KBs: "${question}"`)
 
       const requestBody = {
         kb_ids: kbIds,
@@ -177,7 +176,6 @@ class PineconeAPI {
         throw new Error('Failed to get stream reader')
       }
 
-      console.log('Processing SSE stream...')
 
       try {
         while (true) {
@@ -251,10 +249,16 @@ class PineconeAPI {
                     const dupeId = eventData.metadata?.dupeId
                     const dupeName = eventData.metadata?.dupeName
                     
+                    // Format per-dupe citations if provided by backend
+                    const perDupeCitationsRaw = eventData.citations || []
+                    const perDupeCitations = this.formatCitations(perDupeCitationsRaw)
+                    
                     if (dupeId && dupeResponses.has(dupeId)) {
                       const dupeResponse = dupeResponses.get(dupeId)
                       dupeResponse.status = 'complete'
                       dupeResponse.content = eventData.content || dupeResponse.content
+                      // Optionally attach citations to the tracked dupe object for debugging
+                      dupeResponse.citations = perDupeCitations
                       overallStatus.completedDupes++
                     }
                     
@@ -264,6 +268,7 @@ class PineconeAPI {
                         dupeId: dupeId,
                         dupeName: dupeName,
                         content: eventData.content,
+                        citations: perDupeCitations,
                         metadata: eventData.metadata,
                         dupeResponses: Array.from(dupeResponses.values()),
                         overallStatus: overallStatus

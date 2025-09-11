@@ -50,15 +50,15 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
       if (isDupeOwn) {
         // For own dupe, use dupe avatar (same as DupeSelector)
         avatarUrl = dupe?.avatar_url || profile?.avatar_url || null
-        console.log('Own dupe avatar lookup:', { 
-          dupeId, 
-          dupeName, 
-          ownKB: ownKB,
-          isDupeOwn,
-          dupeAvatar: dupe?.avatar_url, 
-          profileAvatar: profile?.avatar_url, 
-          finalAvatar: avatarUrl 
-        })
+        // console.log('Own dupe avatar lookup:', { 
+        //   dupeId, 
+        //   dupeName, 
+        //   ownKB: ownKB,
+        //   isDupeOwn,
+        //   dupeAvatar: dupe?.avatar_url, 
+        //   profileAvatar: profile?.avatar_url, 
+        //   finalAvatar: avatarUrl 
+        // })
       } else {
         // Find matching KB for this dupe to get avatar
         const matchingKB = availableKBs.find(kb => 
@@ -132,7 +132,11 @@ export default function ChatMessage({ message, availableKBs, selectedKBs }) {
 
   const uniqueOwners = getUniqueOwners()
 
-  const usedCitationNumbers = getUsedCitationNumbers(content)
+  let usedCitationNumbers = getUsedCitationNumbers(content)
+  // Fallback: if there are citations but none referenced inline, show all citations
+  if ((!usedCitationNumbers || usedCitationNumbers.length === 0) && Array.isArray(citations) && citations.length > 0) {
+    usedCitationNumbers = Array.from({ length: citations.length }, (_, i) => i + 1)
+  }
 
   // Parse citations from response text
   const renderMessageWithCitations = (text) => {
