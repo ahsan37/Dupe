@@ -406,17 +406,8 @@ export default function Connections() {
                         className="flex-1 py-1.5 px-2 text-white bg-stone-700 hover:bg-stone-600 rounded-lg transition-colors disabled:opacity-50 text-xs font-medium flex items-center justify-center gap-1"
                         title="Manage shared spaces"
                       >
-                        {/* <FiEdit3 size={12} /> */}
                         <span>Manage spaces</span>
                       </button>
-                      {/* <button
-                        onClick={() => handleDeleteConnection(connection.id)}
-                        disabled={isDeleting}
-                        className="p-1.5 bg-stone-200 hover:bg-stone-300 text-stone-700 rounded-lg transition-colors disabled:opacity-50"
-                        title="Remove connection"
-                      >
-                        <FiX size={12} />
-                      </button> */}
                     </>
                   )}
 
