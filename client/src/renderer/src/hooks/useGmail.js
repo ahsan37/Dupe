@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from './useAuth'
-import { supabase } from '../supabaseClient'
-
-const API_BASE_URL = 'http://localhost:3000/api'
+import * as gmailAPI from '../api/gmail'
 
 export function useGmail() {
   const { user } = useAuth()
@@ -12,21 +10,6 @@ export function useGmail() {
   const [isConnecting, setIsConnecting] = useState(false)
   const [isDisconnecting, setIsDisconnecting] = useState(false)
 
-  /**
-   * Get authentication token from Supabase session
-   */
-  const getAuthToken = async () => {
-    const {
-      data: { session },
-      error: sessionError
-    } = await supabase.auth.getSession()
-
-    if (sessionError || !session?.access_token) {
-      throw new Error('Authentication required. Please log in again.')
-    }
-
-    return session.access_token
-  }
 
   /**
    * Fetch Gmail connection status
@@ -43,26 +26,7 @@ export function useGmail() {
     setError(null)
 
     try {
-      const authToken = await getAuthToken()
-      console.log('[Gmail Hook] Got auth token, calling backend...')
-      
-      const response = await fetch(`${API_BASE_URL}/gmail/connection`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        }
-      })
-
-      console.log('[Gmail Hook] Backend response status:', response.status)
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        console.error('[Gmail Hook] Backend error:', errorData)
-        throw new Error(errorData.error || 'Failed to fetch Gmail connection')
-      }
-
-      const result = await response.json()
+      const result = await gmailAPI.getGmailConnection()
       console.log('[Gmail Hook] Backend response:', result)
       
       if (result.success && result.connected) {
@@ -94,23 +58,7 @@ export function useGmail() {
     setError(null)
 
     try {
-      const authToken = await getAuthToken()
-      
-      // Get OAuth URL from backend
-      const response = await fetch(`${API_BASE_URL}/gmail/auth`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        }
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to initiate Gmail auth')
-      }
-
-      const result = await response.json()
+      const result = await gmailAPI.initiateGmailAuth()
       
       if (result.success && result.auth_url) {
         // Open OAuth URL in a new window
@@ -188,24 +136,7 @@ export function useGmail() {
    */
   const completeGmailAuth = async (code) => {
     try {
-      const authToken = await getAuthToken()
-      
-      // Send authorization code to backend
-      const response = await fetch(`${API_BASE_URL}/gmail/callback`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        },
-        body: JSON.stringify({ code })
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to complete Gmail auth')
-      }
-
-      const result = await response.json()
+      const result = await gmailAPI.completeGmailAuth(code)
       
       if (result.success) {
         // Refresh connection status
@@ -245,22 +176,7 @@ export function useGmail() {
     setError(null)
 
     try {
-      const authToken = await getAuthToken()
-      
-      const response = await fetch(`${API_BASE_URL}/gmail/connection`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        }
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to disconnect Gmail')
-      }
-
-      const result = await response.json()
+      const result = await gmailAPI.disconnectGmail()
       
       if (result.success) {
         setGmailConnection(null)
@@ -283,24 +199,7 @@ export function useGmail() {
    */
   const getWatchStatus = async () => {
     try {
-      const authToken = await getAuthToken()
-      
-      const response = await fetch(`${API_BASE_URL}/gmail/watch`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        }
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to get watch status')
-      }
-
-      const result = await response.json()
-      return result
-
+      return await gmailAPI.getGmailWatchStatus()
     } catch (err) {
       console.error('Error getting watch status:', err)
       throw err
@@ -312,24 +211,7 @@ export function useGmail() {
    */
   const testHistoryProcessing = async () => {
     try {
-      const authToken = await getAuthToken()
-      
-      const response = await fetch(`${API_BASE_URL}/gmail/test-processing`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        }
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to test processing')
-      }
-
-      const result = await response.json()
-      return result
-
+      return await gmailAPI.testGmailHistoryProcessing()
     } catch (err) {
       console.error('Error testing history processing:', err)
       throw err
@@ -341,24 +223,7 @@ export function useGmail() {
    */
   const getTrackedThreads = async () => {
     try {
-      const authToken = await getAuthToken()
-      
-      const response = await fetch(`${API_BASE_URL}/gmail/tracked-threads`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        }
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to get tracked threads')
-      }
-
-      const result = await response.json()
-      return result
-
+      return await gmailAPI.getGmailTrackedThreads()
     } catch (err) {
       console.error('Error getting tracked threads:', err)
       throw err
@@ -370,29 +235,7 @@ export function useGmail() {
    */
   const getThreadAnalyses = async (relevantOnly = false) => {
     try {
-      const authToken = await getAuthToken()
-      
-      const url = new URL(`${API_BASE_URL}/gmail/thread-analysis`)
-      if (relevantOnly) {
-        url.searchParams.set('relevant_only', 'true')
-      }
-      
-      const response = await fetch(url.toString(), {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        }
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to get thread analyses')
-      }
-
-      const result = await response.json()
-      return result
-
+      return await gmailAPI.getGmailThreadAnalyses(relevantOnly)
     } catch (err) {
       console.error('Error getting thread analyses:', err)
       throw err

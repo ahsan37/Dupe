@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useGmail } from '../hooks/useGmail'
 import { FiArrowRight } from 'react-icons/fi'
 import { GmailIcon, OutlookIcon, NotionIcon, GoogleDriveIcon } from '../components/icons'
 
 export default function OnboardingIntegrations() {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const { gmailConnection, isConnecting: gmailConnecting, connectGmail, error: gmailError } = useGmail()
   const [connecting, setConnecting] = useState(null)
   const [connected, setConnected] = useState({
     gmail: false,
@@ -14,6 +16,7 @@ export default function OnboardingIntegrations() {
     notion: false,
     gdrive: false
   })
+  const [errorMessage, setErrorMessage] = useState(null)
 
   const getFirstName = () => {
     if (user?.user_metadata?.display_name) {
@@ -67,15 +70,33 @@ export default function OnboardingIntegrations() {
   const handleConnect = async (integrationId) => {
     if (integrations.find((i) => i.id === integrationId)?.comingSoon) return
 
-    setConnecting(integrationId)
+    if (integrationId === 'gmail') {
+      try {
+        setConnecting(integrationId)
+        setErrorMessage(null)
+        await connectGmail()
+        setConnected((prev) => ({
+          ...prev,
+          gmail: true
+        }))
+      } catch (error) {
+        console.error('Failed to connect Gmail:', error)
+        setErrorMessage('Failed to connect Gmail. Please try again.')
+      } finally {
+        setConnecting(null)
+      }
+    } else {
+      // Mock connection for other integrations
+      setConnecting(integrationId)
 
-    setTimeout(() => {
-      setConnected((prev) => ({
-        ...prev,
-        [integrationId]: true
-      }))
-      setConnecting(null)
-    }, 1500)
+      setTimeout(() => {
+        setConnected((prev) => ({
+          ...prev,
+          [integrationId]: true
+        }))
+        setConnecting(null)
+      }, 1500)
+    }
   }
 
   const handleContinue = () => {
@@ -91,12 +112,30 @@ export default function OnboardingIntegrations() {
   const connectedCount = Object.values(connected).filter(Boolean).length
 
   // Check if user completed the founder QA flow
+  // useEffect(() => {
+  //   const founderQAComplete = sessionStorage.getItem('onboarding-founder-qa-complete')
+  //   if (!founderQAComplete) {
+  //     navigate('/onboarding-founder-qa', { replace: true })
+  //   }
+  // }, [navigate])
+
+  // Update connected state when Gmail connection changes
   useEffect(() => {
-    const founderQAComplete = sessionStorage.getItem('onboarding-founder-qa-complete')
-    if (!founderQAComplete) {
-      navigate('/onboarding-founder-qa', { replace: true })
+    setConnected((prev) => ({
+      ...prev,
+      gmail: !!gmailConnection
+    }))
+  }, [gmailConnection])
+
+  // Clear error message after 5 seconds
+  useEffect(() => {
+    if (errorMessage) {
+      const timer = setTimeout(() => {
+        setErrorMessage(null)
+      }, 5000)
+      return () => clearTimeout(timer)
     }
-  }, [navigate])
+  }, [errorMessage])
 
   return (
     <div 
@@ -135,7 +174,7 @@ export default function OnboardingIntegrations() {
           {integrations.map((integration) => {
             const Icon = integration.icon
             const isConnected = connected[integration.id]
-            const isConnecting = connecting === integration.id
+            const isConnecting = connecting === integration.id || (integration.id === 'gmail' && gmailConnecting)
 
             return (
               <button
@@ -194,6 +233,15 @@ export default function OnboardingIntegrations() {
             )
           })}
         </div>
+
+        {/* Error Message */}
+        {(errorMessage || gmailError) && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+            <p className="text-red-700 text-sm">
+              {errorMessage || gmailError}
+            </p>
+          </div>
+        )}
 
         {/* Bottom Actions */}
         <div className="text-center">

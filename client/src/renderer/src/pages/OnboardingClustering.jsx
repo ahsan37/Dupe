@@ -388,7 +388,7 @@ export default function OnboardingClustering() {
 
     try {
       const clusteringConfig = {
-        source: 'test-data',
+        source: 'gmail',
         hdbscan: {
           min_cluster_size: 4,
           min_samples: 2,

@@ -3,6 +3,45 @@ import type { gmail_v1 } from "googleapis";
 import { createSupabaseAdminClient } from '@/lib/clients/supabase';
 import { oauth2Client } from '@/lib/clients/gmail';
 import type { GmailOAuthTokens, GmailEmail, GmailConnectionData, EmailSyncResult, ExtractedEmailContent } from '@/lib/types/gmail';
+
+interface ThreadMessage {
+  id: string;
+  from: string;
+  to: string;
+  date: string;
+  subject: string;
+  text: string;
+  snippet: string;
+  isSent: boolean;
+}
+
+interface ProcessedThread {
+  threadId: string;
+  subject: string;
+  participants: string[];
+  emails: ThreadMessage[];
+  lastEmailDate: string;
+  sentMessage?: {
+    id: string;
+    from: string;
+    to: string;
+    cc?: string;
+    bcc?: string;
+    date: string;
+    subject: string;
+    text: string;
+    snippet: string;
+  };
+  newMessage?: {
+    id: string;
+    from: string;
+    to: string;
+    date: string;
+    subject: string;
+    text: string;
+    snippet: string;
+  };
+}
 import { threadAnalysisService, type ThreadData } from './thread-analysis-service';
 import { removeQuotedContent } from '@/lib/utils/gmail-text-processing';
 import { fetchAndParseRawMessage, normalizeParsedMail, pickDisplayText } from '@/lib/services/email/gmail-parser';
@@ -92,6 +131,7 @@ export class GmailService {
       expiry_date: credentials.expiry_date || Date.now() + 3600000
     };
   }
+
 
   /**
    * Store Gmail connection tokens for a user using Supabase Vault
@@ -424,14 +464,14 @@ export class GmailService {
     };
 
     // Recursively collect text/plain parts
-    const collectTextPlain = (node: any, acc: string[] = []): string[] => {
+    const collectTextPlain = (node: gmail_v1.Schema$MessagePart, acc: string[] = []): string[] => {
       if (!node) return acc;
       if (node.mimeType === 'text/plain' && node.body && node.body.data) {
         const decoded = decodeBody(node.body.data).trim();
         if (decoded) acc.push(decoded);
       }
       if (Array.isArray(node.parts)) {
-        for (const p of node.parts) collectTextPlain(p, acc);
+        for (const p of node.parts) collectTextPlain(p as gmail_v1.Schema$MessagePart, acc);
       }
       return acc;
     };
@@ -838,7 +878,7 @@ export class GmailService {
       }
 
       // Store watch request in database
-      const { data: watchId, error } = await this.admin.rpc('upsert_gmail_watch_request', {
+      const { error } = await this.admin.rpc('upsert_gmail_watch_request', {
         p_user_id: userId,
         p_email: email,
         p_history_id: parseInt(currentHistoryId),
@@ -1093,7 +1133,7 @@ export class GmailService {
     }
   }
 
-  private async saveThreadToDB(userId: string, threadData: any): Promise<void> {
+  private async saveThreadToDB(userId: string, threadData: ProcessedThread): Promise<void> {
     try {
       const { threadRowId } = await this.ensureThreadRecord(userId, threadData);
       await this.upsertMessages(userId, threadRowId, threadData.emails);
@@ -1109,7 +1149,7 @@ export class GmailService {
     userId: string,
     startHistoryId: string,
     endHistoryId: string
-  ): Promise<{ success: boolean; sentEmails: any[]; trackedResponses: any[]; error?: string }> {
+  ): Promise<{ success: boolean; sentEmails: ProcessedThread[]; trackedResponses: ProcessedThread[]; error?: string }> {
     try {
       console.log(`[Gmail History] Processing history for user ${userId} from ${startHistoryId} to ${endHistoryId}`)
 
@@ -1138,8 +1178,8 @@ export class GmailService {
         return { success: true, sentEmails: [], trackedResponses: [] }
       }
 
-      const sentEmails: any[] = []
-      const trackedResponses: any[] = []
+      const sentEmails: ProcessedThread[] = []
+      const trackedResponses: ProcessedThread[] = []
 
       // Get list of tracked threads for this user
       const { data: trackedThreadsData } = await this.admin.rpc('get_tracked_threads', {
@@ -1171,16 +1211,16 @@ export class GmailService {
             console.log(`[Gmail History] Found sent email: ${message.id} in thread ${message.threadId}`)
             
             // Get full message details via RAW + mailparser
-            let normalized: any | null = null
+            let normalized: ReturnType<typeof normalizeParsedMail> | null = null
             try {
               const parsed = await fetchAndParseRawMessage(gmail, message.id)
               if (parsed) {
                 // Attach id and threadId for downstream
                 ;(parsed as any).id = message.id
                 ;(parsed as any).threadId = message.threadId
-                normalized = normalizeParsedMail(parsed as any)
+                normalized = normalizeParsedMail(parsed)
               }
-            } catch (e: any) {
+            } catch (e: unknown) {
               console.warn(`[Gmail History] Failed to parse message ${message.id} via mailparser:`, e)
             }
 
@@ -1259,7 +1299,7 @@ export class GmailService {
                 ;(parsed as any).threadId = message.threadId
                 normalized = normalizeParsedMail(parsed as any)
               }
-            } catch (e: any) {
+            } catch (e: unknown) {
               console.warn(`[Gmail History] Failed to parse message ${message.id} via mailparser:`, e)
             }
 
@@ -1537,7 +1577,7 @@ export class GmailService {
   /**
    * Trigger thread analysis for a given thread data
    */
-  private async triggerThreadAnalysis(userId: string, threadData: any): Promise<void> {
+  private async triggerThreadAnalysis(userId: string, threadData: ProcessedThread): Promise<void> {
     try {
       console.log(`[Thread Analysis] Triggering analysis for thread: ${threadData.threadId}`)
 
